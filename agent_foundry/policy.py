@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import re
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -83,6 +84,9 @@ class PolicyDecision:
     rule_id: str | None
     reason: str
     receipt_hash: str
+    segments: tuple[str, ...] = ()
+    prefix_rule: tuple[str, ...] | None = None
+    scope: Literal["command", "segment"] = "command"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -90,6 +94,9 @@ class PolicyDecision:
             "rule_id": self.rule_id,
             "reason": self.reason,
             "receipt_hash": self.receipt_hash,
+            "segments": list(self.segments),
+            "prefix_rule": list(self.prefix_rule) if self.prefix_rule else None,
+            "scope": self.scope,
         }
 
 
@@ -106,8 +113,13 @@ def _receipt(action: PolicyAction, decision: Decision, rule_id: str | None) -> s
 
 
 def _make(action: PolicyAction, decision: Decision, rule_id: str | None,
-          reason: str) -> PolicyDecision:
-    return PolicyDecision(decision, rule_id, reason, _receipt(action, decision, rule_id))
+          reason: str, *, segments: tuple[str, ...] = (),
+          prefix_rule: tuple[str, ...] | None = None,
+          scope: Literal["command", "segment"] = "command") -> PolicyDecision:
+    return PolicyDecision(decision, rule_id, reason,
+                          _receipt(action, decision, rule_id),
+                          segments=segments, prefix_rule=prefix_rule,
+                          scope=scope)
 
 
 def _entropy(value: str) -> float:
@@ -166,16 +178,102 @@ def scan_text(text: str, direction: Literal["inbound", "outbound"] = "inbound") 
     return _scan_injections(text)
 
 
+_BROAD_PREFIXES = {
+    "sh", "bash", "zsh", "cmd", "powershell", "pwsh", "python", "python3",
+    "node", "perl", "ruby", "env", "xargs", "sudo", "su",
+}
+
+
+def split_shell_segments(command: str) -> tuple[list[str] | None, str]:
+    """Return quote-aware shell segments, or (None, reason) when not rule-safe."""
+    raw = command.strip()
+    if not raw:
+        return None, "empty command"
+    if re.search(r"[<>`]|\$\(|\$\{|<<", raw):
+        return None, "redirection or substitution"
+    if re.search(r"(^|[;&|]\s*)[A-Za-z_][A-Za-z0-9_]*=", raw):
+        return None, "environment assignment"
+    if re.search(r"[*?\[]", raw):
+        return None, "wildcard"
+    if re.search(r"(?<!&)&(?!&)", raw):
+        return None, "background operator"
+    try:
+        lexer = shlex.shlex(raw, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return None, "unbalanced quotes"
+
+    separators = {"|", "||", "&&", ";", "(", ")"}
+    segments: list[str] = []
+    current: list[str] = []
+    for token in tokens:
+        if token in separators:
+            if current:
+                segments.append(" ".join(current))
+                current = []
+            continue
+        current.append(token)
+    if current:
+        segments.append(" ".join(current))
+    if not segments:
+        return None, "no segments"
+    return segments, ""
+
+
+def suggest_prefix_rule(command: str) -> tuple[str, ...] | None:
+    """Categorical prefix for a single safe segment; None when too broad."""
+    segments, _reason = split_shell_segments(command)
+    if not segments or len(segments) != 1:
+        return None
+    segment = segments[0]
+    try:
+        parts = shlex.split(segment)
+    except ValueError:
+        return None
+    if not 1 <= len(parts) <= 3:
+        return None
+    program = Path(parts[0]).name.lower()
+    if program in _BROAD_PREFIXES:
+        return None
+    if any(pattern.search(segment) for pattern, _ in _DESTRUCTIVE_SHELL):
+        return None
+    if any("=" in part or "*" in part for part in parts):
+        return None
+    return tuple(parts)
+
+
 def _check_shell(action: PolicyAction) -> PolicyDecision:
-    for pattern, rule_id in _DESTRUCTIVE_SHELL:
-        if pattern.search(action.value):
-            return _make(action, "confirm", rule_id,
-                         f"destructive shell pattern: {rule_id}")
-    for pattern, rule_id in _NETWORK_INSTALL:
-        if pattern.search(action.value):
-            return _make(action, "confirm", rule_id,
-                         f"network install pattern: {rule_id}")
-    return _make(action, "allow", None, "no shell rule matched")
+    segments, reason = split_shell_segments(action.value)
+    if segments is None:
+        for pattern, rule_id in _DESTRUCTIVE_SHELL:
+            if pattern.search(action.value):
+                return _make(action, "confirm", rule_id,
+                             f"destructive shell pattern: {rule_id}")
+        for pattern, rule_id in _NETWORK_INSTALL:
+            if pattern.search(action.value):
+                return _make(action, "confirm", rule_id,
+                             f"network install pattern: {rule_id}")
+        return _make(action, "allow", None,
+                     f"no shell rule matched; rule scope unavailable ({reason})")
+
+    for segment in segments:
+        segment_action = PolicyAction("shell", segment, action.context)
+        for pattern, rule_id in _DESTRUCTIVE_SHELL:
+            if pattern.search(segment):
+                return _make(segment_action, "confirm", rule_id,
+                             f"destructive shell pattern: {rule_id}",
+                             segments=tuple(segments), scope="segment")
+        for pattern, rule_id in _NETWORK_INSTALL:
+            if pattern.search(segment):
+                return _make(segment_action, "confirm", rule_id,
+                             f"network install pattern: {rule_id}",
+                             segments=tuple(segments), scope="segment")
+
+    prefix = suggest_prefix_rule(action.value)
+    return _make(action, "allow", None, "no shell rule matched",
+                 segments=tuple(segments), prefix_rule=prefix,
+                 scope="command" if len(segments) == 1 else "segment")
 
 
 def _check_file_write(action: PolicyAction) -> PolicyDecision:

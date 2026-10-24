@@ -22,6 +22,8 @@ MODELS: list[dict[str, Any]] = [
         "default_temperature": 1.0,
         "stop_tokens": [],
         "revision": "",
+        "status": "active",
+        "source": "catalog",
     },
     {
         "id": "claude-opus-5-5",
@@ -33,6 +35,8 @@ MODELS: list[dict[str, Any]] = [
         "default_temperature": 1.0,
         "stop_tokens": [],
         "revision": "",
+        "status": "active",
+        "source": "catalog",
     },
     {
         "id": "claude-sonnet-5-5",
@@ -44,6 +48,8 @@ MODELS: list[dict[str, Any]] = [
         "default_temperature": 1.0,
         "stop_tokens": [],
         "revision": "",
+        "status": "active",
+        "source": "catalog",
     },
     {
         "id": "claude-haiku-5-5",
@@ -55,6 +61,8 @@ MODELS: list[dict[str, Any]] = [
         "default_temperature": 1.0,
         "stop_tokens": [],
         "revision": "",
+        "status": "active",
+        "source": "catalog",
     },
 ]
 
@@ -90,6 +98,8 @@ def get_model_spec(name: str | None) -> dict[str, Any]:
         "default_temperature": None,
         "stop_tokens": [],
         "revision": "",
+        "status": "unknown",
+        "source": "unknown",
     }
 
 

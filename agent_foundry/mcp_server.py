@@ -35,7 +35,7 @@ def _annotations(title: str, *, read_only: bool = True, idempotent: bool = True,
 TOOLS = [
     {
         "name": "plan",
-        "description": "Rank Agent Foundry skills for a prompt.",
+        "description": "Use when: you need ranked skill candidates for a prompt before execution. Do not use when: the skill id is already known. Returns: prompt, ranked results, and total_available.",
         "annotations": _annotations("Plan skills"),
         "inputSchema": {
             "type": "object",
@@ -44,11 +44,12 @@ TOOLS = [
                 "max_results": {"type": "integer", "default": 5},
             },
             "required": ["prompt"],
+            "additionalProperties": False,
         },
     },
     {
         "name": "execute",
-        "description": "Run one skill against a prompt via the configured LLM.",
+        "description": "Use when: run one selected skill against a prompt. Do not use when: still choosing a skill; call plan first. Returns: output, model, token and cost fields, trace_digest, schema state, and failure_kind.",
         "annotations": _annotations("Execute skill", read_only=False,
                                     idempotent=False, open_world=True),
         "inputSchema": {
@@ -59,19 +60,30 @@ TOOLS = [
                 "model": {"type": "string"},
                 "fallback_models": {"type": "array", "items": {"type": "string"}},
                 "output_schema": {"type": "object"},
+                "verifier": {
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type": "string"},
+                        "spec": {"type": "object"},
+                    },
+                },
+                "seed": {"type": "integer"},
+                "temperature": {"type": "number"},
             },
             "required": ["skill_id", "prompt"],
+            "additionalProperties": False,
         },
     },
     {
         "name": "list_skills",
-        "description": "List indexed skills with category and description.",
+        "description": "Use when: browse the installed skill catalog. Do not use when: you need a full skill body; use get_skill. Returns: id, name, category, and description per skill.",
         "annotations": _annotations("List skills"),
-        "inputSchema": {"type": "object", "properties": {}},
+        "inputSchema": {"type": "object", "properties": {},
+                        "additionalProperties": False},
     },
     {
         "name": "search_skills",
-        "description": "Search skills by id, name, description, or tag.",
+        "description": "Use when: find skills by text, tag, or category. Do not use when: listing the whole catalog. Returns: matching skill summaries, capped by limit.",
         "annotations": _annotations("Search skills"),
         "inputSchema": {
             "type": "object",
@@ -81,21 +93,23 @@ TOOLS = [
                 "limit": {"type": "integer", "default": 20},
             },
             "required": ["query"],
+            "additionalProperties": False,
         },
     },
     {
         "name": "get_skill",
-        "description": "Return the full SKILL.md body for one skill.",
+        "description": "Use when: load the full SKILL.md for one selected skill. Do not use when: you only need metadata. Returns: the full body text or an error.",
         "annotations": _annotations("Get skill"),
         "inputSchema": {
             "type": "object",
             "properties": {"skill_id": {"type": "string"}},
             "required": ["skill_id"],
+            "additionalProperties": False,
         },
     },
     {
         "name": "verify_skills",
-        "description": "Verify the installed skill manifest, signature, and file hashes.",
+        "description": "Use when: check the installed manifest, signature, and file hashes. Do not use when: judging skill content quality. Returns: ok flag, errors, mismatched entries, and missing files.",
         "annotations": _annotations("Verify skills"),
         "inputSchema": {
             "type": "object",
@@ -103,11 +117,12 @@ TOOLS = [
                 "root": {"type": "string"},
                 "strict": {"type": "boolean", "default": False},
             },
+            "additionalProperties": False,
         },
     },
     {
         "name": "check_action",
-        "description": "Classify a shell, file, text, or network action against local policy.",
+        "description": "Use when: classify a shell, file, network, or text action before acting. Do not use when: executing the action. Returns: decision allow|confirm|deny, rule_id, receipt_hash, and a prefix_rule suggestion for one safe shell segment.",
         "annotations": _annotations("Check action"),
         "inputSchema": {
             "type": "object",
@@ -117,17 +132,19 @@ TOOLS = [
                 "context": {"type": "object"},
             },
             "required": ["kind", "value"],
+            "additionalProperties": False,
         },
     },
     {
         "name": "runtime_status",
-        "description": "Report runtime configuration, index state, and model routing.",
+        "description": "Use when: inspect runtime config, index state, and model routing. Do not use when: reading execution history. Returns: version, default model, index state, and skill count.",
         "annotations": _annotations("Runtime status"),
-        "inputSchema": {"type": "object", "properties": {}},
+        "inputSchema": {"type": "object", "properties": {},
+                        "additionalProperties": False},
     },
     {
         "name": "execution_history",
-        "description": "Read recent execution records without full output bodies.",
+        "description": "Use when: inspect recent runs without full output bodies. Do not use when: you need complete output text; use output_ref. Returns: bounded execution records.",
         "annotations": _annotations("Execution history"),
         "inputSchema": {
             "type": "object",
@@ -136,13 +153,15 @@ TOOLS = [
                 "limit": {"type": "integer", "default": 20},
                 "offset": {"type": "integer", "default": 0},
             },
+            "additionalProperties": False,
         },
     },
     {
         "name": "list_models",
-        "description": "List the model catalog and the configured default.",
+        "description": "Use when: inspect the model catalog, capabilities, and default. Do not use when: routing a specific skill. Returns: the default model and entries with context window, capabilities, source, and status.",
         "annotations": _annotations("List models"),
-        "inputSchema": {"type": "object", "properties": {}},
+        "inputSchema": {"type": "object", "properties": {},
+                        "additionalProperties": False},
     },
 ]
 
@@ -183,6 +202,9 @@ class McpServer:
                 model=arguments.get("model"),
                 fallback_models=arguments.get("fallback_models"),
                 output_schema=arguments.get("output_schema"),
+                verifier=arguments.get("verifier"),
+                seed=arguments.get("seed"),
+                temperature=arguments.get("temperature"),
             )
             resp = execute_skill(
                 req, model=req.model or self.cfg.core.default_llm,
@@ -198,6 +220,14 @@ class McpServer:
                 / ".agent-foundry-installed.json",
                 attest_key_path=Path(self.cfg.core.attest_key_path).expanduser(),
                 attest_strict=self.cfg.core.attest_strict,
+                options={
+                    "prompt_contract_enabled": self.cfg.core.prompt_contract_enabled,
+                    "perf_cache_enabled": self.cfg.core.perf_cache_enabled,
+                    "spill_enabled": self.cfg.core.spill_enabled,
+                    "spill_root": self.cfg.core.spill_root or None,
+                    "output_preview_chars": self.cfg.core.output_preview_chars,
+                    "error_max_chars": self.cfg.core.error_max_chars,
+                },
             )
             return _text(resp.model_dump())
 
@@ -205,7 +235,9 @@ class McpServer:
             idx = self._index()
             skills = [
                 {"id": s.id, "name": s.name, "category": s.category,
-                 "description": s.description}
+                 "description": s.description, "source": s.source,
+                 "status": s.status, "contract_status": s.contract_status,
+                 "extracted_at": s.extracted_at}
                 for s in idx.skills if not s.is_fallback
             ]
             return _text({"skills": skills, "count": len(skills)})

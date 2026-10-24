@@ -292,6 +292,7 @@ def run_loop(req: LoopRequest, *, cfg: Config, db_path, model_override: str | No
                 skill_id, req.prompt, idx.skill_paths,
                 fallback_prompt=fallback_prompt, expected_sha256=skill_hash,
                 model=messages_chain[0],
+                contract_enabled=cfg.core.prompt_contract_enabled,
             )
             messages = messages[:-1] + _history_messages(history) + [messages[-1]]
             max_models = None
@@ -507,6 +508,7 @@ def resume_loop(req: LoopResumeRequest, *, cfg: Config, db_path,
                 skill_id, req.prompt, idx.skill_paths,
                 fallback_prompt=cfg.fallback_system_prompt,
                 expected_sha256=skill_hash, model=messages_chain[0],
+                contract_enabled=cfg.core.prompt_contract_enabled,
             )
             messages = messages[:-1] + _history_messages(history) + [messages[-1]]
             result = complete_chain(

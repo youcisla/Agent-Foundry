@@ -278,6 +278,10 @@ const FILE_TREE = {
     "path": "INSTALL.md",
     "ext": ".md"
   },
+  "LICENSES.md": {
+    "path": "LICENSES.md",
+    "ext": ".md"
+  },
   "README.md": {
     "path": "README.md",
     "ext": ".md"
@@ -294,6 +298,10 @@ const FILE_TREE = {
       },
       "attest.py": {
         "path": "agent_foundry/attest.py",
+        "ext": ".py"
+      },
+      "calibration.py": {
+        "path": "agent_foundry/calibration.py",
         "ext": ".py"
       },
       "cli.py": {
@@ -344,20 +352,16 @@ const FILE_TREE = {
         "path": "agent_foundry/models.py",
         "ext": ".py"
       },
+      "perf_cache.py": {
+        "path": "agent_foundry/perf_cache.py",
+        "ext": ".py"
+      },
       "planner.py": {
         "path": "agent_foundry/planner.py",
         "ext": ".py"
       },
       "policy.py": {
         "path": "agent_foundry/policy.py",
-        "ext": ".py"
-      },
-      "calibration.py": {
-        "path": "agent_foundry/calibration.py",
-        "ext": ".py"
-      },
-      "perf_cache.py": {
-        "path": "agent_foundry/perf_cache.py",
         "ext": ".py"
       },
       "replay.py": {
@@ -592,6 +596,10 @@ const FILE_TREE = {
         "path": "scripts/cost-report.py",
         "ext": ".py"
       },
+      "foundry-bench.py": {
+        "path": "scripts/foundry-bench.py",
+        "ext": ".py"
+      },
       "foundry-eval.py": {
         "path": "scripts/foundry-eval.py",
         "ext": ".py"
@@ -651,10 +659,6 @@ const FILE_TREE = {
       "validate.sh": {
         "path": "scripts/validate.sh",
         "ext": ".sh"
-      },
-      "foundry-bench.py": {
-        "path": "scripts/foundry-bench.py",
-        "ext": ".py"
       }
     }
   },
@@ -724,6 +728,22 @@ const FILE_TREE = {
                 "__files": {
                   "fields.md": {
                     "path": "skills/core/budget-guard/references/fields.md",
+                    "ext": ".md"
+                  }
+                }
+              }
+            }
+          },
+          "cache-identity": {
+            "__files": {
+              "SKILL.md": {
+                "path": "skills/core/cache-identity/SKILL.md",
+                "ext": ".md"
+              },
+              "references": {
+                "__files": {
+                  "key.md": {
+                    "path": "skills/core/cache-identity/references/key.md",
                     "ext": ".md"
                   }
                 }
@@ -828,6 +848,22 @@ const FILE_TREE = {
                 "__files": {
                   "details.md": {
                     "path": "skills/core/feedback-loop/references/details.md",
+                    "ext": ".md"
+                  }
+                }
+              }
+            }
+          },
+          "judge-integrity": {
+            "__files": {
+              "SKILL.md": {
+                "path": "skills/core/judge-integrity/SKILL.md",
+                "ext": ".md"
+              },
+              "references": {
+                "__files": {
+                  "status.md": {
+                    "path": "skills/core/judge-integrity/references/status.md",
                     "ext": ".md"
                   }
                 }
@@ -1009,38 +1045,6 @@ const FILE_TREE = {
                 }
               }
             }
-          },
-          "cache-identity": {
-            "__files": {
-              "SKILL.md": {
-                "path": "skills/core/cache-identity/SKILL.md",
-                "ext": ".md"
-              },
-              "references": {
-                "__files": {
-                  "key.md": {
-                    "path": "skills/core/cache-identity/references/key.md",
-                    "ext": ".md"
-                  }
-                }
-              }
-            }
-          },
-          "judge-integrity": {
-            "__files": {
-              "SKILL.md": {
-                "path": "skills/core/judge-integrity/SKILL.md",
-                "ext": ".md"
-              },
-              "references": {
-                "__files": {
-                  "status.md": {
-                    "path": "skills/core/judge-integrity/references/status.md",
-                    "ext": ".md"
-                  }
-                }
-              }
-            }
           }
         }
       },
@@ -1172,10 +1176,6 @@ const FILE_TREE = {
   },
   "tests": {
     "__files": {
-      "test_core.py": {
-        "path": "tests/test_core.py",
-        "ext": ".py"
-      },
       "conftest.py": {
         "path": "tests/conftest.py",
         "ext": ".py"
@@ -1212,6 +1212,10 @@ const FILE_TREE = {
         "path": "tests/test_contracts.py",
         "ext": ".py"
       },
+      "test_core.py": {
+        "path": "tests/test_core.py",
+        "ext": ".py"
+      },
       "test_db_lifecycle.py": {
         "path": "tests/test_db_lifecycle.py",
         "ext": ".py"
@@ -1238,6 +1242,18 @@ const FILE_TREE = {
       },
       "test_timing_spill.py": {
         "path": "tests/test_timing_spill.py",
+        "ext": ".py"
+      },
+      "test_foundry_eval.py": {
+        "path": "tests/test_foundry_eval.py",
+        "ext": ".py"
+      },
+      "test_mcp_contract.py": {
+        "path": "tests/test_mcp_contract.py",
+        "ext": ".py"
+      },
+      "test_policy_segments.py": {
+        "path": "tests/test_policy_segments.py",
         "ext": ".py"
       }
     }
@@ -1409,9 +1425,5 @@ const FILE_TREE = {
         "ext": ".md"
       }
     }
-  },
-  "LICENSES.md": {
-    "path": "LICENSES.md",
-    "ext": ".md"
   }
 };

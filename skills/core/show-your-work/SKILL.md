@@ -73,3 +73,12 @@ Skipping the trace because the result looks obvious. The trace explains WHY, not
 - [ ] The claim or action has been verified against a live source
 - [ ] The output matches the request's scope (no scope creep)
 - [ ] Slop markers are absent (filler, hedging, emoji headers)
+
+## Evidence Citations
+
+When a claim rests on inspected material, cite it:
+
+- file: `F:relative/path†Lstart-Lend` (line end optional)
+- command output: `chunk_id†Lstart-Lend`
+
+Cite the exact line or output that supports the clause before it. Do not cite prior diffs, commit hashes, or your own summary. If no citation is possible, label the claim as inference.

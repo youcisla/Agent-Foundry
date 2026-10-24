@@ -38,11 +38,44 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
 AGENTS_DIR = REPO_ROOT / "agents"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+WARNINGS: list[str] = []
+DUPLICATE_LINE_LIMIT = 0.15
+
+
+def duplicate_line_ratio(body: str) -> float:
+    lines = [line.strip() for line in body.splitlines() if len(line.strip()) >= 20]
+    if not lines:
+        return 0.0
+    return 1.0 - (len(set(lines)) / len(lines))
+
+
+def secret_errors(body: str) -> list[str]:
+    try:
+        from agent_foundry.policy import scan_text
+    except Exception as exc:  # noqa: BLE001 - gate must explain a broken import
+        return [f"  - secret scan unavailable: {exc}"]
+    return [
+        f"  - secret scan matched {decision.rule_id}"
+        for decision in scan_text(body, "outbound")
+        if decision.decision == "deny"
+    ]
+
+
+def stale_year_warnings(path: Path, body: str) -> None:
+    current = datetime.now(timezone.utc).year
+    for year in sorted({int(y) for y in re.findall(r"\b(20\d{2})\b", body)}):
+        if year < current - 1:
+            WARNINGS.append(f"WARN {path}: year literal {year} looks stale")
+
 
 TOOL_VOCAB = ["Read", "Grep", "Edit", "Write", "TodoWrite", "Task"]
 BUILTIN_AGENT_NAMES = {"default", "worker", "explorer", "general-purpose", "statusline-setup"}
@@ -155,6 +188,22 @@ def check_one_skill(skill_md, allow_tool_vocab):
         checks = re.findall(r"\[[ xX]\]", vc)
         if len(checks) < 2:
             errs.append("  - Verification checklist has < 2 items")
+    else:
+        WARNINGS.append(f"WARN {skill_md}: missing Verification Checklist section")
+
+    ratio = duplicate_line_ratio(body)
+    if ratio > DUPLICATE_LINE_LIMIT:
+        errs.append(
+            f"  - duplicate line ratio {ratio:.2f} exceeds {DUPLICATE_LINE_LIMIT:.2f}"
+        )
+
+    errs.extend(secret_errors(body))
+
+    source = str(fm.get("source") or "").strip()
+    if source and source not in {"local", "bundled", "external"}:
+        errs.append(f"  - source must be local|bundled|external (got {source!r})")
+
+    stale_year_warnings(skill_md, body)
 
     return errs
 
@@ -234,6 +283,8 @@ def main():
             print(f"\n{path}:")
             for e in errs:
                 print(e)
+    for warning in WARNINGS:
+        print(warning)
 
     sys.exit(0 if failed == 0 else 1)
 

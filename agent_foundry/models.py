@@ -38,6 +38,10 @@ class SkillManifest(BaseModel):
     tags: list[str] = Field(default_factory=list)
     is_fallback: bool = False
     sha256: str = ""
+    source: Literal["local", "bundled", "external"] = "local"
+    status: Literal["active", "inactive", "deprecated"] = "active"
+    contract_status: Literal["verified", "reconstructed", "inactive"] | None = None
+    extracted_at: str | None = None
 
     def total_cost(self) -> int:
         c = self.estimated_token_cost or {}

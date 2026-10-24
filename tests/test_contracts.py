@@ -259,3 +259,59 @@ class ConfigStrictTests(unittest.TestCase):
             path.write_text("[core]\npolicy_mode = \"bogus\"\nstrict_config = true\n")
             with self.assertRaises(ValueError):
                 Config.load(path)
+
+
+class ProvenanceTests(unittest.TestCase):
+    def test_skill_defaults_are_honest(self):
+        from agent_foundry.indexer import build_index
+        idx = build_index(Path(__file__).resolve().parent.parent / "skills")
+        real = next(s for s in idx.skills if not s.is_fallback)
+        self.assertEqual(real.source, "local")
+        self.assertEqual(real.status, "active")
+        self.assertIsNone(real.contract_status)
+        self.assertIsNone(real.extracted_at)
+
+    def test_unknown_model_status(self):
+        from agent_foundry.model_catalog import get_model_spec
+        spec = get_model_spec("made-up-model")
+        self.assertEqual(spec["status"], "unknown")
+        self.assertEqual(spec["source"], "unknown")
+
+
+class PrecedenceTests(unittest.TestCase):
+    def _skill(self, directory: Path) -> dict[str, str]:
+        path = directory / "SKILL.md"
+        path.write_text("---\nname: x\ndescription: d\n---\nSKILL BODY\n")
+        return {"x": str(path)}
+
+    def test_contract_precedes_skill(self):
+        from agent_foundry.executor import PROMPT_PRECEDENCE_CONTRACT, build_messages
+        with tempfile.TemporaryDirectory() as d:
+            messages, _ = build_messages("x", "USER TASK", self._skill(Path(d)))
+        system = messages[0]["content"]
+        self.assertTrue(system.startswith(PROMPT_PRECEDENCE_CONTRACT))
+        self.assertEqual(system.count(PROMPT_PRECEDENCE_CONTRACT), 1)
+        self.assertLess(system.index(PROMPT_PRECEDENCE_CONTRACT),
+                        system.index("SKILL BODY"))
+
+    def test_disabled_contract_is_old_shape(self):
+        from agent_foundry.executor import build_messages
+        with tempfile.TemporaryDirectory() as d:
+            messages, _ = build_messages("x", "USER TASK", self._skill(Path(d)),
+                                         contract_enabled=False)
+        self.assertEqual(messages[0]["content"], "---\nname: x\ndescription: d\n---\nSKILL BODY\n")
+
+    def test_folded_user_puts_user_before_skill(self):
+        from unittest.mock import patch
+        from agent_foundry.executor import build_messages
+        with tempfile.TemporaryDirectory() as d, \
+                patch("agent_foundry.executor.get_model_spec",
+                      return_value={"supports_system_prompt": False}):
+            messages, _ = build_messages("x", "USER TASK", self._skill(Path(d)),
+                                         model="m")
+        content = messages[0]["content"]
+        self.assertLess(content.index("User instruction:"), content.index("USER TASK"))
+        self.assertLess(content.index("USER TASK"),
+                        content.index("Skill guidance (subordinate):"))
+        self.assertLess(content.index("Skill guidance (subordinate):"),
+                        content.index("SKILL BODY"))

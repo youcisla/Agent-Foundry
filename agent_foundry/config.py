@@ -35,6 +35,7 @@ executor_retries = 2
 attest_strict = false
 attest_key_path = "~/.config/agent-foundry/attest.key"
 policy_mode = "warn"
+prompt_contract_enabled = true
 strict_config = false
 output_preview_chars = 8000
 error_max_chars = 1000
@@ -120,6 +121,7 @@ class CoreConfig:
     attest_strict: bool = False
     attest_key_path: str = "~/.config/agent-foundry/attest.key"
     policy_mode: str = "warn"
+    prompt_contract_enabled: bool = True
     strict_config: bool = False
     output_preview_chars: int = 8000
     error_max_chars: int = 1000

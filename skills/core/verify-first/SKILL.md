@@ -82,3 +82,7 @@ When you discover a new type of stale claim, add it to known-patterns so future 
 - A guard only guards if the intended regression fails it. Introduce the regression once, watch the test go red, then revert.
 - Preserve exact failure status: timeout, unparseable, call failure, and low score are four different facts.
 - When two runs are compared, prove the confounders match: same config except the tested flag, same provider stub, no retries or preemption.
+
+## Evidence Requirement
+
+A verification claim needs a reference: a file path with line range, a command output chunk, or a stored execution id. A prose assertion is not evidence. If the reference cannot be produced, report the claim as unverified.
