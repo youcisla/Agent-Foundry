@@ -181,7 +181,7 @@
 
       <div class="hero-cta fade-in">
         <a href="https://github.com/youcisla/Agent-Foundry" class="btn btn-primary btn-large"><span class="icon-svg">star</span> Star on GitHub</a>
-        <a href="#compare" class="btn btn-large btn-ghost">See what you get â†“</a>
+        <a href="#compare" class="btn btn-large btn-ghost">See what you get ↓</a>
       </div>
     </div>
   </div>
@@ -193,7 +193,7 @@
       <h2 class="section-title fade-in">Watch it render</h2>
       <p class="section-sub fade-in" style="max-width:780px;margin:0 auto 32px">
         A 9-second tour of Agent Foundry, produced by HyperFrames
-        (Apache-2.0, 36kâ˜…) from HTML to MP4 with FFmpeg + Puppeteer.
+        (Apache-2.0, 36k★) from HTML to MP4 with FFmpeg + Puppeteer.
         <span class="mono">hyperframes render . --quality draft</span>
       </p>
       <div class="fade-in">
@@ -203,7 +203,7 @@
           Your browser does not support the video tag.
         </video>
         <div class="mono" style="text-align:center;margin-top:14px;color:var(--text-2);font-size:13px;letter-spacing:0.05em">
-          1920Ã—1080 · 30 fps · 9.0s · H.264 · 1.6 MB · rendered in 53.3s
+          1920×1080 · 30 fps · 9.0s · H.264 · 1.6 MB · rendered in 53.3s
         </div>
       </div>
     </div>
@@ -220,13 +220,13 @@
           <div class="terminal-body">
             <span class="dim">$ </span><span class="cmd">curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash</span><br>
             <span class="highlight">â–¸ Installing agent-foundry for claude-code...</span><br>
-            <span class="dim">âœ” Installed: ~/.claude/skills/&lt;41 skills&gt;</span><br>
-            <span class="dim">âœ” 41 skills · 3 agents · 22 CLI commands</span><br>
+            <span class="dim">✔ Installed: ~/.claude/skills/&lt;41 skills&gt;</span><br>
+            <span class="dim">✔ 41 skills · 3 agents · 22 CLI commands</span><br>
             <span class="dim">$ </span><span class="cmd">agent-foundry doctor</span><br>
-            <span class="dim">âœ” Config:     ~/.config/agent-foundry/config.toml</span><br>
-            <span class="dim">âœ” Index:      41 skills loaded</span><br>
-            <span class="dim">âœ” Daemon:     running on 127.0.0.1:8765</span><br>
-            <span class="dim">âœ” API key:    ANTHROPIC_API_KEY configured</span><br>
+            <span class="dim">✔ Config:     ~/.config/agent-foundry/config.toml</span><br>
+            <span class="dim">✔ Index:      41 skills loaded</span><br>
+            <span class="dim">✔ Daemon:     running on 127.0.0.1:8765</span><br>
+            <span class="dim">✔ API key:    ANTHROPIC_API_KEY configured</span><br>
             <span class="dim">$ </span><span class="cmd">agent-foundry plan "refactor auth middleware"</span><br>
             <span class="highlight">1. bottleneck-gating  (score 0.82)</span><br>
             <span class="highlight">2. verify-first      (score 0.70)</span><br>
@@ -238,7 +238,7 @@
         <div style="display:flex;flex-direction:column;gap:10px;justify-content:center">
           <div class="feature-card" style="padding:18px 20px">
             <h3><span class="icon-svg">gears</span> 41 curated skills</h3>
-            <p>Each â‰¤150 lines with trigger phrases, anti-patterns, and verification checklists. Disciplines, not domain knowledge.</p>
+            <p>Each ≤150 lines with trigger phrases, anti-patterns, and verification checklists. Disciplines, not domain knowledge.</p>
           </div>
           <div class="feature-card" style="padding:18px 20px">
             <h3><span class="icon-svg">brain</span> 3 agents</h3>
@@ -295,7 +295,7 @@
       <h2>Everything in one tool</h2>
       <p class="section-sub">Skills, agents, orchestrator, graph, self-improvement, built to work together.</p>
       <div class="feature-grid" style="margin-top:8px">
-        <div class="feature-card fade-in"><span class="icon-svg">brain</span><h3>Skills</h3><p>Disciplines the model applies to its own work, how to think, not what to know. Each â‰¤150 lines with trigger phrase, anti-patterns, and verification. 31 core + 10 optional.</p></div>
+        <div class="feature-card fade-in"><span class="icon-svg">brain</span><h3>Skills</h3><p>Disciplines the model applies to its own work, how to think, not what to know. Each ≤150 lines with trigger phrase, anti-patterns, and verification. 31 core + 10 optional.</p></div>
         <div class="feature-card fade-in" style="animation-delay:50ms"><span class="icon-svg">agents</span><h3>Agents</h3><p>Roles the orchestrator dispatches. af-planner, af-critic, and the new af-orchestrator which decomposes → dispatches → merges subtasks across skills and agents.</p></div>
         <div class="feature-card fade-in" style="animation-delay:100ms"><span class="icon-svg">gears</span><h3>Orchestrator</h3><p>Local daemon: ranks, dispatches, executes, logs, judges. FastAPI, SQLite, lazy-started. HTTP endpoints for everything: /plan, /execute, /loop, /health.</p></div>
         <div class="feature-card fade-in" style="animation-delay:180ms"><span class="icon-svg">bolt</span><h3>Engram routing</h3><p>Adopted from DeepSeek's Engram paper. O(1) N-gram hash → SQLite lookup for hot prompts. Plan + execute the same task in microseconds when the pattern is recognized.</p></div>
@@ -345,7 +345,7 @@
       <h2>How it works</h2>
       <p class="section-sub">From prompt to result in one orchestrator pass.</p>
       <div class="rf-diagram" data-rf-diagram="orchestrator" role="img" aria-label="Orchestrator flow, prompt to skill matcher to planner to executor to LLM provider to SQLite log to response">
-        <div class="gp-loading">Loading diagramâ€¦</div>
+        <div class="gp-loading">Loading diagram…</div>
       </div>
       <div class="cta-inline">
         <a href="/why" class="btn btn-primary">Learn more →</a>
@@ -553,7 +553,7 @@
       const inner = document.createElement('div');
       inner.style.cssText = 'background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);max-width:680px;max-height:80vh;overflow-y:auto;padding:28px 32px;margin:20px';
       const close = document.createElement('button');
-      close.innerHTML = (window.ICONS ? ICONS.close : 'âœ•'); close.setAttribute('aria-label','Close'); close.style.cssText = 'float:right;background:none;border:none;color:var(--text-faint);cursor:pointer;display:inline-flex';
+      close.innerHTML = (window.ICONS ? ICONS.close : '✕'); close.setAttribute('aria-label','Close'); close.style.cssText = 'float:right;background:none;border:none;color:var(--text-faint);cursor:pointer;display:inline-flex';
       close.onclick = () => panel.remove();
       inner.appendChild(close);
       const h = document.createElement('h2'); h.textContent = skill.name; h.style.marginBottom = '8px';
@@ -584,10 +584,10 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <div id="af-context-menu" onclick="this.style.display='none'">
-  <div class="cm-item" onclick="window.history.back()">â† Back</div>
-  <div class="cm-item" onclick="location.reload()">â†» Reload</div>
+  <div class="cm-item" onclick="window.history.back()">← Back</div>
+  <div class="cm-item" onclick="location.reload()">↻ Reload</div>
   <div class="cm-sep"></div>
-  <div class="cm-item" onclick="navigator.clipboard.writeText('Agent Foundry, '+document.title+'\n'+location.href);this.closest('#af-context-menu').style.display='none'">ðŸ“‹ Copy page info</div>
+  <div class="cm-item" onclick="navigator.clipboard.writeText('Agent Foundry, '+document.title+'\n'+location.href);this.closest('#af-context-menu').style.display='none'">📋 Copy page info</div>
   <div class="cm-item" onclick="window.open('https://github.com/youcisla/Agent-Foundry','_blank')">Open on GitHub</div>
 </div>
 <script>

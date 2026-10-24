@@ -1,6 +1,6 @@
-# Agent Foundry â€” Zed Adapter
+# Agent Foundry — Zed Adapter
 
-**Status:** Beta â€” skills install into Zed's supported global root.
+**Status:** Beta — skills install into Zed's supported global root.
 
 Zed loads skills from:
 

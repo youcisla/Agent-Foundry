@@ -122,10 +122,11 @@ jobs:
           bash scripts/validate.sh
           python scripts/foundry-eval.py
           python scripts/check-catalog.py
+          python scripts/fix-text-encoding.py --check
           python -m unittest discover -s tests -q
           node scripts/test-install.js
           python scripts/sync-version.py --check
-          python scripts/gen-skill-index.py
+          python scripts/gen-skill-index.py --full
           python scripts/gen-site-data.py
           if [ "${{ github.event_name }}" = "push" ]; then
             git diff --exit-code

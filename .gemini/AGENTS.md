@@ -1,4 +1,4 @@
-# Agent Foundry â€” Gemini CLI / Antigravity CLI Guide
+# Agent Foundry — Gemini CLI / Antigravity CLI Guide
 
 Agent Foundry installs as an agent-skills bundle plus a Gemini extension.
 

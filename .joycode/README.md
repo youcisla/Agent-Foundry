@@ -1,6 +1,6 @@
-# Agent Foundry â€” JoyCode Adapter
+# Agent Foundry — JoyCode Adapter
 
-**Status:** Beta â€” adapter structure defined.
+**Status:** Beta — adapter structure defined.
 
 JoyCode uses skills + commands + agents under `.joycode/` (project) or
 `~/.joycode/` (user).

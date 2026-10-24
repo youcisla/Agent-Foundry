@@ -14,6 +14,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 WEB = REPO / "web"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from frontmatter_lite import parse_frontmatter  # noqa: E402
 
 # Never publish local/private or generated state.
 EXCLUDED_DIRS = {
@@ -57,18 +59,6 @@ def public_files(base: Path) -> list[Path]:
 def is_generated_web(rel: Path) -> bool:
     return (bool(rel.parts) and rel.parts[0] == "web"
             and (rel.name.endswith("-data.js") or rel.name in GENERATED_WEB))
-
-
-def parse_frontmatter(text):
-    m = re.match(r"^---\n(.*?)\n---\n?(.*)", text, re.DOTALL)
-    if not m:
-        return None, text
-    fm = {}
-    for line in m.group(1).split("\n"):
-        if ":" in line and not line.startswith((" ", "-")):
-            k, _, v = line.partition(":")
-            fm[k.strip()] = v.strip().strip('"').strip("'")
-    return fm, m.group(2)
 
 
 # ── 1. site-data.js (with body_md) ──

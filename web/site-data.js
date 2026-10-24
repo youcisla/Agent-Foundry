@@ -5,7 +5,7 @@ const SKILLS = [
   {
     "id": "anti-slop",
     "name": "anti-slop",
-    "description": "Kill generic AI patterns before they ship \u2014 filler prose, over-commenting,",
+    "description": "Kill generic AI patterns before they ship \u2014 filler prose, over-commenting, defensive over-engineering, unnecessary abstractions, emoji headers. Apply on any UI, copy, or code that will be read by a human. Use when reviewing or writing UI text, code comments, READMEs, or any output a human will read.",
     "category": "core",
     "lines": 52,
     "version": "0.1.0",
@@ -15,7 +15,7 @@ const SKILLS = [
   {
     "id": "api-design",
     "name": "api-design",
-    "description": "Design REST or GraphQL APIs: resource modeling, URL conventions, error",
+    "description": "Design REST or GraphQL APIs: resource modeling, URL conventions, error contracts, versioning, pagination, idempotency keys, rate-limit headers. Use when creating a new API endpoint or reviewing API consistency.",
     "category": "core",
     "lines": 70,
     "version": "0.1.0",
@@ -25,7 +25,7 @@ const SKILLS = [
   {
     "id": "automation-pick",
     "name": "automation-pick",
-    "description": "Before automating a task, decide whether to automate. Decision tree based",
+    "description": "Before automating a task, decide whether to automate. Decision tree based on volume, frequency, error cost, and reversibility. Use when someone says 'we should automate this' or 'let's build a script for that'.",
     "category": "core",
     "lines": 63,
     "version": "0.1.0",
@@ -35,7 +35,7 @@ const SKILLS = [
   {
     "id": "bottleneck-gating",
     "name": "bottleneck-gating",
-    "description": "Phase plans by measured bottleneck, not by requested order. Each phase",
+    "description": "Phase plans by measured bottleneck, not by requested order. Each phase has a gate condition (metric must move before proceeding). Never monetize or beautify a loop that doesn't complete. Use when planning a multi-phase project where phases haven't been ordered by measurement.",
     "category": "core",
     "lines": 82,
     "version": "0.1.0",
@@ -45,7 +45,7 @@ const SKILLS = [
   {
     "id": "budget-guard",
     "name": "budget-guard",
-    "description": "Set a hard spend ceiling before a paid loop starts, measure each call,",
+    "description": "Set a hard spend ceiling before a paid loop starts, measure each call, and stop at the limit with a report. Covers tokens, dollars, retries, and wall clock. Use for any agent loop, batch, or retry policy that spends money.",
     "category": "core",
     "lines": 96,
     "version": "0.1.0",
@@ -65,7 +65,7 @@ const SKILLS = [
   {
     "id": "constraint-then-solve",
     "name": "constraint-then-solve",
-    "description": "Before solving, restate the problem, list unknowns, and catalog every",
+    "description": "Before solving, restate the problem, list unknowns, and catalog every constraint. Verify the solution against every constraint at the end. Use on any non-trivial reasoning task. Use on any non-trivial reasoning task before jumping to a solution.",
     "category": "core",
     "lines": 83,
     "version": "0.1.0",
@@ -75,7 +75,7 @@ const SKILLS = [
   {
     "id": "context-optimization",
     "name": "context-optimization",
-    "description": "Keep tool outputs small, sandbox large files, reference not repeat. Use",
+    "description": "Keep tool outputs small, sandbox large files, reference not repeat. Use on any task with >2K-token outputs, big files, or repeated reads. Use on any task that touches files > 50 KB or runs longer than a few minutes.",
     "category": "core",
     "lines": 65,
     "version": "0.1.0",
@@ -85,7 +85,7 @@ const SKILLS = [
   {
     "id": "cron-troubleshoot",
     "name": "cron-troubleshoot",
-    "description": "Debug a cron job that failed or didn''t run: timezone, drift, overlap,",
+    "description": "Debug a cron job that failed or didn''t run: timezone, drift, overlap, missing logs, dependency failure. Use when a scheduled job is missing, late, or producing wrong results.",
     "category": "core",
     "lines": 81,
     "version": "0.1.0",
@@ -95,7 +95,7 @@ const SKILLS = [
   {
     "id": "e2e-test-strategy",
     "name": "e2e-test-strategy",
-    "description": "Plan an end-to-end test pyramid: which flows to E2E, which to integration,",
+    "description": "Plan an end-to-end test pyramid: which flows to E2E, which to integration, which to unit. Seeding strategy, auth state handling, flake mitigation, parallel execution. Use when designing test coverage for a web app or API.",
     "category": "core",
     "lines": 91,
     "version": "0.1.0",
@@ -115,7 +115,7 @@ const SKILLS = [
   {
     "id": "execution-observability",
     "name": "execution-observability",
-    "description": "Log what ran, on which model, with which skill, at what cost, and whether",
+    "description": "Log what ran, on which model, with which skill, at what cost, and whether it succeeded, without storing prompts or secrets. Query history to debug routing and spend. Use after adding execution paths or when a run must be auditable.",
     "category": "core",
     "lines": 94,
     "version": "0.1.0",
@@ -125,7 +125,7 @@ const SKILLS = [
   {
     "id": "fallback-model-routing",
     "name": "fallback-model-routing",
-    "description": "Route around provider overload, rate limits, and timeouts without hiding",
+    "description": "Route around provider overload, rate limits, and timeouts without hiding the switch. Retry the primary within a bounded budget, try declared fallbacks in order, and report which model answered. Use when a model call can fail and work must continue.",
     "category": "core",
     "lines": 100,
     "version": "0.1.0",
@@ -135,7 +135,7 @@ const SKILLS = [
   {
     "id": "feedback-loop",
     "name": "feedback-loop",
-    "description": "After shipping, set up the loop: instrument \u2192 measure \u2192 review weekly",
+    "description": "After shipping, set up the loop: instrument \u2192 measure \u2192 review weekly \u2192 adjust. Use when shipping a feature, launching a product, or noticing nobody acts on data.",
     "category": "core",
     "lines": 82,
     "version": "0.1.0",
@@ -155,7 +155,7 @@ const SKILLS = [
   {
     "id": "knowledge-extract",
     "name": "knowledge-extract",
-    "description": "Read a session, conversation, or document and identify reusable patterns.",
+    "description": "Read a session, conversation, or document and identify reusable patterns. Draft a new skill (or update an existing one). Use when you notice a recurring behavior you want to formalize.",
     "category": "core",
     "lines": 79,
     "version": "0.1.0",
@@ -165,7 +165,7 @@ const SKILLS = [
   {
     "id": "landscape-first",
     "name": "landscape-first",
-    "description": "Before building anything in a competitive space, research 5-10 competitors:",
+    "description": "Before building anything in a competitive space, research 5-10 competitors: pricing, UX patterns, positioning, weaknesses. Extract what to steal, adapt, or avoid. Every project should do this before the first feature commit. Use when starting a feature in a competitive space.",
     "category": "core",
     "lines": 79,
     "version": "0.1.0",
@@ -175,7 +175,7 @@ const SKILLS = [
   {
     "id": "measure-first",
     "name": "measure-first",
-    "description": "Before planning any change, query live data (DB, API, analytics, logs)",
+    "description": "Before planning any change, query live data (DB, API, analytics, logs) to find the actual bottleneck. Static analysis reveals structure; live data reveals truth. Plans must sequence by measured bottleneck, not by requested order. Use when about to optimize, refactor, or claim a system is slow.",
     "category": "core",
     "lines": 95,
     "version": "0.1.0",
@@ -185,7 +185,7 @@ const SKILLS = [
   {
     "id": "plan-before-code",
     "name": "plan-before-code",
-    "description": "No implementation without an approved spec for non-trivial work. Brainstorm",
+    "description": "No implementation without an approved spec for non-trivial work. Brainstorm \u2192 write spec \u2192 get approval \u2192 then code. Use before any feature, component, behavior change, or refactor. Use before writing any non-trivial code change.",
     "category": "core",
     "lines": 78,
     "version": "0.1.0",
@@ -195,7 +195,7 @@ const SKILLS = [
   {
     "id": "plan-then-act",
     "name": "plan-then-act",
-    "description": "Plan first, then act. State the plan in one sentence BEFORE any tool",
+    "description": "Plan first, then act. State the plan in one sentence BEFORE any tool call. Every Bash call must include a description field explaining WHY. Use on every non-trivial task. Use when a task has multiple steps and the order matters.",
     "category": "core",
     "lines": 88,
     "version": "0.1.0",
@@ -205,7 +205,7 @@ const SKILLS = [
   {
     "id": "prompt-discipline",
     "name": "prompt-discipline",
-    "description": "Enforce the four coding rules \u2014 think before acting, minimum viable change,",
+    "description": "Enforce the four coding rules \u2014 think before acting, minimum viable change, surgical edits, stay on the stated goal. Use on every non-trivial task. Use before any tool call, file write, or substantive response.",
     "category": "core",
     "lines": 78,
     "version": "0.1.0",
@@ -215,7 +215,7 @@ const SKILLS = [
   {
     "id": "pushback-when-wrong",
     "name": "pushback-when-wrong",
-    "description": "When the brief contradicts verified reality, push back with evidence.",
+    "description": "When the brief contradicts verified reality, push back with evidence. Identify what the user is wrong about AND what they haven't thought of. Every plan must include a pushback section \u2014 silent execution of wrong premises wastes weeks. Use when reviewing an assertion that smells off, or an action you suspect is wrong.",
     "category": "core",
     "lines": 90,
     "version": "0.1.0",
@@ -225,7 +225,7 @@ const SKILLS = [
   {
     "id": "quality-protocol",
     "name": "quality-protocol",
-    "description": "The unified maximum-quality protocol \u2014 restate \u2192 catalog constraints",
+    "description": "The unified maximum-quality protocol \u2014 restate \u2192 catalog constraints \u2192 plan \u2192 single-file subsystems \u2192 write-verify \u2192 self-verify \u2192 batch. Always on for every non-trivial task. Distilled from 50+ high-quality agent traces (Fable-5, Reasoning Corpus, UltraX, OpenThoughts). Use before declaring a task complete.",
     "category": "core",
     "lines": 78,
     "version": "0.1.0",
@@ -235,7 +235,7 @@ const SKILLS = [
   {
     "id": "re-verify-findings",
     "name": "re-verify-findings",
-    "description": "Before executing any audit finding, claimed bug, or reported issue, re-verify",
+    "description": "Before executing any audit finding, claimed bug, or reported issue, re-verify it against LIVE sources (repo, DB, API, browser). Never accept stale assertions \u2014 a significant fraction of external claims are already fixed or wrong by the time you see them. Use after any prior verification claimed a finding.",
     "category": "core",
     "lines": 77,
     "version": "0.1.0",
@@ -245,7 +245,7 @@ const SKILLS = [
   {
     "id": "read-before-build",
     "name": "read-before-build",
-    "description": "A plan or design document is an aspiration, not a specification. Before",
+    "description": "A plan or design document is an aspiration, not a specification. Before writing any code, examine the actual source files. Apply before writing a function, file, or component.",
     "category": "core",
     "lines": 81,
     "version": "0.1.0",
@@ -255,7 +255,7 @@ const SKILLS = [
   {
     "id": "session-closeout",
     "name": "session-closeout",
-    "description": "Before ending a session: reconcile changed files, update docs and changelog,",
+    "description": "Before ending a session: reconcile changed files, update docs and changelog, list loose ends, write a handoff note. Apply at the end of any multi-step project.",
     "category": "core",
     "lines": 76,
     "version": "0.1.0",
@@ -265,7 +265,7 @@ const SKILLS = [
   {
     "id": "session-distill",
     "name": "session-distill",
-    "description": "At session end, auto-summarize what was learned into a structured artifact.",
+    "description": "At session end, auto-summarize what was learned into a structured artifact. Captures decisions made, files changed, open questions, and patterns. Use when wrapping up a work session \u2014 by hand or triggered by a hook.",
     "category": "core",
     "lines": 80,
     "version": "0.1.0",
@@ -275,7 +275,7 @@ const SKILLS = [
   {
     "id": "show-your-work",
     "name": "show-your-work",
-    "description": "After any complex task (audit, plan, redesign, multi-agent execution),",
+    "description": "After any complex task (audit, plan, redesign, multi-agent execution), output a separate THINKING TRACE section. Document how you decomposed the problem, what surprised you, what you rejected, and what uncertainties remain. The reasoning is where the learning happens. Use when explaining a non-obvious decision or claiming a result.",
     "category": "core",
     "lines": 84,
     "version": "0.1.0",
@@ -285,7 +285,7 @@ const SKILLS = [
   {
     "id": "structured-output-contract",
     "name": "structured-output-contract",
-    "description": "When output feeds a program, define the schema before calling the model.",
+    "description": "When output feeds a program, define the schema before calling the model. Parse strictly, validate required fields and types, allow one repair attempt, then fail closed instead of guessing. Use when JSON, tool arguments, or any machine-read value is required.",
     "category": "core",
     "lines": 96,
     "version": "0.1.0",
@@ -295,7 +295,7 @@ const SKILLS = [
   {
     "id": "verify-first",
     "name": "verify-first",
-    "description": "Every assertion about the codebase, product, or market is a hypothesis.",
+    "description": "Every assertion about the codebase, product, or market is a hypothesis. Verify it against live sources before committing to action. The master discipline: verify first, act second. Apply before committing to any claim.",
     "category": "core",
     "lines": 88,
     "version": "0.1.0",
@@ -305,7 +305,7 @@ const SKILLS = [
   {
     "id": "workflow-decompose",
     "name": "workflow-decompose",
-    "description": "Decompose any workflow into a DAG: trigger \u2192 conditions \u2192 actions \u2192",
+    "description": "Decompose any workflow into a DAG: trigger \u2192 conditions \u2192 actions \u2192 retries \u2192 observability. Mental model for n8n, Temporal, Airflow, GitHub Actions, or hand-rolled scripts. Use when designing or debugging an automation.",
     "category": "core",
     "lines": 75,
     "version": "0.1.0",
@@ -355,7 +355,7 @@ const SKILLS = [
   {
     "id": "chrome-devtools-mcp-bridge",
     "name": "chrome-devtools-mcp-bridge",
-    "description": "Google's official Chrome DevTools MCP \u2014 26+ tools for browser automation,",
+    "description": "Google's official Chrome DevTools MCP \u2014 26+ tools for browser automation, network inspection, console capture, screenshot diffing, performance tracing. From ChromeDevTools/chrome-devtools-mcp (Apache-2.0). Use for web app debugging, screenshots, network traces, performance analysis. Use when debugging browser behavior, capturing console output, or inspecting network traffic.",
     "category": "optional",
     "lines": 68,
     "version": "0.1.0",
@@ -365,7 +365,7 @@ const SKILLS = [
   {
     "id": "design-language",
     "name": "design-language",
-    "description": "Apply Apple-grade UI polish principles \u2014 restraint, coherence, intention,",
+    "description": "Apply Apple-grade UI polish principles \u2014 restraint, coherence, intention, hierarchy through scale, negative space, motion that means. Use when generating UI, design systems, components, or marketing surfaces.",
     "category": "optional",
     "lines": 76,
     "version": "0.1.0",
@@ -375,7 +375,7 @@ const SKILLS = [
   {
     "id": "funnel-pr-guard",
     "name": "funnel-pr-guard",
-    "description": "Every PR that touches the front door must state which funnel step it",
+    "description": "Every PR that touches the front door must state which funnel step it changes and by how much. PR review discipline for landing, auth, onboarding, and signup flows. Use whenever a diff touches conversion-critical paths. Use when reviewing a change that touches landing, auth, or pricing pages.",
     "category": "optional",
     "lines": 83,
     "version": "0.1.0",
@@ -385,7 +385,7 @@ const SKILLS = [
   {
     "id": "persistent-memory",
     "name": "persistent-memory",
-    "description": "Persistent context across sessions for any agent \u2014 captures tool calls,",
+    "description": "Persistent context across sessions for any agent \u2014 captures tool calls, file edits, and decisions; compresses the transcript with AI; injects relevant past context into future sessions. Works with Claude Code, Codex, Gemini, Hermes, OpenCode.0). Use when persisting context across sessions or threading memory across agents.",
     "category": "optional",
     "lines": 63,
     "version": "0.1.0",
@@ -395,7 +395,7 @@ const SKILLS = [
   {
     "id": "sql-migration-trio",
     "name": "sql-migration-trio",
-    "description": "Every SQL migration = three files: up (forward DDL), down (reverse DDL),",
+    "description": "Every SQL migration = three files: up (forward DDL), down (reverse DDL), and schema.sql sync. Apply, drift-check, and rollback procedure. Use for any database migration in a Supabase or Postgres project. Use when writing or reviewing any SQL migration.",
     "category": "optional",
     "lines": 88,
     "version": "0.1.0",
@@ -405,7 +405,7 @@ const SKILLS = [
   {
     "id": "token-compression",
     "name": "token-compression",
-    "description": "Token-compression proxy + MCP server + library that compresses tool outputs,",
+    "description": "Token-compression proxy + MCP server + library that compresses tool outputs, logs, files, and RAG chunks before they consume context. 60-95% token reduction on JSON, 15-25% on coding-agent outputs. Use when token usage is high and output could be compressed without losing signal.",
     "category": "optional",
     "lines": 53,
     "version": "0.1.0",

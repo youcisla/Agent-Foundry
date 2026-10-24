@@ -1,4 +1,4 @@
-# Agent Foundry â€” agent instructions
+# Agent Foundry — agent instructions
 
 Canonical instructions for agents working in this repository. Harness-specific
 files (`.codex/AGENTS.md`, `.gemini/AGENTS.md`, `.cursor/rules/`) are thin

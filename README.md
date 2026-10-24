@@ -5,7 +5,7 @@
 
 **Skill and agent runtime for AI coding assistants.**
 
-Plan â†’ execute â†’ verify. Skills, agents, a local daemon.
+Plan → execute → verify. Skills, agents, a local daemon.
 MIT, local, no cloud. 41 original skills, no third-party skill content.
 
 <br>
@@ -22,7 +22,7 @@ MIT, local, no cloud. 41 original skills, no third-party skill content.
 
 <br>
 
-[**Quick start**](#quick-start) Â· [**Catalog**](#catalog) Â· [**Architecture**](#architecture) Â· [**Commands**](#commands) Â· [**Web app**](https://youcisla-agents.vercel.app)
+[**Quick start**](#quick-start) · [**Catalog**](#catalog) · [**Architecture**](#architecture) · [**Commands**](#commands) · [**Web app**](https://youcisla-agents.vercel.app)
 
 </div>
 
@@ -38,9 +38,9 @@ Three layers:
 
 | Layer | What | Lives in |
 |---|---|---|
-| **ðŸ§  Skills** | Disciplines the model applies (how to think, not what to know) | `skills/core/<name>/SKILL.md` |
-| **ðŸ¤– Agents** | Roles the orchestrator can dispatch (critic, planner, orchestrator) | `agents/af-*/AGENT.md` |
-| **âš™ï¸ Orchestrator** | Local daemon that ranks, dispatches, executes, logs, judges | `agent_foundry/` (Python) |
+| **🧠 Skills** | Disciplines the model applies (how to think, not what to know) | `skills/core/<name>/SKILL.md` |
+| **🤖 Agents** | Roles the orchestrator can dispatch (critic, planner, orchestrator) | `agents/af-*/AGENT.md` |
+| **⚙️ Orchestrator** | Local daemon that ranks, dispatches, executes, logs, judges | `agent_foundry/` (Python) |
 
 Each layer is portable. A skill body is a plain markdown file with a trigger
 phrase. An agent is a role definition. The orchestrator is a Python package
@@ -113,7 +113,7 @@ agent-foundry doctor
 
 ### 3. Or browse first
 
-â†’ **[youcisla-agents.vercel.app](https://youcisla-agents.vercel.app)** has the
+→ **[youcisla-agents.vercel.app](https://youcisla-agents.vercel.app)** has the
 full catalog, an interactive knowledge graph, and one-click install.
 
 ### 4. Or connect over MCP
@@ -148,11 +148,11 @@ reused.
 
 ```text
 Your prompt  (/af build a react component)
-   â””â”€â–¶ Agent Foundry daemon
-         â””â”€â–¶ planner Â· rank_skills
-               â””â”€â–¶ executor Â· LiteLLM  â‡„  LLM provider (Claude, OpenAI, â€¦)
-                     â””â”€â–¶ SQLite Â· executions.db
-                           â””â”€â–¶ Response to user
+   └─▶ Agent Foundry daemon
+         └─▶ planner · rank_skills
+               └─▶ executor · LiteLLM  ⇄  LLM provider (Claude, OpenAI, …)
+                     └─▶ SQLite · executions.db
+                           └─▶ Response to user
 ```
 
 Published through three channels: npm (`@youcisla/agent-foundry`), PyPI
@@ -167,13 +167,13 @@ Published through three channels: npm (`@youcisla/agent-foundry`), PyPI
 ### What's in the box
 
 ```text
-skills/         41 disciplines (31 core + 10 optional)    â”€â” feed
-agents/         af-planner Â· af-critic Â· af-orchestrator  â”‚ the
+skills/         41 disciplines (31 core + 10 optional)    ─┐ feed
+agents/         af-planner · af-critic · af-orchestrator  │ the
                                                           â–¼ indexer
-agent_foundry/  config.py â”€â–¶ daemon.py (FastAPI) â”€â–¶ mcp_server.py (stdio MCP)
-                indexer.py â”€â–¶ planner.py â”€â–¶ loop.py  â‡„  executor.py
-                loop.py â”€â–¶ judge.py (af-critic) â”€â–¶ logging_db.py
-scripts/        install.js â”€â–¶ 14 harness skill roots + CLI index
+agent_foundry/  config.py ─▶ daemon.py (FastAPI) ─▶ mcp_server.py (stdio MCP)
+                indexer.py ─▶ planner.py ─▶ loop.py  ⇄  executor.py
+                loop.py ─▶ judge.py (af-critic) ─▶ logging_db.py
+scripts/        install.js ─▶ 14 harness skill roots + CLI index
 ```
 
 The daemon is lazy-started by the CLI, so there is no systemd/launchd requirement.
@@ -182,17 +182,17 @@ Everything runs locally. Your data stays in `~/.config/agent-foundry/executions.
 ### The loop, end to end
 
 ```text
- 1.  user      â†’ run_loop   : /af "kill generic AI slop"
- 2.  run_loop  â†’ planner    : rank_skills(prompt, index)
- 3.  planner   â†’ run_loop   : top match (e.g. anti-slop, 0.24)
- 4.  run_loop  â†’ run_loop   : budget guard
- 5.  run_loop  â†’ executor   : build_messages(prompt, body)
- 6.  executor  â†’ LiteLLM    : POST /v1/messages
- 7.  LiteLLM   â†’ executor   : response text
- 8.  executor  â†’ run_loop   : response + cost
- 9.  (judge=true) run_loop â†’ af-critic : score â†’ {corr, slop, scope, verdict}
-10.  run_loop  â†’ SQLite     : log_execution(...)
-11.  run_loop  â†’ user       : LoopResponse {output, plan, judge_score?}
+ 1.  user      → run_loop   : /af "kill generic AI slop"
+ 2.  run_loop  → planner    : rank_skills(prompt, index)
+ 3.  planner   → run_loop   : top match (e.g. anti-slop, 0.24)
+ 4.  run_loop  → run_loop   : budget guard
+ 5.  run_loop  → executor   : build_messages(prompt, body)
+ 6.  executor  → LiteLLM    : POST /v1/messages
+ 7.  LiteLLM   → executor   : response text
+ 8.  executor  → run_loop   : response + cost
+ 9.  (judge=true) run_loop → af-critic : score → {corr, slop, scope, verdict}
+10.  run_loop  → SQLite     : log_execution(...)
+11.  run_loop  → user       : LoopResponse {output, plan, judge_score?}
 ```
 
 ---
@@ -201,9 +201,9 @@ Everything runs locally. Your data stays in `~/.config/agent-foundry/executions.
 
 **41 skills, 3 agents.** All original work under MIT. Each skill:
 
-- ðŸ“ **â‰¤150 lines / â‰¤8 KB** (Codex cap, no exceptions)
-- ðŸŽ¯ **Exactly one trigger phrase** (`Use when...` so the model knows when to fire)
-- ðŸš« **Anti-patterns + Verification checklist** (teach what *not* to do, then confirm it was done)
+- 📏 **≤150 lines / ≤8 KB** (Codex cap, no exceptions)
+- 🎯 **Exactly one trigger phrase** (`Use when...` so the model knows when to fire)
+- 🚫 **Anti-patterns + Verification checklist** (teach what *not* to do, then confirm it was done)
 - âš¡ **Action verbs, not tool names** (`examine` not `Read`, `create` not `Write`)
 
 ### Core skills (31)
@@ -222,7 +222,7 @@ Everything runs locally. Your data stays in `~/.config/agent-foundry/executions.
 | [`engram-routing`](skills/core/engram-routing/SKILL.md) | Route prompts via O(1) N-gram lookup when trigger patterns should match fast |
 | [`execution-observability`](skills/core/execution-observability/SKILL.md) | Log model, cost, latency, and outcome for every run |
 | [`fallback-model-routing`](skills/core/fallback-model-routing/SKILL.md) | Route around provider failures and report which model answered |
-| [`feedback-loop`](skills/core/feedback-loop/SKILL.md) | After shipping, instrument â†’ measure â†’ iterate |
+| [`feedback-loop`](skills/core/feedback-loop/SKILL.md) | After shipping, instrument → measure → iterate |
 | [`knowledge-extract`](skills/core/knowledge-extract/SKILL.md) | Turn a session into a skill draft |
 | [`landscape-first`](skills/core/landscape-first/SKILL.md) | Research the space before building |
 | [`measure-first`](skills/core/measure-first/SKILL.md) | Use when about to optimize, refactor, or claim a system is slow |
@@ -398,7 +398,7 @@ Browse the catalog, the knowledge graph, and the audit at
 | [Audit](https://youcisla-agents.vercel.app/audit) | God nodes, surprising connections, interactive React Flow diagrams |
 
 The site regenerates from live repo state on every commit via
-`scripts/gen-site-data.py` â†’ Vercel build â†’ deploy.
+`scripts/gen-site-data.py` → Vercel build → deploy.
 
 ---
 
@@ -406,11 +406,11 @@ The site regenerates from live repo state on every commit via
 
 | Status | Item |
 |---|---|
-| âœ… v0.1 | Python package + FastAPI daemon + Claude Code plugin |
-| âœ… v0.2 | Foundational audit, frozen Config, multi-page web app, knowledge graph, interactive React Flow diagrams |
-| âœ… v0.3 | npm package, Engram O(1) routing, af-orchestrator agent, harness adapters |
-| âœ… v0.4 | PyPI + MCP registry, loop sessions, deterministic site data, per-skill adapter installs |
-| ðŸ“‹ next | `af verify` signed-manifest integrity |
+| ✅ v0.1 | Python package + FastAPI daemon + Claude Code plugin |
+| ✅ v0.2 | Foundational audit, frozen Config, multi-page web app, knowledge graph, interactive React Flow diagrams |
+| ✅ v0.3 | npm package, Engram O(1) routing, af-orchestrator agent, harness adapters |
+| ✅ v0.4 | PyPI + MCP registry, loop sessions, deterministic site data, per-skill adapter installs |
+| 📋 next | `af verify` signed-manifest integrity |
 
 See [docs/launch-plan.md](docs/launch-plan.md) for the full design spec.
 
@@ -428,8 +428,8 @@ reporting and supply-chain policy.
 
 <div align="center">
 
-Built by [Youcisla](https://github.com/youcisla) Â·
-[Contribute](CONTRIBUTING.md) Â·
+Built by [Youcisla](https://github.com/youcisla) ·
+[Contribute](CONTRIBUTING.md) ·
 [Report an issue](https://github.com/youcisla/Agent-Foundry/issues)
 
 </div>

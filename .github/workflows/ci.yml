@@ -93,8 +93,11 @@ jobs:
       - name: Catalog parity
         run: python scripts/check-catalog.py
 
+      - name: Text encoding
+        run: python scripts/fix-text-encoding.py --check
+
       - name: Generated artifacts current
         run: |
-          python scripts/gen-skill-index.py
+          python scripts/gen-skill-index.py --full
           python scripts/gen-site-data.py
           git diff --exit-code

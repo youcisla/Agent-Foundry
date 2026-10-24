@@ -93,6 +93,9 @@ Portable governance changes included in 0.6.0.
 - Discoverability: static catalog fallback, canonical and social metadata,
   JSON-LD, `robots.txt`, `sitemap.xml`, `llms.txt`, and package metadata for
   npm and PyPI.
+- Text integrity: repair legacy mojibake, preserve full multiline frontmatter
+  descriptions, mark compact skill-index truncation with `…`, and add
+  `hooks/skill-index-full.txt`.
 - Runtime floor: Node `>=22.14`; Python `>=3.10,<3.15` while LiteLLM requires
   the Python ceiling.
 - Executions now log `cost_usd` on success and record an observation for both

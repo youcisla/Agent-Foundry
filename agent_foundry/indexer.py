@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import textwrap
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -96,6 +97,10 @@ def _parse_simple_frontmatter(body: str) -> dict:
         if current_key and isinstance(result.get(current_key), str):
             result[current_key] = str(result[current_key]) + " " + raw_line.strip()
 
+    for key, value in list(result.items()):
+        if isinstance(value, str):
+            result[key] = _coerce_value(value)
+
     return result
 
 
@@ -109,6 +114,15 @@ def parse_frontmatter(text: str) -> dict | None:
     if not m:
         return None
     return _parse_simple_frontmatter(m.group(1))
+
+
+def summarize_description(description: str, width: int = 80) -> str:
+    """Return one compact, word-boundary-safe sentence for the session index."""
+    text = " ".join((description or "").split())
+    first = text.split(". ")[0].strip()
+    if first and not first.endswith((".", "!", "?")):
+        first += "."
+    return textwrap.shorten(first, width=width, placeholder="…")
 
 
 def estimate_cost_from_desc(name: str, description: str) -> dict:

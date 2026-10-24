@@ -286,6 +286,10 @@ const FILE_TREE = {
     "path": "README.md",
     "ext": ".md"
   },
+  "SECURITY.md": {
+    "path": "SECURITY.md",
+    "ext": ".md"
+  },
   "agent_foundry": {
     "__files": {
       "__init__.py": {
@@ -596,6 +600,10 @@ const FILE_TREE = {
         "path": "scripts/build-site-data.sh",
         "ext": ".sh"
       },
+      "check-catalog.py": {
+        "path": "scripts/check-catalog.py",
+        "ext": ".py"
+      },
       "cost-report.py": {
         "path": "scripts/cost-report.py",
         "ext": ".py"
@@ -606,6 +614,10 @@ const FILE_TREE = {
       },
       "foundry-eval.py": {
         "path": "scripts/foundry-eval.py",
+        "ext": ".py"
+      },
+      "gen-catalog-static.py": {
+        "path": "scripts/gen-catalog-static.py",
         "ext": ".py"
       },
       "gen-site-data.py": {
@@ -636,6 +648,10 @@ const FILE_TREE = {
         "path": "scripts/nox.sh",
         "ext": ".sh"
       },
+      "package-release.py": {
+        "path": "scripts/package-release.py",
+        "ext": ".py"
+      },
       "provenance-audit.py": {
         "path": "scripts/provenance-audit.py",
         "ext": ".py"
@@ -664,16 +680,12 @@ const FILE_TREE = {
         "path": "scripts/validate.sh",
         "ext": ".sh"
       },
-      "check-catalog.py": {
-        "path": "scripts/check-catalog.py",
+      "fix-text-encoding.py": {
+        "path": "scripts/fix-text-encoding.py",
         "ext": ".py"
       },
-      "gen-catalog-static.py": {
-        "path": "scripts/gen-catalog-static.py",
-        "ext": ".py"
-      },
-      "package-release.py": {
-        "path": "scripts/package-release.py",
+      "frontmatter_lite.py": {
+        "path": "scripts/frontmatter_lite.py",
         "ext": ".py"
       }
     }
@@ -1271,6 +1283,14 @@ const FILE_TREE = {
       "test_timing_spill.py": {
         "path": "tests/test_timing_spill.py",
         "ext": ".py"
+      },
+      "test_frontmatter.py": {
+        "path": "tests/test_frontmatter.py",
+        "ext": ".py"
+      },
+      "test_skill_index.py": {
+        "path": "tests/test_skill_index.py",
+        "ext": ".py"
       }
     }
   },
@@ -1441,9 +1461,5 @@ const FILE_TREE = {
         "ext": ".md"
       }
     }
-  },
-  "SECURITY.md": {
-    "path": "SECURITY.md",
-    "ext": ".md"
   }
 };

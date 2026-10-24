@@ -39,7 +39,7 @@ def cards(items: list[dict], tag: str, is_agent: bool = False) -> str:
             f'<a class="skill-card" href="/catalog#{item_id}" '
             'style="text-decoration:none;color:inherit;display:block">'
             f'<h3><span class="name">{name}</span><span class="id">{item_id}</span></h3>'
-            f'<div class="desc">{description}</div>'
+            f'<div class="desc" title="{description}">{description}</div>'
             f'<div class="meta"><span class="tag {tag}">{html.escape(label)}</span>'
             f"<span>{meta}</span><span>{version}</span></div></a>"
         )

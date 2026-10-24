@@ -1,6 +1,6 @@
-# Agent Foundry â€” Antigravity Adapter
+# Agent Foundry — Antigravity Adapter
 
-**Status:** Beta â€” paths follow current Antigravity docs; harness load not yet
+**Status:** Beta — paths follow current Antigravity docs; harness load not yet
 verified on a live install.
 
 Antigravity has separate roots per product:

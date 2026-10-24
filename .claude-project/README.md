@@ -1,6 +1,6 @@
-# Agent Foundry â€” Claude Code Project Adapter
+# Agent Foundry — Claude Code Project Adapter
 
-**Status:** Beta â€” installs every skill as a direct child of the project's
+**Status:** Beta — installs every skill as a direct child of the project's
 `.claude/skills/` directory.
 
 Claude Code scans `<project>/.claude/skills/<skill>/SKILL.md`. Nesting skills

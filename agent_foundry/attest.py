@@ -92,7 +92,7 @@ def frontmatter_digest(skill_md: Path) -> str:
         text = skill_md.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""
-    text = text.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
+    text = text.lstrip("").replace("\r\n", "\n").replace("\r", "\n")
     if not text.startswith("---\n"):
         return hashlib.sha256(b"").hexdigest()
     end = text.find("\n---", 4)
