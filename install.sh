@@ -29,7 +29,7 @@ case "$OS" in
     # relies on macOS/Linux idioms, so delegate to the cross-platform Node
     # installer instead. First clone (if needed), then hand off.
     if ! command -v node >/dev/null 2>&1; then
-      echo "ERROR: Node.js 18+ is required to install on Windows under Git Bash." >&2
+      echo "ERROR: Node.js 22.14+ is required to install on Windows under Git Bash." >&2
       echo "       Install from https://nodejs.org, or use scripts/install.ps1 / install.bat." >&2
       exit 1
     fi
@@ -46,10 +46,10 @@ case "$OS" in
   *) echo "ERROR: unsupported OS '$OS'. supports macOS/Linux/Windows." >&2; exit 1 ;;
 esac
 
-# 1) Python 3.10+
+# 1) Python 3.10-3.14
 PY="${PYTHON:-python3}"
 if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)'; then
-  echo "ERROR: Python 3.10+ required (have $($PY --version))." >&2; exit 1
+  echo "ERROR: Python 3.10-3.14 required (have $($PY --version))." >&2; exit 1
 fi
 
 # 2) Clone or pull

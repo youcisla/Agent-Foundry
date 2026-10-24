@@ -535,6 +535,10 @@ const FILE_TREE = {
       "philosophy.md": {
         "path": "docs/philosophy.md",
         "ext": ".md"
+      },
+      "releasing.md": {
+        "path": "docs/releasing.md",
+        "ext": ".md"
       }
     }
   },
@@ -659,6 +663,18 @@ const FILE_TREE = {
       "validate.sh": {
         "path": "scripts/validate.sh",
         "ext": ".sh"
+      },
+      "check-catalog.py": {
+        "path": "scripts/check-catalog.py",
+        "ext": ".py"
+      },
+      "gen-catalog-static.py": {
+        "path": "scripts/gen-catalog-static.py",
+        "ext": ".py"
+      },
+      "package-release.py": {
+        "path": "scripts/package-release.py",
+        "ext": ".py"
       }
     }
   },
@@ -1224,12 +1240,24 @@ const FILE_TREE = {
         "path": "tests/test_determinism.py",
         "ext": ".py"
       },
+      "test_foundry_eval.py": {
+        "path": "tests/test_foundry_eval.py",
+        "ext": ".py"
+      },
+      "test_mcp_contract.py": {
+        "path": "tests/test_mcp_contract.py",
+        "ext": ".py"
+      },
       "test_migrations.py": {
         "path": "tests/test_migrations.py",
         "ext": ".py"
       },
       "test_perf_cache.py": {
         "path": "tests/test_perf_cache.py",
+        "ext": ".py"
+      },
+      "test_policy_segments.py": {
+        "path": "tests/test_policy_segments.py",
         "ext": ".py"
       },
       "test_prompt_snapshots.py": {
@@ -1242,18 +1270,6 @@ const FILE_TREE = {
       },
       "test_timing_spill.py": {
         "path": "tests/test_timing_spill.py",
-        "ext": ".py"
-      },
-      "test_foundry_eval.py": {
-        "path": "tests/test_foundry_eval.py",
-        "ext": ".py"
-      },
-      "test_mcp_contract.py": {
-        "path": "tests/test_mcp_contract.py",
-        "ext": ".py"
-      },
-      "test_policy_segments.py": {
-        "path": "tests/test_policy_segments.py",
         "ext": ".py"
       }
     }
@@ -1425,5 +1441,9 @@ const FILE_TREE = {
         "ext": ".md"
       }
     }
+  },
+  "SECURITY.md": {
+    "path": "SECURITY.md",
+    "ext": ".md"
   }
 };

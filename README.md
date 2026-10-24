@@ -12,7 +12,7 @@ MIT, local, no cloud. 41 original skills, no third-party skill content.
 
 [![MIT License](https://img.shields.io/badge/License-MIT-f5a623.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.6.0-4ade80.svg)](CHANGELOG.md)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-6496ff.svg)](https://www.python.org)
+[![Python 3.10-3.14](https://img.shields.io/badge/python-3.10%20%7C%203.14-6496ff.svg)](https://www.python.org)
 [![npm](https://img.shields.io/badge/npm-%40youcisla%2Fagent--foundry-6496ff.svg)](https://www.npmjs.com/package/@youcisla/agent-foundry)
 [![Skills](https://img.shields.io/badge/skills-41-f5a623.svg)](#catalog)
 [![Agents](https://img.shields.io/badge/agents-3-4ade80.svg)](#catalog)
@@ -64,14 +64,17 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/scripts/install.ps1 | iex
 ```
 
-Or from npm (cross-platform, Node 18+):
+Or from npm (cross-platform, Node 22.14+):
 
 ```bash
 npm install -g @youcisla/agent-foundry
 agent-foundry            # auto-detect harness and install
 ```
 
-Or from PyPI (Python 3.10+, includes the MCP runtime):
+The same package is mirrored on GitHub Packages:
+`https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry`.
+
+Or from PyPI (Python 3.10-3.14, includes the MCP runtime):
 
 ```bash
 pip install agent-foundry-runtime
@@ -334,7 +337,7 @@ See [INSTALL.md](INSTALL.md) for the full matrix of harnesses, profiles, and pla
 
 ## Requirements
 
-- **Python 3.10+** (for the daemon) or **Node 18+** (for the cross-platform installer)
+- **Python 3.10-3.14** (for the daemon) or **Node 22.14+** (for the cross-platform installer)
 - macOS, Linux, or Windows
 - A supported harness: Claude Code, Codex, Cursor, Gemini/Antigravity, OpenCode, Hermes, Zed, or any of the 14 adapters
 - An API key (Anthropic, OpenAI, or any provider LiteLLM supports)
@@ -344,10 +347,10 @@ See [INSTALL.md](INSTALL.md) for the full matrix of harnesses, profiles, and pla
 
 ## Quality gates
 
-Every commit runs three gates. **All green right now.**
+Every commit runs four gates. **All green right now.**
 
 ```bash
-# 34 assets pass static quality checks (trigger phrase, body size, anti-patterns)
+# 44 assets pass static quality checks (trigger phrase, body size, anti-patterns)
 python scripts/foundry-eval.py
 
 # All skills have correct frontmatter (name, description, version, author)
@@ -355,18 +358,31 @@ python scripts/foundry-eval.py
 
 # No external-reference names in tracked files (provenance gate)
 bash scripts/nox.sh
+
+# Catalog counts and MCP server version match the filesystem
+python scripts/check-catalog.py
 ```
 
 **Current:**
 
 | Gate | Result |
 |---|---|
-| `foundry-eval.py` | **34 passed, 0 failed** âœ… |
-| `validate.sh` | **41 skills, 0 failed** âœ… |
-| `nox.sh` | **0 external references** âœ… |
+| `foundry-eval.py` | **44 passed, 0 failed** |
+| `validate.sh` | **41 skills, 0 failed** |
+| `check-catalog.py` | **31 core + 10 optional = 41 skills** |
+| `nox.sh` | **0 external references** |
 
 The `nox.sh` gate is the strongest guarantee: it scans every tracked file for
 project-handle names so that the catalog stays original work.
+
+---
+
+## Releasing
+
+Maintainers publish through `.github/workflows/release.yml`. See
+[docs/releasing.md](docs/releasing.md) for the dry run, trusted-publisher
+prerequisites, tag rules, and recovery steps. The local `scripts/publish.sh`
+is an emergency fallback only.
 
 ---
 
@@ -378,7 +394,7 @@ Browse the catalog, the knowledge graph, and the audit at
 | Page | What |
 |---|---|
 | [Catalog](https://youcisla-agents.vercel.app/catalog) | All 41 skills + 3 agents with live search |
-| [Graph](https://youcisla-agents.vercel.app/graph) | Interactive React Flow knowledge graph (911 nodes, 1,860 edges, 71 communities) |
+| [Graph](https://youcisla-agents.vercel.app/graph) | Interactive React Flow knowledge graph (1,163 nodes, 2,761 edges, 94 communities) |
 | [Audit](https://youcisla-agents.vercel.app/audit) | God nodes, surprising connections, interactive React Flow diagrams |
 
 The site regenerates from live repo state on every commit via
@@ -404,8 +420,9 @@ See [docs/launch-plan.md](docs/launch-plan.md) for the full design spec.
 
 **MIT.** All skills, agents, and authored artifacts are original work by
 the Agent Foundry Contributors. See [AUTHORSHIP.md](AUTHORSHIP.md) for
-the attribution policy and [LICENSES.md](LICENSES.md) for the per-artifact
-license ledger.
+the attribution policy, [LICENSES.md](LICENSES.md) for the per-artifact
+license ledger, and [SECURITY.md](SECURITY.md) for the private vulnerability
+reporting and supply-chain policy.
 
 ---
 

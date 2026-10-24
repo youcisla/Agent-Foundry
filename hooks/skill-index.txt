@@ -2,12 +2,17 @@
 - api-design: 'Design REST or GraphQL APIs: resource modeling, URL conventions,
 - automation-pick: Before automating a task, decide whether to automate
 - bottleneck-gating: Phase plans by measured bottleneck, not by requested order
+- budget-guard: 'Set a hard spend ceiling before a paid loop starts, measure each
+- cache-identity: Use when caching model results, latency, or artifacts: build a ve
 - constraint-then-solve: Before solving, restate the problem, list unknowns, and catalog e
 - context-optimization: Keep tool outputs small, sandbox large files, reference not repea
 - cron-troubleshoot: 'Debug a cron job that failed or didn''t run: timezone, drift, ov
 - e2e-test-strategy: 'Plan an end-to-end test pyramid: which flows to E2E, which to in
 - engram-routing: Route prompts via N-gram keyed lookup table (Engram-style conditi
+- execution-observability: 'Log what ran, on which model, with which skill, at what cost, an
+- fallback-model-routing: 'Route around provider overload, rate limits, and timeouts withou
 - feedback-loop: 'After shipping, set up the loop: instrument → measure → review w
+- judge-integrity: Use when a model judges model output: separate judge failure from
 - knowledge-extract: Read a session, conversation, or document and identify reusable p
 - landscape-first: 'Before building anything in a competitive space, research 5-10 c
 - measure-first: Before planning any change, query live data (DB, API, analytics,
@@ -21,6 +26,7 @@
 - session-closeout: 'Before ending a session: reconcile changed files, update docs an
 - session-distill: At session end, auto-summarize what was learned into a structured
 - show-your-work: After any complex task (audit, plan, redesign, multi-agent execut
+- structured-output-contract: 'When output feeds a program, define the schema before calling th
 - verify-first: 'Every assertion about the codebase, product, or market is a hypo
 - workflow-decompose: 'Decompose any workflow into a DAG: trigger → conditions → action
 - agent-memory-vault: Shared, structured memory store that survives agent sessions - le

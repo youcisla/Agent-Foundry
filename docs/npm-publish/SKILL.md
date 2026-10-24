@@ -33,7 +33,7 @@ bash scripts/publish.sh --version=minor  # explicit bump type
 The script auto-runs these checks; fail-fast if any fail:
 
 ```bash
-node -v                              # Node 18+
+node -v                              # Node 22.14+
 npm -v                               # npm 9+
 npm whoami                           # must succeed; if not, run `npm login`
 git status --short                   # must be empty

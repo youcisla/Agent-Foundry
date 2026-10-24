@@ -20,7 +20,7 @@ case "$(uname -s 2>/dev/null || echo Windows)" in
     ;;
 esac
 
-# Find Node — prefer Node 18+, fall back to system node
+# Find Node — prefer Node 22.14+, fall back to system node
 NODE=""
 if command -v node >/dev/null 2>&1; then NODE="node"
 elif command -v node18 >/dev/null 2>&1; then NODE="node18"

@@ -1,34 +1,436 @@
 name: release
 
 on:
-  workflow_dispatch:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump: patch, minor, major, or none"
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - none
+      dry_run:
+        description: "Build and check only; do not commit, tag, or publish"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
-  npm:
+  prepare:
+    name: prepare
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      dry_run: ${{ steps.version.outputs.dry_run }}
+      create: ${{ steps.version.outputs.create }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "20"
-          registry-url: "https://registry.npmjs.org"
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          fetch-depth: 0
 
-  python:
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install -e .
+          python -m pip install --require-hashes -r requirements-ci.txt
+
+      - name: Dependency audit
+        run: python -m pip_audit
+
+      - name: Verify clean worktree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Working tree is dirty. Commit or stash changes before releasing."
+            git status --short
+            exit 1
+          fi
+
+      - name: Resolve version and tag
+        id: version
+        shell: bash
+        env:
+          BUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'none' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${{ github.event_name }}" = "push" ]; then
+            DRY_RUN_VALUE=false
+            CREATE=false
+            if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+              echo "Tag $GITHUB_REF_NAME does not match package.json version v$VERSION"
+              exit 1
+            fi
+            TAG="$GITHUB_REF_NAME"
+          else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Manual releases must run from main, not $GITHUB_REF"
+              exit 1
+            fi
+            DRY_RUN_VALUE="$DRY_RUN"
+            CREATE=true
+            if [ "$DRY_RUN_VALUE" = "true" ]; then
+              CREATE=false
+            elif [ "$BUMP" != "none" ]; then
+              npm version "$BUMP" --no-git-tag-version
+              python scripts/sync-version.py
+              VERSION=$(node -p "require('./package.json').version")
+            fi
+            TAG="v$VERSION"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "dry_run=$DRY_RUN_VALUE" >> "$GITHUB_OUTPUT"
+          echo "create=$CREATE" >> "$GITHUB_OUTPUT"
+          echo "Resolved version $VERSION, tag $TAG, dry_run $DRY_RUN_VALUE, create $CREATE"
+
+      - name: Gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/nox.sh
+          bash scripts/validate.sh
+          python scripts/foundry-eval.py
+          python scripts/check-catalog.py
+          python -m unittest discover -s tests -q
+          node scripts/test-install.js
+          python scripts/sync-version.py --check
+          python scripts/gen-skill-index.py
+          python scripts/gen-site-data.py
+          if [ "${{ github.event_name }}" = "push" ]; then
+            git diff --exit-code
+          else
+            git diff --stat
+          fi
+
+      - name: Create version commit and tag
+        if: steps.version.outputs.create == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -u
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: release v$VERSION"
+          fi
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            if [ "$(git rev-list -n 1 "$TAG")" != "$(git rev-parse HEAD)" ]; then
+              echo "Tag $TAG exists at a different commit."
+              exit 1
+            fi
+          else
+            git tag -a "$TAG" -m "Release $TAG"
+          fi
+          git push origin HEAD:main
+          git push origin "$TAG"
+
+  dry-run:
+    name: dry-run build
+    needs: prepare
+    if: needs.prepare.outputs.dry_run == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - uses: actions/upload-artifact@v4
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          name: dist
-          path: dist/
+          node-version: "24"
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install release tools
+        run: python -m pip install -r requirements-release.txt
+
+      - name: npm dry run
+        run: |
+          npm install --global npm@12.2.1
+          npm pack --dry-run
+          npm publish --dry-run --access public --ignore-scripts
+
+      - name: Python build check
+        run: |
+          python -m build
+          python -m twine check dist/*
+
+  npm:
+    name: npm public
+    needs: prepare
+    if: needs.prepare.outputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Publish with trusted publishing
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm install --global npm@12.2.1
+          test "$(npm --version)" = "12.2.1"
+          set +e
+          OUTPUT=$(npm view "@youcisla/agent-foundry@$VERSION" version 2>&1)
+          CODE=$?
+          set -e
+          if [ "$CODE" -eq 0 ]; then
+            echo "npm version $VERSION already exists; skipping publish."
+            exit 0
+          fi
+          if ! printf '%s' "$OUTPUT" | grep -qiE 'E404|404 Not Found'; then
+            printf '%s\n' "$OUTPUT"
+            exit "$CODE"
+          fi
+          npm publish --access public --ignore-scripts
+          npm view "@youcisla/agent-foundry@$VERSION" version
+
+  npm-github:
+    name: npm GitHub Packages
+    needs: prepare
+    if: needs.prepare.outputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@youcisla"
+
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm install --global npm@12.2.1
+          test "$(npm --version)" = "12.2.1"
+          NPMRC="${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+          printf '@youcisla:registry=https://npm.pkg.github.com\n' >> "$NPMRC"
+          printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> "$NPMRC"
+          set +e
+          OUTPUT=$(npm view "@youcisla/agent-foundry@$VERSION" version --registry=https://npm.pkg.github.com 2>&1)
+          CODE=$?
+          set -e
+          if [ "$CODE" -eq 0 ]; then
+            echo "GitHub Packages version $VERSION already exists; skipping publish."
+            exit 0
+          fi
+          if ! printf '%s' "$OUTPUT" | grep -qiE 'E404|404 Not Found'; then
+            printf '%s\n' "$OUTPUT"
+            exit "$CODE"
+          fi
+          npm publish --access public --ignore-scripts --registry=https://npm.pkg.github.com
+          npm view "@youcisla/agent-foundry@$VERSION" version --registry=https://npm.pkg.github.com
+
+  pypi:
+    name: PyPI
+    needs: prepare
+    if: needs.prepare.outputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Build and check
+        id: pypi_check
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-release.txt
+          python -m build
+          python -m twine check dist/*
+          if curl -fsS "https://pypi.org/pypi/agent-foundry-runtime/$VERSION/json" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish with trusted publishing
+        if: steps.pypi_check.outputs.exists != 'true'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          attestations: true
+          print-hash: true
+          skip-existing: true
+
+  mcp:
+    name: MCP Registry
+    needs: [prepare, pypi]
+    if: needs.prepare.outputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Verify server.json version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          jq -e --arg v "$VERSION" '.version == $v and .packages[0].version == $v' server.json
+
+      - name: Install and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          curl -fsSL -o mcp-publisher.tar.gz \
+            https://github.com/modelcontextprotocol/registry/releases/download/v1.8.4/mcp-publisher_linux_amd64.tar.gz
+          # v1.8.4 does not publish a checksum file or GitHub attestation.
+          # The SHA-256 below is pinned in this commit and must be updated
+          # deliberately with the version.
+          echo "5dc2fd415369c73551259f31cd33e2aacc9e0d1021e7f08fef1492d93b781628  mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+
+      - name: Login with GitHub OIDC
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish
+        run: ./mcp-publisher publish
+
+  github-release:
+    name: GitHub Release
+    needs: [prepare, npm, npm-github, pypi]
+    if: needs.prepare.outputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Build release assets
+        run: python scripts/package-release.py
+
+      - name: Extract release notes
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(
+              rf"^## {re.escape(version)}\b.*?$(.*?)(?=^## |\Z)",
+              re.MULTILINE | re.DOTALL,
+          )
+          match = pattern.search(text)
+          body = match.group(1).strip() if match else ""
+          notes = f"# Agent Foundry {version}\n\n{body}\n"
+          Path("release-notes.md").write_text(notes, encoding="utf-8")
+          print(notes[:500])
+          PY
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/release/* --clobber
+          else
+            gh release create "$TAG" \
+              --verify-tag \
+              --title "$TAG" \
+              --notes-file release-notes.md \
+              dist/release/*
+          fi

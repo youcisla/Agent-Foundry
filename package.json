@@ -2,14 +2,17 @@
   "name": "@youcisla/agent-foundry",
   "version": "0.6.0",
   "mcpName": "io.github.youcisla/agent-foundry",
-  "description": "Skill orchestrator for AI coding assistants. MIT-licensed, no third-party skill content, 41 original skills, quality-gated on every commit.",
+  "description": "Agent Foundry: skill orchestrator for AI coding assistants. MIT-licensed, 41 original skills, no third-party skill content, quality-gated on every commit.",
   "type": "module",
   "main": "scripts/install.js",
   "bin": {
     "agent-foundry": "scripts/install.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.14"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "validate": "bash scripts/validate.sh",
@@ -34,6 +37,11 @@
     ".openclaw",
     ".zed",
     "docs/harness-compatibility.md",
+    "docs/releasing.md",
+    "CHANGELOG.md",
+    "AUTHORSHIP.md",
+    "LICENSES.md",
+    "SECURITY.md",
     "hooks",
     "scripts/install.js",
     "scripts/install.sh",
@@ -44,12 +52,29 @@
     "!**/*.pyc"
   ],
   "keywords": [
+    "agent-foundry",
+    "ai-coding-assistant",
+    "agent-skills",
+    "skill-runtime",
     "skills",
     "agents",
     "orchestrator",
     "claude-code",
     "codex",
-    "cursor"
+    "cursor",
+    "mcp",
+    "mcp-server",
+    "developer-tools",
+    "llm"
   ],
+  "homepage": "https://youcisla-agents.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/youcisla/Agent-Foundry.git"
+  },
+  "bugs": {
+    "url": "https://github.com/youcisla/Agent-Foundry/issues"
+  },
+  "author": "youcisla (https://github.com/youcisla)",
   "license": "MIT"
 }

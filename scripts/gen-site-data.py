@@ -9,6 +9,7 @@ import base64
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -476,5 +477,10 @@ data_json = {
 }
 (WEB / "data.json").write_text(json.dumps(data_json, separators=(",", ":")), encoding="utf-8")
 print("data.json: written (reactive store source)")
+
+subprocess.run(
+    [sys.executable, str(REPO / "scripts" / "gen-catalog-static.py")],
+    check=True,
+)
 
 print("done.")

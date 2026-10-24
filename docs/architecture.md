@@ -110,10 +110,10 @@ Three configuration surfaces, each with a different lifetime:
 
 ## What's NOT here
 
-- **No knowledge graph.** Deferred to v0.2+.
+- **No hosted graph service.** Graph data is generated locally and shipped as static JSON; there is no cloud dependency.
 - **No persisted session memory beyond SQLite.** The logs ARE the memory; structure them so they can be queried for tuning data.
 - **No auto-trigger via hooks.** Optional `<suggest-only>` auto-trigger is v1.0+ behind a feature flag.
-- **No PyPI distribution.** Public install is `curl | bash` from GitHub, intentionally.
+- **No hosted control plane.** Distribution is npm, GitHub Packages, PyPI, and the MCP Registry; the runtime stays local.
 
 ## Where to read more
 

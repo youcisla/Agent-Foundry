@@ -3,10 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agent Foundry, Skill runtime for AI coding assistants</title>
-  <meta name="description" content="MIT-licensed, graph-native skill runtime with no third-party skill content. 41 skills, 3 agents, quality-gated on every commit.">
+  <title>Agent Foundry - MIT-Licensed Skill Runtime for AI Coding Assistants</title>
+  <meta name="description" content="MIT-licensed, local-first skill runtime for AI coding assistants. 41 original skills, 3 agents, 14 harness adapters, local daemon, MCP server. No cloud.">
+  <link rel="canonical" href="https://youcisla-agents.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Agent Foundry">
+  <meta property="og:title" content="Agent Foundry - MIT-Licensed Skill Runtime for AI Coding Assistants">
+  <meta property="og:description" content="41 original skills, 3 agents, 14 harness adapters, a local daemon, and an MCP server. MIT, local, no third-party skill content.">
+  <meta property="og:url" content="https://youcisla-agents.vercel.app/">
+  <meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Agent Foundry - Skill Runtime for AI Coding Assistants">
+  <meta name="twitter:description" content="41 original skills, 3 agents, 14 harness adapters, local daemon, MCP server. MIT, local, no third-party skill content.">
+  <meta name="twitter:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://youcisla-agents.vercel.app/#organization",
+        "name": "Agent Foundry",
+        "url": "https://youcisla-agents.vercel.app/",
+        "logo": "https://youcisla-agents.vercel.app/social-preview.png",
+        "sameAs": [
+          "https://github.com/youcisla/Agent-Foundry",
+          "https://www.npmjs.com/package/@youcisla/agent-foundry",
+          "https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry",
+          "https://pypi.org/project/agent-foundry-runtime/"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://youcisla-agents.vercel.app/#person",
+        "name": "youcisla",
+        "url": "https://github.com/youcisla"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://youcisla-agents.vercel.app/#website",
+        "url": "https://youcisla-agents.vercel.app/",
+        "name": "Agent Foundry",
+        "publisher": { "@id": "https://youcisla-agents.vercel.app/#organization" }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://youcisla-agents.vercel.app/#software",
+        "name": "Agent Foundry",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "license": "https://opensource.org/license/mit",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "identifier": [
+          { "@type": "PropertyValue", "propertyID": "npm", "value": "@youcisla/agent-foundry" },
+          { "@type": "PropertyValue", "propertyID": "pypi", "value": "agent-foundry-runtime" },
+          { "@type": "PropertyValue", "propertyID": "mcp", "value": "io.github.youcisla/agent-foundry" }
+        ],
+        "sameAs": [
+          "https://github.com/youcisla/Agent-Foundry",
+          "https://www.npmjs.com/package/@youcisla/agent-foundry",
+          "https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry",
+          "https://pypi.org/project/agent-foundry-runtime/"
+        ],
+        "codeRepository": "https://github.com/youcisla/Agent-Foundry"
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://youcisla-agents.vercel.app/#source",
+        "name": "Agent Foundry",
+        "codeRepository": "https://github.com/youcisla/Agent-Foundry",
+        "programmingLanguage": ["Python", "JavaScript"],
+        "license": "https://opensource.org/license/mit"
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="favicon.png">
@@ -31,14 +111,14 @@
 <body>
   <nav>
     <div class="container">
-      <a href="index.html" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
+      <a href="/" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
       <button class="menu-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu"><span class="icon-svg">menu</span></button>
       <div class="nav-links">
-        <a href="why.html" class="nav-link">Why</a>
-        <a href="catalog.html" class="nav-link">Catalog</a>
-        <a href="graph.html" class="nav-link">Graph</a>
-        <a href="audit.html" class="nav-link">Audit</a>
-        <a href="architecture.html" class="nav-link">Architecture</a>
+        <a href="/why" class="nav-link">Why</a>
+        <a href="/catalog" class="nav-link">Catalog</a>
+        <a href="/graph" class="nav-link">Graph</a>
+        <a href="/audit" class="nav-link">Audit</a>
+        <a href="/architecture" class="nav-link">Architecture</a>
       </div>
       <span class="spacer"></span>
       <a href="https://github.com/youcisla/Agent-Foundry" class="gh-stars" aria-label="GitHub repository" target="_blank" rel="noopener">
@@ -56,12 +136,14 @@
         <span class="badge-pill"><span class="dot green"></span> v0.6.0, all gates pass</span>
         <span class="badge-pill"><span class="dot green"></span> 0 external references</span>
         <span class="badge-pill"><span class="dot green"></span> 41 original skills</span>
-        <span class="badge-pill"><span class="dot green"></span> npm Â· PyPI Â· MCP registry</span>
+        <span class="badge-pill"><span class="dot green"></span> npm · PyPI · MCP registry</span>
       </div>
       <div class="hero-grid">
         <div class="fade-in" style="min-width:0">
-          <h1>Skills for <span class="accent">AI coding assistants</span></h1>
-          <p class="lead">An MIT-licensed, graph-native skill runtime with zero third-party skill content and every skill quality-gated on every commit.</p>
+          <h1>Agent Foundry: skills for <span class="accent">AI coding assistants</span></h1>
+          <p class="lead">Plan, execute, verify. Local, MIT, no third-party skill content.</p>
+          <p class="lead" style="margin-top:12px;font-size:0.95rem;opacity:0.88"><strong>Agent Foundry</strong> is an MIT-licensed, local-first skill runtime for AI coding assistants. It installs 41 original skills and 3 agents into Claude Code, Codex, Cursor, and 11 other harnesses, then plans, executes, and verifies prompts through a local daemon and an MCP server.</p>
+          <p class="lead" style="margin-top:10px;font-size:0.9rem;opacity:0.82">Install with <code>npm install -g @youcisla/agent-foundry</code> or <code>pip install agent-foundry-runtime</code>. <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" target="_blank" rel="noopener">npm</a> · <a href="https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry" target="_blank" rel="noopener">GitHub Packages</a> · <a href="https://pypi.org/project/agent-foundry-runtime/" target="_blank" rel="noopener">PyPI</a> · <a href="https://github.com/youcisla/Agent-Foundry" target="_blank" rel="noopener">GitHub</a></p>
           <div class="install-widget" style="max-width:560px;margin-top:28px">
             <div class="install-tabs" id="hero-tabs">
               <button class="install-tab active" data-tab="bash">curl | bash</button>
@@ -76,18 +158,18 @@
               <div class="install-actions">
                 <button class="btn btn-primary" id="copy-btn"><span class="icon-svg">clipboard</span> Copy</button>
                 <span class="copied-feedback" id="copied-msg"><span class="icon-svg">check</span> Copied</span>
-                <a href="catalog.html" class="btn">Browse catalog â†’</a>
-                <a href="why.html" class="btn btn-ghost">Why Agent Foundry</a>
+                <a href="/catalog" class="btn">Browse catalog →</a>
+                <a href="/why" class="btn btn-ghost">Why Agent Foundry</a>
               </div>
             </div>
           </div>
         </div>
         <div class="fade-in" style="align-self:start">
           <div class="stat-cards">
-            <div class="stat-card"><span class="icon-svg">layers</span><div class="num" id="hs1">--</div><div class="label">Skills</div></div>
-            <div class="stat-card"><span class="icon-svg">agents</span><div class="num" id="hs2">--</div><div class="label">Agents</div></div>
-            <div class="stat-card"><span class="icon-svg">eye</span><div class="num" id="hs3">--</div><div class="label">Graph nodes</div></div>
-            <div class="stat-card"><span class="icon-svg">terminal</span><div class="num" id="hs4">--</div><div class="label">CLI commands</div></div>
+            <div class="stat-card"><span class="icon-svg">layers</span><div class="num" id="hs1">41</div><div class="label">Skills</div></div>
+            <div class="stat-card"><span class="icon-svg">agents</span><div class="num" id="hs2">3</div><div class="label">Agents</div></div>
+            <div class="stat-card"><span class="icon-svg">eye</span><div class="num" id="hs3">1163</div><div class="label">Graph nodes</div></div>
+            <div class="stat-card"><span class="icon-svg">terminal</span><div class="num" id="hs4">22</div><div class="label">CLI commands</div></div>
             <div class="stat-card" style="grid-column:span 2"><span class="icon-svg">box</span><div class="num" id="hs5">14</div><div class="label">Tested adapters</div></div>
           </div>
           <div class="adapter-strip">
@@ -104,7 +186,7 @@
     </div>
   </div>
 
-  <!-- Terminal Demo Section -->  </div>
+  <!-- Terminal Demo Section -->
 
   <section class="video-preview">
     <div class="container">
@@ -121,7 +203,7 @@
           Your browser does not support the video tag.
         </video>
         <div class="mono" style="text-align:center;margin-top:14px;color:var(--text-2);font-size:13px;letter-spacing:0.05em">
-          1920Ã—1080 Â· 30 fps Â· 9.0s Â· H.264 Â· 1.6 MB Â· rendered in 53.3s
+          1920Ã—1080 · 30 fps · 9.0s · H.264 · 1.6 MB · rendered in 53.3s
         </div>
       </div>
     </div>
@@ -139,7 +221,7 @@
             <span class="dim">$ </span><span class="cmd">curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash</span><br>
             <span class="highlight">â–¸ Installing agent-foundry for claude-code...</span><br>
             <span class="dim">âœ” Installed: ~/.claude/skills/&lt;41 skills&gt;</span><br>
-            <span class="dim">âœ” 41 skills Â· 3 agents Â· 22 CLI commands</span><br>
+            <span class="dim">âœ” 41 skills · 3 agents · 22 CLI commands</span><br>
             <span class="dim">$ </span><span class="cmd">agent-foundry doctor</span><br>
             <span class="dim">âœ” Config:     ~/.config/agent-foundry/config.toml</span><br>
             <span class="dim">âœ” Index:      41 skills loaded</span><br>
@@ -149,7 +231,7 @@
             <span class="highlight">1. bottleneck-gating  (score 0.82)</span><br>
             <span class="highlight">2. verify-first      (score 0.70)</span><br>
             <span class="dim">$ </span><span class="cmd">agent-foundry run "refactor auth middleware"</span><br>
-            <span class="dim">â†’ Using bottleneck-gating...</span>
+            <span class="dim">→ Using bottleneck-gating...</span>
             <span class="terminal-cursor"></span>
           </div>
         </div>
@@ -164,7 +246,7 @@
           </div>
           <div class="feature-card" style="padding:18px 20px">
             <h3><span class="icon-svg">graph</span> Graph-aware planning</h3>
-            <p>911 nodes, 1,860 edges, 71 communities. The knowledge graph feeds back into the planner, boosting related skills 15% higher in the ranking.</p>
+            <p>1,163 nodes, 2,761 edges, 94 communities. The knowledge graph feeds back into the planner, boosting related skills 15% higher in the ranking.</p>
           </div>
           <div class="feature-card" style="padding:18px 20px">
             <h3><span class="icon-svg">refresh</span> Self-improvement loop</h3>
@@ -213,13 +295,13 @@
       <h2>Everything in one tool</h2>
       <p class="section-sub">Skills, agents, orchestrator, graph, self-improvement, built to work together.</p>
       <div class="feature-grid" style="margin-top:8px">
-        <div class="feature-card fade-in"><span class="icon-svg">brain</span><h3>Skills</h3><p>Disciplines the model applies to its own work, how to think, not what to know. Each â‰¤150 lines with trigger phrase, anti-patterns, and verification. 25 core + 10 optional.</p></div>
-        <div class="feature-card fade-in" style="animation-delay:50ms"><span class="icon-svg">agents</span><h3>Agents</h3><p>Roles the orchestrator dispatches. af-planner, af-critic, and the new af-orchestrator which decomposes â†’ dispatches â†’ merges subtasks across skills and agents.</p></div>
+        <div class="feature-card fade-in"><span class="icon-svg">brain</span><h3>Skills</h3><p>Disciplines the model applies to its own work, how to think, not what to know. Each â‰¤150 lines with trigger phrase, anti-patterns, and verification. 31 core + 10 optional.</p></div>
+        <div class="feature-card fade-in" style="animation-delay:50ms"><span class="icon-svg">agents</span><h3>Agents</h3><p>Roles the orchestrator dispatches. af-planner, af-critic, and the new af-orchestrator which decomposes → dispatches → merges subtasks across skills and agents.</p></div>
         <div class="feature-card fade-in" style="animation-delay:100ms"><span class="icon-svg">gears</span><h3>Orchestrator</h3><p>Local daemon: ranks, dispatches, executes, logs, judges. FastAPI, SQLite, lazy-started. HTTP endpoints for everything: /plan, /execute, /loop, /health.</p></div>
-        <div class="feature-card fade-in" style="animation-delay:180ms"><span class="icon-svg">bolt</span><h3>Engram routing</h3><p>Adopted from DeepSeek's Engram paper. O(1) N-gram hash â†’ SQLite lookup for hot prompts. Plan + execute the same task in microseconds when the pattern is recognized.</p></div>
+        <div class="feature-card fade-in" style="animation-delay:180ms"><span class="icon-svg">bolt</span><h3>Engram routing</h3><p>Adopted from DeepSeek's Engram paper. O(1) N-gram hash → SQLite lookup for hot prompts. Plan + execute the same task in microseconds when the pattern is recognized.</p></div>
         <div class="feature-card fade-in" style="animation-delay:240ms"><span class="icon-svg">refresh</span><h3>Self-improvement</h3><p>Rate executions, run <code>agent-foundry learn</code>, and the system suggests new trigger patterns from successful runs. Instincts stored in SQLite, user-approvable, MIT.</p></div>
-        <div class="feature-card fade-in" style="animation-delay:200ms"><span class="icon-svg">eye</span><h3>Knowledge graph</h3><p>911 nodes, 1,860 edges, 71 communities. Tree-sitter AST extraction, community detection, god nodes, surprising connections. Graph-aware planning boosts related skills 15%.</p></div>
-        <div class="feature-card fade-in" style="animation-delay:250ms"><span class="icon-svg">shield</span><h3>Quality gates</h3><p>Three gates on every commit: 41/41 validate, dependency-free MCP server, version drift check. Every skill is original, verified, and MIT-licensed.</p></div>
+        <div class="feature-card fade-in" style="animation-delay:200ms"><span class="icon-svg">eye</span><h3>Knowledge graph</h3><p>1,163 nodes, 2,761 edges, 94 communities. Tree-sitter AST extraction, community detection, god nodes, surprising connections. Graph-aware planning boosts related skills 15%.</p></div>
+        <div class="feature-card fade-in" style="animation-delay:250ms"><span class="icon-svg">shield</span><h3>Quality gates</h3><p>Four gates on every commit: 41/41 validate, catalog parity, dependency-free MCP server, version drift check. Every skill is original, verified, and MIT-licensed.</p></div>
         <div class="feature-card fade-in" style="animation-delay:300ms"><span class="icon-svg">box</span><h3>14 harness adapters</h3><p>Claude Code, Codex, Cursor, Hermes, Gemini, OpenCode, Antigravity, CodeBuddy, JoyCode, Qwen, Kimi, OpenClaw, Claude project, and Zed. Every target passes the installer + indexer smoke test.</p></div>
       </div>
     </div>
@@ -266,7 +348,7 @@
         <div class="gp-loading">Loading diagramâ€¦</div>
       </div>
       <div class="cta-inline">
-        <a href="why.html" class="btn btn-primary">Learn more â†’</a>
+        <a href="/why" class="btn btn-primary">Learn more →</a>
       </div>
     </div>
   </section>
@@ -281,8 +363,8 @@
         <div class="stat-item"><span class="stat-ic icon-svg">agents</span><div class="num" id="s2" data-target="3">3</div><div class="label">Agents</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">terminal</span><div class="num" data-target="22">22</div><div class="label">CLI commands</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">route</span><div class="num" data-target="15">15</div><div class="label">HTTP endpoints</div></div>
-        <div class="stat-item"><span class="stat-ic icon-svg">graph</span><div class="num" id="s3" data-target="911">911</div><div class="label">Graph nodes</div></div>
-        <div class="stat-item"><span class="stat-ic icon-svg">link</span><div class="num" id="s4" data-target="1860">1860</div><div class="label">Graph edges</div></div>
+        <div class="stat-item"><span class="stat-ic icon-svg">graph</span><div class="num" id="s3" data-target="1163">1163</div><div class="label">Graph nodes</div></div>
+        <div class="stat-item"><span class="stat-ic icon-svg">link</span><div class="num" id="s4" data-target="2761">2761</div><div class="label">Graph edges</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">layers</span><div class="num" id="s5" data-target="75">75</div><div class="label">Communities</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">shield</span><div class="num plain" data-target="0">0</div><div class="label">External refs</div></div>
       </div>
@@ -302,7 +384,7 @@
   <section>
     <div class="container">
       <h2>Featured skills</h2>
-      <p class="section-sub">A taste of the catalog. <a href="catalog.html">See all 41 â†’</a></p>
+      <p class="section-sub">A taste of the catalog. <a href="/catalog">See all 41 →</a></p>
       <div class="skill-grid" id="featured-grid"></div>
     </div>
   </section>
@@ -313,12 +395,12 @@
       <h2 style="text-align:center">FAQ</h2>
       <p class="section-sub" style="text-align:center">Quick answers to common questions.</p>
       <div class="faq-grid">
-        <div class="faq-item"><div class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>How is Agent Foundry different from other agent harnesses?</div><div class="faq-a"><p>Agent Foundry ships 41 original skills with a hard zero-external-references gate, every skill is original MIT-licensed work. We also ship a live knowledge graph of the codebase and a 3-gate audit pipeline on every commit, including an external-reference scanner that fails the build if any third-party name leaks in.</p></div></div>
-        <div class="faq-item"><div class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>What does "graph-native" mean?</div><div class="faq-a"><p>Every commit runs a tree-sitter AST extraction of the entire codebase. The resulting graph (911 nodes, 1,860 edges, 71 communities) feeds back into the orchestrator, related skills get a 15% boost in planning. The graph is a first-class feature, not a visualization afterthought.</p></div></div>
-        <div class="faq-item"><div class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Is it free?</div><div class="faq-a"><p>Yes. MIT-licensed, all local, no cloud. You supply the API key for your LLM provider. No SaaS, no telemetry, no subscription.</p></div></div>
-        <div class="faq-item"><div class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Which harnesses work?</div><div class="faq-a"><p>All 14 adapters are tested: Claude Code, Codex, Cursor, Hermes, Gemini, OpenCode, Antigravity, CodeBuddy, JoyCode, Qwen, Kimi, OpenClaw, Claude project, and Zed. Install one with <code>node scripts/install.js --harness=NAME</code> or use the npm, PyPI, or MCP package.</p></div></div>
-        <div class="faq-item"><div class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Can I contribute a skill?</div><div class="faq-a"><p>Absolutely. Fork the repo, add a skill under <code>skills/core/</code> following the template in <code>community/README.md</code>, and open a PR. Every skill must pass <code>foundry-eval.py</code> and the <code>nox.sh</code> external-reference gate.</p></div></div>
-        <div class="faq-item"><div class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Do I need a running daemon?</div><div class="faq-a"><p>The daemon is lazy-started on first command. No systemd, no launchd, no Docker. Everything runs locally in <code>~/.config/agent-foundry/executions.db</code>.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>How is Agent Foundry different from other agent harnesses?</h3><div class="faq-a"><p>Agent Foundry ships 41 original skills with a hard zero-external-references gate, every skill is original MIT-licensed work. We also ship a live knowledge graph of the codebase and a 4-gate audit pipeline on every commit, including an external-reference scanner that fails the build if any third-party name leaks in.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>What does "graph-native" mean?</h3><div class="faq-a"><p>Every commit runs a tree-sitter AST extraction of the entire codebase. The resulting graph (1,163 nodes, 2,761 edges, 94 communities) feeds back into the orchestrator, related skills get a 15% boost in planning. The graph is a first-class feature, not a visualization afterthought.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Is it free?</h3><div class="faq-a"><p>Yes. MIT-licensed, all local, no cloud. You supply the API key for your LLM provider. No SaaS, no telemetry, no subscription.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Which harnesses work?</h3><div class="faq-a"><p>All 14 adapters are tested: Claude Code, Codex, Cursor, Hermes, Gemini, OpenCode, Antigravity, CodeBuddy, JoyCode, Qwen, Kimi, OpenClaw, Claude project, and Zed. Install one with <code>node scripts/install.js --harness=NAME</code> or use the npm, PyPI, or MCP package.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Can I contribute a skill?</h3><div class="faq-a"><p>Absolutely. Fork the repo, add a skill under <code>skills/core/</code> following the template in <code>community/README.md</code>, and open a PR. Every skill must pass <code>foundry-eval.py</code> and the <code>nox.sh</code> external-reference gate.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Do I need a running daemon?</h3><div class="faq-a"><p>The daemon is lazy-started on first command. No systemd, no launchd, no Docker. Everything runs locally in <code>~/.config/agent-foundry/executions.db</code>.</p></div></div>
       </div>
     </div>
   </section>
@@ -327,11 +409,11 @@
   <div class="cta-block">
     <div class="container">
       <h2>Ship with confidence</h2>
-      <p>41 curated skills, 3 agents, a live knowledge graph, a self-improvement loop, and three quality gates, all MIT, all local.</p>
+      <p>41 curated skills, 3 agents, a live knowledge graph, a self-improvement loop, and four quality gates, all MIT, all local.</p>
       <div class="cta-buttons">
-        <button class="btn btn-primary btn-large" onclick="document.querySelector('.install-tab')?.click();document.querySelector('.install-widget')?.scrollIntoView({behavior:'smooth'});">Install now â†’</button>
+        <button class="btn btn-primary btn-large" onclick="document.querySelector('.install-tab')?.click();document.querySelector('.install-widget')?.scrollIntoView({behavior:'smooth'});">Install now →</button>
         <a class="btn btn-large btn-ghost" href="https://github.com/youcisla/Agent-Foundry"><span class="icon-svg">star</span> Star on GitHub</a>
-        <a class="btn btn-large btn-ghost" href="catalog.html">Browse catalog</a>
+        <a class="btn btn-large btn-ghost" href="/catalog">Browse catalog</a>
       </div>
     </div>
   </div>
@@ -340,12 +422,16 @@
 
   <footer>
     <div class="container">
-      <div>Agent Foundry, MIT License Â· Built by <a href="https://github.com/youcisla">Youcisla</a></div>
+      <div>Agent Foundry, MIT License · Built by <a href="https://github.com/youcisla">Youcisla</a></div>
+      <div style="max-width:720px;margin-top:8px;font-size:12px;color:var(--text-faint)">Agent Foundry is an independent open-source project maintained by youcisla. It is not affiliated with Microsoft Foundry, Manhattan Agent Foundry, or Infosys Agentic AI Foundry.</div>
       <div class="links">
         <a href="https://github.com/youcisla/Agent-Foundry">GitHub</a>
-        <a href="catalog.html">Catalog</a>
-        <a href="graph.html">Graph</a>
-        <a href="why.html">Why</a>
+        <a href="https://www.npmjs.com/package/@youcisla/agent-foundry">npm</a>
+        <a href="https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry">GitHub Packages</a>
+        <a href="https://pypi.org/project/agent-foundry-runtime/">PyPI</a>
+        <a href="/catalog">Catalog</a>
+        <a href="/graph">Graph</a>
+        <a href="/why">Why</a>
       </div>
     </div>
   </footer>
@@ -409,7 +495,7 @@
     const I = typeof INSTALL_COMMANDS !== 'undefined' ? INSTALL_COMMANDS : {};
     const cmds = {
       bash: "# macOS / Linux / Git Bash\n" + I.core + "\n\n# Windows PowerShell\niwr -useb https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.ps1 | iex\n\n# Windows CMD\ncurl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.bat -o install.bat && install.bat",
-      node: "# Install globally from npm (Node 18+, cross-platform)\n" + I.npm + "\n\n# Auto-detect your harness and install\nagent-foundry\n\n# Or list and pick a target\nagent-foundry --list\nnode scripts/install.js --harness=codex",
+      node: "# Install globally from npm (Node 22.14+, cross-platform)\n" + I.npm + "\n\n# Auto-detect your harness and install\nagent-foundry\n\n# Or list and pick a target\nagent-foundry --list\nnode scripts/install.js --harness=codex",
       git: I.gitClone,
       pypi: "# Python package and MCP runtime\n" + I.pypi + "\n\n# Run the MCP server without installing\n" + I.mcp + "\n\n# CLI\nagent-foundry doctor",
       mcp: "{\n  \"mcpServers\": {\n    \"agent-foundry\": {\n      \"command\": \"uvx\",\n      \"args\": [\"agent-foundry-runtime\", \"mcp\"]\n    }\n  }\n}\n\n# Registry: " + I.mcpRegistry,
@@ -445,7 +531,7 @@
     function renderFeatured() {
       const st = AFStore.get();
       document.getElementById('featured-grid').innerHTML = st.skills.slice(0,4).map((s,i) =>
-        `<a href="catalog.html#${s.id}" class="skill-card fade-in" style="animation-delay:${i*60}ms"><h3><span class="name">${s.name}</span><span class="id">${s.id}</span></h3><div class="desc">${s.description}</div><div class="meta"><span class="tag ${s.category==='core'?'tag-core':'tag-opt'}">${s.category}</span><span>${s.lines} lines</span></div></a>`
+        `<a href="/catalog#${s.id}" class="skill-card fade-in" style="animation-delay:${i*60}ms"><h3><span class="name">${s.name}</span><span class="id">${s.id}</span></h3><div class="desc">${s.description}</div><div class="meta"><span class="tag ${s.category==='core'?'tag-core':'tag-opt'}">${s.category}</span><span>${s.lines} lines</span></div></a>`
       ).join('');
     }
     renderFeatured();

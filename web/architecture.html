@@ -3,36 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Architecture - Agent Foundry</title>
-  <meta name="description" content="Interactive Agent Foundry architecture: distribution through npm, PyPI, and the MCP registry, the local runtime, and the skill and graph data model.">
+  <title>Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime</title>
+  <link rel="canonical" href="https://youcisla-agents.vercel.app/architecture">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Agent Foundry">
+  <meta property="og:title" content="Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime">
+  <meta property="og:description" content="Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.">
+  <meta property="og:url" content="https://youcisla-agents.vercel.app/architecture">
+  <meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime">
+  <meta name="twitter:description" content="Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.">
+  <meta name="twitter:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta name="description" content="Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script src="icons.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime",
+  "description": "Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.",
+  "url": "https://youcisla-agents.vercel.app/architecture",
+  "isPartOf": {
+    "@id": "https://youcisla-agents.vercel.app/#website"
+  },
+  "about": {
+    "@id": "https://youcisla-agents.vercel.app/#software"
+  }
+}
+  </script>
 </head>
 <body>
   <nav>
     <div class="container">
-      <a href="index.html" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
+      <a href="/" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
       <button class="menu-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu"><span class="icon-svg">menu</span></button>
       <div class="nav-links">
-        <a href="why.html" class="nav-link">Why</a>
-        <a href="catalog.html" class="nav-link">Catalog</a>
-        <a href="graph.html" class="nav-link">Graph</a>
-        <a href="audit.html" class="nav-link">Audit</a>
-        <a href="architecture.html" class="nav-link" style="color:var(--text)">Architecture</a>
+        <a href="/why" class="nav-link">Why</a>
+        <a href="/catalog" class="nav-link">Catalog</a>
+        <a href="/graph" class="nav-link">Graph</a>
+        <a href="/audit" class="nav-link">Audit</a>
+        <a href="/architecture" class="nav-link" style="color:var(--text)">Architecture</a>
       </div>
       <span class="spacer"></span>
       <a href="https://github.com/youcisla/Agent-Foundry" class="gh-stars" aria-label="GitHub repository" target="_blank" rel="noopener">GitHub</a>
     </div>
   </nav>
 
-  <main style="height:calc(100vh - 72px);min-height:640px">
+  <main style="min-height:calc(100vh - 72px)">
+    <section class="container" style="max-width:900px;margin:0 auto;padding:36px 20px 24px">
+      <h1>Agent Foundry architecture</h1>
+      <p>Agent Foundry ships through four channels: public npm (<code>@youcisla/agent-foundry</code>), GitHub Packages, PyPI (<code>agent-foundry-runtime</code>), and the MCP Registry (<code>io.github.youcisla/agent-foundry</code>). The same version is published to every channel by one release workflow.</p>
+      <p>The local runtime is a Python package. It provides a FastAPI daemon on <code>127.0.0.1:8765</code>, a SQLite execution log, a deterministic skill index, and an MCP stdio server. Nothing runs in the cloud.</p>
+      <p>Skills and agents are plain Markdown with YAML frontmatter. The knowledge graph is generated from the codebase and feeds graph-aware planning, so related skills rank higher for a prompt.</p>
+      <p><a href="https://www.npmjs.com/package/@youcisla/agent-foundry" target="_blank" rel="noopener">npm package</a> · <a href="https://pypi.org/project/agent-foundry-runtime/" target="_blank" rel="noopener">PyPI package</a> · <a href="https://github.com/youcisla/Agent-Foundry" target="_blank" rel="noopener">source</a></p>
+    </section>
     <iframe src="architecture-diagram.html" title="Agent Foundry architecture diagram"
-      style="width:100%;height:100%;border:0;display:block;background:#0b0d10"></iframe>
+      style="width:100%;height:calc(100vh - 360px);min-height:520px;border:0;display:block;background:#0b0d10"></iframe>
   </main>
 </body>
 </html>

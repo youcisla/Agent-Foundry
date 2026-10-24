@@ -120,7 +120,7 @@ The daemon serves on `http://127.0.0.1:8765` with endpoints:
 Tested on:
 
 - `codex-cli` 0.144.6, npm install (`npm i -g @openai/codex`)
-- Windows 10, Node 22+, Python 3.10+
+- Windows 10, Node 22+, Python 3.10-3.14
 
 Not tested on:
 

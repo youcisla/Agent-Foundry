@@ -5,11 +5,40 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-foundry-runtime"
 version = "0.6.0"
-description = "Curated runtime skill orchestrator for AI coding assistants: plan, execute, verify."
+description = "Agent Foundry: curated skill runtime for AI coding assistants. Plan, execute, verify."
 readme = "README.md"
-requires-python = ">=3.10"
+# LiteLLM 1.106.2 declares Python <3.15; keep the package ceiling aligned.
+requires-python = ">=3.10,<3.15"
 license = { text = "MIT" }
 authors = [{ name = "Agent Foundry Contributors" }]
+keywords = [
+    "agent-foundry",
+    "ai",
+    "agents",
+    "agent-skills",
+    "skill-runtime",
+    "claude-code",
+    "codex",
+    "cursor",
+    "mcp",
+    "orchestrator",
+    "developer-tools",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Code Generators",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
 dependencies = [
     "pydantic>=2.5",
     "click>=8.1",
@@ -18,9 +47,17 @@ dependencies = [
     "httpx>=0.27",
     "pyyaml>=6.0",
     "python-frontmatter>=1.0",
-    "litellm>=1.40",
+    # LiteLLM 1.107.0 was compromised on 2026-10-21. 1.106.2 is the
+    # version named safe in the incident reporting; review before widening.
+    "litellm==1.106.2",
     "tomli>=2.0; python_version < '3.11'",
 ]
+
+[project.urls]
+Homepage = "https://youcisla-agents.vercel.app/"
+Repository = "https://github.com/youcisla/Agent-Foundry"
+Issues = "https://github.com/youcisla/Agent-Foundry/issues"
+Changelog = "https://github.com/youcisla/Agent-Foundry/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 semantic = ["sentence-transformers>=2.7"]

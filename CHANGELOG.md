@@ -36,9 +36,9 @@ feature flags default off.
 - Two new core skills: `cache-identity` and `judge-integrity` (catalog 39 → 41).
 - Capability boundary published in the README.
 
-## Unreleased
+### Portable governance
 
-Portable governance release.
+Portable governance changes included in 0.6.0.
 
 - Skill attestation: `agent-foundry attest` writes a signed manifest v2 with a
   per-file SHA-256 and a frontmatter digest for every skill. `agent-foundry
@@ -81,6 +81,20 @@ Portable governance release.
 - Knowledge graph regenerated from the current tree: 911 nodes, 1,860
   edges, 71 communities. The site, architecture page, and embedded file
   browser reflect the new graph and the 22-command / 10-tool surface.
+- Security: pin `litellm==1.106.2`. LiteLLM 1.107.0 was compromised on
+  2026-10-21; 1.106.2 is the version named safe in the incident reporting.
+  The previous `>=1.40` range accepted the compromised 1.82.7 and 1.82.8
+  releases in March 2026 and would have accepted 1.107.0 while it was live.
+  Review the next LiteLLM release before widening the pin.
+- Release automation: one tag-or-dispatch workflow publishes public npm,
+  GitHub Packages, PyPI, the MCP Registry, and a GitHub Release. npm and PyPI
+  use OIDC trusted publishing; no long-lived registry tokens. Release archives
+  carry SHA-256 checksums.
+- Discoverability: static catalog fallback, canonical and social metadata,
+  JSON-LD, `robots.txt`, `sitemap.xml`, `llms.txt`, and package metadata for
+  npm and PyPI.
+- Runtime floor: Node `>=22.14`; Python `>=3.10,<3.15` while LiteLLM requires
+  the Python ceiling.
 - Executions now log `cost_usd` on success and record an observation for both
   success and error outcomes.
 

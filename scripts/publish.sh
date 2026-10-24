@@ -84,7 +84,7 @@ bash scripts/nox.sh 2>&1 | tail -1
 
 # 5. Bump version
 LOCAL_VER=$(node -p "require('./package.json').version")
-PUBLISHED_VER=$(npm view agent-foundry version 2>/dev/null || echo "0.0.0")
+PUBLISHED_VER=$(npm view @youcisla/agent-foundry version 2>/dev/null || echo "0.0.0")
 echo ""
 echo "=== Version ==="
 echo "  local:     $LOCAL_VER"
@@ -95,13 +95,18 @@ if [[ $DO_BUMP -eq 1 ]]; then
     echo ""
     echo "  Bumping $BUMP_TYPE version..."
     npm version "$BUMP_TYPE" --no-git-tag-version
+    python scripts/sync-version.py
     NEW_VER=$(node -p "require('./package.json').version")
     echo "  new:       $NEW_VER"
-    # Commit the bump
-    git add package.json
-    git commit -m "chore: bump v$LOCAL_VER → v$NEW_VER for npm publish" --no-verify
+    # Commit every version surface, not just package.json.
+    git add -u
+    git commit -m "chore: bump v$LOCAL_VER -> v$NEW_VER for npm publish"
+  elif [[ "$(printf '%s\n%s\n' "$PUBLISHED_VER" "$LOCAL_VER" | sort -V | tail -1)" == "$LOCAL_VER" ]]; then
+    echo "  local is ahead of published; no bump needed"
   else
-    echo "  ✓ local > published, no bump needed"
+    echo "  ERROR: local $LOCAL_VER is behind published $PUBLISHED_VER" >&2
+    echo "         Pull the published version before bumping." >&2
+    exit 1
   fi
 fi
 
@@ -119,7 +124,7 @@ fi
 # 7. Publish
 NEW_VER=$(node -p "require('./package.json').version")
 echo ""
-echo "=== Publishing agent-foundry@$NEW_VER ==="
+echo "=== Publishing @youcisla/agent-foundry@$NEW_VER ==="
 echo "  (npm will prompt for 2FA OTP if enabled)"
 echo ""
 
@@ -143,5 +148,5 @@ if command -v agent-foundry >/dev/null 2>&1; then
 fi
 
 echo ""
-echo "  ✓ agent-foundry@$NEW_VER is live on npm"
-echo "    https://www.npmjs.com/package/agent-foundry"
+echo "  ✓ @youcisla/agent-foundry@$NEW_VER is live on npm"
+echo "    https://www.npmjs.com/package/@youcisla/agent-foundry"

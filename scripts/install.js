@@ -2,7 +2,7 @@
 /**
  * install.js â€” Cross-platform installer for Agent Foundry.
  *
- * Node.js >=18. Zero external dependencies. Mirrors the architecture used by
+ * Node.js >=22.14. Zero external dependencies. Mirrors the architecture used by
  * ECC and Ruflo: one Node entry point, thin shell wrappers (.sh/.bat/.ps1)
  * delegate to it.
  *

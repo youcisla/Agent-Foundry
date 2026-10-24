@@ -1,6 +1,6 @@
 # Install
 
-Agent Foundry is a Python package (`agent-foundry`) plus a cross-platform installer. It installs a local daemon that plans, dispatches, executes, and logs skill runs. Works on macOS, Linux, and Windows. Python 3.10+, or Node 18+ for the installer-only path.
+Agent Foundry is a Python package (`agent-foundry`) plus a cross-platform installer. It installs a local daemon that plans, dispatches, executes, and logs skill runs. Works on macOS, Linux, and Windows. Python 3.10-3.14, or Node 22.14+ for the installer-only path.
 
 ## Quick install
 
@@ -16,7 +16,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/scripts/install.ps1 | iex
 ```
 
-From npm (cross-platform, Node 18+):
+From npm (cross-platform, Node 22.14+):
 
 ```bash
 npm install -g @youcisla/agent-foundry
@@ -24,7 +24,7 @@ agent-foundry            # auto-detect harness and install
 agent-foundry --list     # show all supported targets
 ```
 
-From PyPI (Python 3.10+, includes the CLI and MCP runtime):
+From PyPI (Python 3.10-3.14, includes the CLI and MCP runtime):
 
 ```bash
 pip install agent-foundry-runtime
@@ -44,7 +44,7 @@ $env:ANTHROPIC_API_KEY="sk-..."   # Windows PowerShell
 
 The shell installer is idempotent (re-run to update). It:
 
-1. Checks for Python 3.10+.
+1. Checks for Python 3.10-3.14.
 2. Clones the repo to `~/.agent-foundry`.
 3. Creates a venv at `~/.config/agent-foundry/venv` and runs `pip install -e .`.
 4. Links each skill into `~/.claude/skills/<skill>` and the plugin into
@@ -138,7 +138,7 @@ agent-foundry --help
 
 ```bash
 agent-foundry doctor            # config / index / daemon / API key
-python3 scripts/foundry-eval.py # quality gate: 34 passed, 0 failed
+python3 scripts/foundry-eval.py # quality gate: 44 passed, 0 failed
 ./scripts/validate.sh           # skill lint: 41 skills, 0 failed
 ```
 
@@ -155,6 +155,6 @@ On Windows, remove the equivalent paths under `%USERPROFILE%` and `%APPDATA%\age
 
 ## Requirements
 
-- Python 3.10+ (for the daemon) or Node 18+ (for the installer-only path)
+- Python 3.10-3.14 (for the daemon) or Node 22.14+ (for the installer-only path)
 - macOS, Linux, or Windows
 - An Anthropic or OpenAI API key (the daemon uses LiteLLM, so any supported model works)

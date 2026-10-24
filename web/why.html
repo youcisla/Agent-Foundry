@@ -3,25 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Why Agent Foundry</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Why Agent Foundry - Local-First Skill Runtime for AI Coding Assistants</title>
+  <link rel="canonical" href="https://youcisla-agents.vercel.app/why">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Agent Foundry">
+  <meta property="og:title" content="Why Agent Foundry - Local-First Skill Runtime for AI Coding Assistants">
+  <meta property="og:description" content="Why Agent Foundry exists: original MIT-licensed skills, four quality gates, local execution, no cloud, and no third-party skill content.">
+  <meta property="og:url" content="https://youcisla-agents.vercel.app/why">
+  <meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Why Agent Foundry - Local-First Skill Runtime for AI Coding Assistants">
+  <meta name="twitter:description" content="Why Agent Foundry exists: original MIT-licensed skills, four quality gates, local execution, no cloud, and no third-party skill content.">
+  <meta name="twitter:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta name="description" content="Why Agent Foundry exists: original MIT-licensed skills, four quality gates, local execution, no cloud, and no third-party skill content.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script src="icons.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Why Agent Foundry - Local-First Skill Runtime for AI Coding Assistants",
+  "description": "Why Agent Foundry exists: original MIT-licensed skills, four quality gates, local execution, no cloud, and no third-party skill content.",
+  "url": "https://youcisla-agents.vercel.app/why",
+  "isPartOf": {
+    "@id": "https://youcisla-agents.vercel.app/#website"
+  },
+  "about": {
+    "@id": "https://youcisla-agents.vercel.app/#software"
+  }
+}
+  </script>
 </head>
 <body>
   <nav>
     <div class="container">
-      <a href="index.html" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
+      <a href="/" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
       <button class="menu-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <div class="nav-links">
-        <a href="why.html" class="nav-link" style="color:var(--text)">Why</a>
-      <a href="catalog.html" class="nav-link">Catalog</a>
-      <a href="graph.html" class="nav-link">Graph</a>
-      <a href="audit.html" class="nav-link">Audit</a>
-      <a href="architecture.html" class="nav-link">Architecture</a>
+        <a href="/why" class="nav-link" style="color:var(--text)">Why</a>
+      <a href="/catalog" class="nav-link">Catalog</a>
+      <a href="/graph" class="nav-link">Graph</a>
+      <a href="/audit" class="nav-link">Audit</a>
+      <a href="/architecture" class="nav-link">Architecture</a>
       <span class="spacer"></span>
       <a href="https://github.com/youcisla/Agent-Foundry" class="gh-stars" aria-label="GitHub repository" style="margin-left:auto" target="_blank" rel="noopener">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg> GitHub</a>
@@ -35,7 +64,7 @@
   <section><div class="container">
     <h2>The short version</h2>
     <p>Most agent harnesses compete on <strong>scale</strong> - more skills, more agents, more stars. Agent Foundry competes on <strong>quality and transparency</strong>.</p>
-    <p>Every skill in our catalog is original MIT-licensed work, verified by three automated quality gates that run on every commit. We have a live knowledge graph of the codebase itself - not a static list, but 766 connected nodes extracted via tree-sitter AST. Every one of the 14 harness adapters passes the installer + indexer smoke test, and the same skills ship through npm, PyPI, and the official MCP registry.</p>
+    <p>Every skill in our catalog is original MIT-licensed work, verified by four automated quality gates that run on every commit. We have a live knowledge graph of the codebase itself - not a static list, but 1,163 connected nodes extracted via tree-sitter AST. Every one of the 14 harness adapters passes the installer + indexer smoke test, and the same skills ship through public npm, GitHub Packages, PyPI, and the official MCP registry.</p>
   </div></section>
   <section><div class="container">
     <h2>What this means for you</h2>
@@ -56,8 +85,8 @@
     <div class="stats-grid">
       <div class="stat-item"><div class="num" id="wn-skills">41</div><div class="label">Skills</div></div>
       <div class="stat-item"><div class="num">3</div><div class="label">Agents</div></div>
-      <div class="stat-item"><div class="num" id="wn-nodes">766</div><div class="label">Graph nodes</div></div>
-      <div class="stat-item"><div class="num" id="wn-edges">1394</div><div class="label">Graph edges</div></div>
+      <div class="stat-item"><div class="num" id="wn-nodes">1163</div><div class="label">Graph nodes</div></div>
+      <div class="stat-item"><div class="num" id="wn-edges">2761</div><div class="label">Graph edges</div></div>
       <div class="stat-item"><div class="num">3</div><div class="label">Quality gates</div></div>
       <div class="stat-item"><div class="num">0</div><div class="label">External refs</div></div>
       <div class="stat-item"><div class="num" id="wn-harnesses">14</div><div class="label">Tested adapters</div></div>
@@ -69,8 +98,8 @@
       <div>Agent Foundry - MIT License</div>
       <div class="links">
         <a href="https://github.com/youcisla/Agent-Foundry">GitHub</a>
-        <a href="catalog.html">Catalog</a>
-        <a href="graph.html">Graph</a>
+        <a href="/catalog">Catalog</a>
+        <a href="/graph">Graph</a>
       </div>
     </div>
   </footer>

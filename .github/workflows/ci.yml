@@ -4,27 +4,97 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    name: test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          node-version: "20"
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
       - name: Install
-        run: pip install -e .
+        run: |
+          python -m pip install -e .
+          python -m pip install --require-hashes -r requirements-ci.txt
+
+      - name: Dependency audit
+        if: matrix.python-version == '3.14'
+        run: python -m pip_audit
+
       - name: Version drift
         run: python scripts/sync-version.py --check
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Installer layout
+        run: node scripts/test-install.js
+
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Install
+        run: python -m pip install -e .
+
+      - name: Provenance gate
+        run: bash scripts/nox.sh
+
+      - name: Skill lint
+        run: bash scripts/validate.sh
+
+      - name: Quality eval
+        run: python scripts/foundry-eval.py
+
+      - name: Catalog parity
+        run: python scripts/check-catalog.py
+
       - name: Generated artifacts current
         run: |
           python scripts/gen-skill-index.py
           python scripts/gen-site-data.py
           git diff --exit-code
-      - name: Unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Installer layout
-        run: node scripts/test-install.js

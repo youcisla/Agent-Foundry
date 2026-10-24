@@ -3,28 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Catalog - Agent Foundry</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>Agent Skills Catalog - 41 Skills and 3 Agents</title>
+  <link rel="canonical" href="https://youcisla-agents.vercel.app/catalog">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Agent Foundry">
+  <meta property="og:title" content="Agent Skills Catalog - 41 Skills and 3 Agents">
+  <meta property="og:description" content="Browse all 41 original Agent Foundry skills and 3 agents for Claude Code, Codex, Cursor, and 11 other harnesses. Filter by category and open any skill.">
+  <meta property="og:url" content="https://youcisla-agents.vercel.app/catalog">
+  <meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Agent Skills Catalog - 41 Skills and 3 Agents">
+  <meta name="twitter:description" content="Browse all 41 original Agent Foundry skills and 3 agents for Claude Code, Codex, Cursor, and 11 other harnesses. Filter by category and open any skill.">
+  <meta name="twitter:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+  <meta name="description" content="Browse all 41 original Agent Foundry skills and 3 agents for Claude Code, Codex, Cursor, and 11 other harnesses. Filter by category and open any skill.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script src="icons.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Agent Skills Catalog - 41 Skills and 3 Agents",
+  "description": "Browse all 41 original Agent Foundry skills and 3 agents for Claude Code, Codex, Cursor, and 11 other harnesses. Filter by category and open any skill.",
+  "url": "https://youcisla-agents.vercel.app/catalog",
+  "isPartOf": {
+    "@id": "https://youcisla-agents.vercel.app/#website"
+  },
+  "about": {
+    "@id": "https://youcisla-agents.vercel.app/#software"
+  }
+}
+  </script>
 </head>
 <body>
   <nav>
     <div class="container">
-      <a href="index.html" class="logo">
+      <a href="/" class="logo">
         <span class="logo-icon">AF</span>
         Agent Foundry
       </a>
       <button class="menu-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <div class="nav-links">
-        <a href="why.html" class="nav-link">Why</a>
-        <a href="catalog.html" class="nav-link active">Catalog</a>
-        <a href="graph.html" class="nav-link">Graph</a>
-        <a href="audit.html" class="nav-link">Audit</a>
-        <a href="architecture.html" class="nav-link">Architecture</a>
+        <a href="/why" class="nav-link">Why</a>
+        <a href="/catalog" class="nav-link active">Catalog</a>
+        <a href="/graph" class="nav-link">Graph</a>
+        <a href="/audit" class="nav-link">Audit</a>
+        <a href="/architecture" class="nav-link">Architecture</a>
       </div>
       <span class="spacer"></span>
       <a href="https://github.com/youcisla/Agent-Foundry" class="gh-stars" aria-label="GitHub repository" target="_blank" rel="noopener">GitHub</a>
@@ -33,8 +62,8 @@
 
   <div style="padding: 60px 0 32px;">
     <div class="container">
-      <h1 style="font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px;">Catalog</h1>
-      <p class="section-sub" style="margin: 0;">All <span id="cat-total">--</span> skills and <span id="cat-agents">--</span> agents. Click a card to preview it in place.</p>
+      <h1 style="font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px;">Agent skills catalog</h1>
+      <p class="section-sub" style="margin: 0;">All <span id="cat-total">41</span> skills and <span id="cat-agents">3</span> agents. Click a card to preview it in place.</p>
     </div>
   </div>
 
@@ -46,20 +75,73 @@
       </div>
       <div class="filter-cats" role="tablist" aria-label="Filter by category">
         <button class="filter-btn active" data-cat="all">All</button>
-        <button class="filter-btn" data-cat="core">Core <span class="cnt" id="cat-core-count">0</span></button>
-        <button class="filter-btn" data-cat="optional">Optional <span class="cnt" id="cat-opt-count">0</span></button>
+        <button class="filter-btn" data-cat="core">Core <span class="cnt" id="cat-core-count">31</span></button>
+        <button class="filter-btn" data-cat="optional">Optional <span class="cnt" id="cat-opt-count">10</span></button>
       </div>
       <span class="filter-count" id="visible-count"></span>
     </div>
 
     <h2 style="font-size: 16px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 16px;">Agents</h2>
-    <div class="skill-grid" id="agents-grid"></div>
+    <div class="skill-grid" id="agents-grid">
+<!-- static-catalog:start -->
+<a class="skill-card" href="/catalog#af-critic" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">af-critic</span><span class="id">af-critic</span></h3><div class="desc">Score a completed task output on correctness, slop, and scope. The judge. Use after /af or any loop result completes.</div><div class="meta"><span class="tag tag-agent">agent</span><span>opus</span><span></span></div></a>
+<a class="skill-card" href="/catalog#af-orchestrator" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">af-orchestrator</span><span class="id">af-orchestrator</span></h3><div class="desc">Orchestrator agent that dispatches subtasks to specialized agents and skills.</div><div class="meta"><span class="tag tag-agent">agent</span><span>opus</span><span></span></div></a>
+<a class="skill-card" href="/catalog#af-planner" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">af-planner</span><span class="id">af-planner</span></h3><div class="desc">Decompose a request into a skill/agent plan. Use when a request is multi-step, ambiguous, or has multiple reasonable approaches.</div><div class="meta"><span class="tag tag-agent">agent</span><span>opus</span><span></span></div></a>
+<!-- static-catalog:end -->
+    </div>
 
-    <h2 style="font-size: 16px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 16px;">Core skills</h2>
-    <div class="skill-grid" id="core-grid"></div>
+<h2 style="font-size: 16px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 16px;">Core skills</h2>
+    <div class="skill-grid" id="core-grid">
+<!-- static-catalog:start -->
+<a class="skill-card" href="/catalog#anti-slop" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">anti-slop</span><span class="id">anti-slop</span></h3><div class="desc">Kill generic AI patterns before they ship — filler prose, over-commenting,</div><div class="meta"><span class="tag tag-core">core</span><span>52 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#api-design" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">api-design</span><span class="id">api-design</span></h3><div class="desc">Design REST or GraphQL APIs: resource modeling, URL conventions, error</div><div class="meta"><span class="tag tag-core">core</span><span>70 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#automation-pick" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">automation-pick</span><span class="id">automation-pick</span></h3><div class="desc">Before automating a task, decide whether to automate. Decision tree based</div><div class="meta"><span class="tag tag-core">core</span><span>63 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#bottleneck-gating" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">bottleneck-gating</span><span class="id">bottleneck-gating</span></h3><div class="desc">Phase plans by measured bottleneck, not by requested order. Each phase</div><div class="meta"><span class="tag tag-core">core</span><span>82 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#budget-guard" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">budget-guard</span><span class="id">budget-guard</span></h3><div class="desc">Set a hard spend ceiling before a paid loop starts, measure each call,</div><div class="meta"><span class="tag tag-core">core</span><span>96 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#cache-identity" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">cache-identity</span><span class="id">cache-identity</span></h3><div class="desc">Use when caching model results, latency, or artifacts: build a versioned key, bound the store, publish atomically, and never trust an unvalidated cache path.</div><div class="meta"><span class="tag tag-core">core</span><span>50 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#constraint-then-solve" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">constraint-then-solve</span><span class="id">constraint-then-solve</span></h3><div class="desc">Before solving, restate the problem, list unknowns, and catalog every</div><div class="meta"><span class="tag tag-core">core</span><span>83 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#context-optimization" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">context-optimization</span><span class="id">context-optimization</span></h3><div class="desc">Keep tool outputs small, sandbox large files, reference not repeat. Use</div><div class="meta"><span class="tag tag-core">core</span><span>65 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#cron-troubleshoot" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">cron-troubleshoot</span><span class="id">cron-troubleshoot</span></h3><div class="desc">Debug a cron job that failed or didn&#x27;&#x27;t run: timezone, drift, overlap,</div><div class="meta"><span class="tag tag-core">core</span><span>81 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#e2e-test-strategy" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">e2e-test-strategy</span><span class="id">e2e-test-strategy</span></h3><div class="desc">Plan an end-to-end test pyramid: which flows to E2E, which to integration,</div><div class="meta"><span class="tag tag-core">core</span><span>91 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#engram-routing" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">engram-routing</span><span class="id">engram-routing</span></h3><div class="desc">Route prompts via N-gram keyed lookup table (Engram-style conditional memory). Use when prompts are frequent and trigger patterns should match in O(1) instead of linear scan.</div><div class="meta"><span class="tag tag-core">core</span><span>74 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#execution-observability" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">execution-observability</span><span class="id">execution-observability</span></h3><div class="desc">Log what ran, on which model, with which skill, at what cost, and whether</div><div class="meta"><span class="tag tag-core">core</span><span>94 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#fallback-model-routing" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">fallback-model-routing</span><span class="id">fallback-model-routing</span></h3><div class="desc">Route around provider overload, rate limits, and timeouts without hiding</div><div class="meta"><span class="tag tag-core">core</span><span>100 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#feedback-loop" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">feedback-loop</span><span class="id">feedback-loop</span></h3><div class="desc">After shipping, set up the loop: instrument → measure → review weekly</div><div class="meta"><span class="tag tag-core">core</span><span>82 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#judge-integrity" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">judge-integrity</span><span class="id">judge-integrity</span></h3><div class="desc">Use when a model judges model output: separate judge failure from a low score, run deterministic checks first, gate escalation, and keep scoring separate from generation.</div><div class="meta"><span class="tag tag-core">core</span><span>50 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#knowledge-extract" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">knowledge-extract</span><span class="id">knowledge-extract</span></h3><div class="desc">Read a session, conversation, or document and identify reusable patterns.</div><div class="meta"><span class="tag tag-core">core</span><span>79 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#landscape-first" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">landscape-first</span><span class="id">landscape-first</span></h3><div class="desc">Before building anything in a competitive space, research 5-10 competitors:</div><div class="meta"><span class="tag tag-core">core</span><span>79 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#measure-first" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">measure-first</span><span class="id">measure-first</span></h3><div class="desc">Before planning any change, query live data (DB, API, analytics, logs)</div><div class="meta"><span class="tag tag-core">core</span><span>95 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#plan-before-code" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">plan-before-code</span><span class="id">plan-before-code</span></h3><div class="desc">No implementation without an approved spec for non-trivial work. Brainstorm</div><div class="meta"><span class="tag tag-core">core</span><span>78 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#plan-then-act" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">plan-then-act</span><span class="id">plan-then-act</span></h3><div class="desc">Plan first, then act. State the plan in one sentence BEFORE any tool</div><div class="meta"><span class="tag tag-core">core</span><span>88 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#prompt-discipline" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">prompt-discipline</span><span class="id">prompt-discipline</span></h3><div class="desc">Enforce the four coding rules — think before acting, minimum viable change,</div><div class="meta"><span class="tag tag-core">core</span><span>78 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#pushback-when-wrong" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">pushback-when-wrong</span><span class="id">pushback-when-wrong</span></h3><div class="desc">When the brief contradicts verified reality, push back with evidence.</div><div class="meta"><span class="tag tag-core">core</span><span>90 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#quality-protocol" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">quality-protocol</span><span class="id">quality-protocol</span></h3><div class="desc">The unified maximum-quality protocol — restate → catalog constraints</div><div class="meta"><span class="tag tag-core">core</span><span>78 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#re-verify-findings" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">re-verify-findings</span><span class="id">re-verify-findings</span></h3><div class="desc">Before executing any audit finding, claimed bug, or reported issue, re-verify</div><div class="meta"><span class="tag tag-core">core</span><span>77 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#read-before-build" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">read-before-build</span><span class="id">read-before-build</span></h3><div class="desc">A plan or design document is an aspiration, not a specification. Before</div><div class="meta"><span class="tag tag-core">core</span><span>81 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#session-closeout" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">session-closeout</span><span class="id">session-closeout</span></h3><div class="desc">Before ending a session: reconcile changed files, update docs and changelog,</div><div class="meta"><span class="tag tag-core">core</span><span>76 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#session-distill" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">session-distill</span><span class="id">session-distill</span></h3><div class="desc">At session end, auto-summarize what was learned into a structured artifact.</div><div class="meta"><span class="tag tag-core">core</span><span>80 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#show-your-work" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">show-your-work</span><span class="id">show-your-work</span></h3><div class="desc">After any complex task (audit, plan, redesign, multi-agent execution),</div><div class="meta"><span class="tag tag-core">core</span><span>84 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#structured-output-contract" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">structured-output-contract</span><span class="id">structured-output-contract</span></h3><div class="desc">When output feeds a program, define the schema before calling the model.</div><div class="meta"><span class="tag tag-core">core</span><span>96 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#verify-first" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">verify-first</span><span class="id">verify-first</span></h3><div class="desc">Every assertion about the codebase, product, or market is a hypothesis.</div><div class="meta"><span class="tag tag-core">core</span><span>88 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#workflow-decompose" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">workflow-decompose</span><span class="id">workflow-decompose</span></h3><div class="desc">Decompose any workflow into a DAG: trigger → conditions → actions →</div><div class="meta"><span class="tag tag-core">core</span><span>75 lines</span><span>0.1.0</span></div></a>
+<!-- static-catalog:end -->
+    </div>
 
-    <h2 style="font-size: 16px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 16px;">Optional skills</h2>
-    <div class="skill-grid" id="opt-grid"></div>
+<h2 style="font-size: 16px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 16px;">Optional skills</h2>
+    <div class="skill-grid" id="opt-grid">
+<!-- static-catalog:start -->
+<a class="skill-card" href="/catalog#agent-memory-vault" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">agent-memory-vault</span><span class="id">agent-memory-vault</span></h3><div class="desc">Shared, structured memory store that survives agent sessions - lets an autonomous agent remember context, user preferences, prior decisions, and project state across cron-driven runs. Use when the user says &#x27;remember this&#x27;, &#x27;what did we decide last time&#x27;, &#x27;pick up where we left off&#x27;, or any autonomous workflow that needs persistent memory.</div><div class="meta"><span class="tag tag-opt">optional</span><span>69 lines</span><span>1.0.0</span></div></a>
+<a class="skill-card" href="/catalog#agent-team-standards" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">agent-team-standards</span><span class="id">agent-team-standards</span></h3><div class="desc">Per-project locked agent skill set with version pins. Share the same agent setup across a team (or your own projects) by locking skill versions in a manifest file. Use when the user wants reproducible agent behavior across repos, or team-wide skill governance.</div><div class="meta"><span class="tag tag-opt">optional</span><span>70 lines</span><span>1.0.0</span></div></a>
+<a class="skill-card" href="/catalog#autonomous-briefing" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">autonomous-briefing</span><span class="id">autonomous-briefing</span></h3><div class="desc">Run a fully autonomous morning briefing: research the day&#x27;s trending topics with last30days, scan HuggingFace model/dataset changes, check GitHub for new releases, then write a structured briefing to agent-memory-vault and deliver to the user. Use when the user asks for a daily/weekly briefing, autonomous news scan, or wants to orchestrate all installed skills into a single output.</div><div class="meta"><span class="tag tag-opt">optional</span><span>82 lines</span><span>1.0.0</span></div></a>
+<a class="skill-card" href="/catalog#book-to-skill" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">book-to-skill</span><span class="id">book-to-skill</span></h3><div class="desc">Convert book chapters, PDF excerpts, or long articles into a runnable skill. Use when the user says &#x27;turn this book into a skill&#x27;, &#x27;extract from this PDF&#x27;, &#x27;make a skill from chapter X&#x27;, or wants to convert any long-form knowledge into agent instructions.</div><div class="meta"><span class="tag tag-opt">optional</span><span>52 lines</span><span>1.0.0</span></div></a>
+<a class="skill-card" href="/catalog#chrome-devtools-mcp-bridge" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">chrome-devtools-mcp-bridge</span><span class="id">chrome-devtools-mcp-bridge</span></h3><div class="desc">Google&#x27;s official Chrome DevTools MCP — 26+ tools for browser automation,</div><div class="meta"><span class="tag tag-opt">optional</span><span>68 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#design-language" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">design-language</span><span class="id">design-language</span></h3><div class="desc">Apply Apple-grade UI polish principles — restraint, coherence, intention,</div><div class="meta"><span class="tag tag-opt">optional</span><span>76 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#funnel-pr-guard" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">funnel-pr-guard</span><span class="id">funnel-pr-guard</span></h3><div class="desc">Every PR that touches the front door must state which funnel step it</div><div class="meta"><span class="tag tag-opt">optional</span><span>83 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#persistent-memory" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">persistent-memory</span><span class="id">persistent-memory</span></h3><div class="desc">Persistent context across sessions for any agent — captures tool calls,</div><div class="meta"><span class="tag tag-opt">optional</span><span>63 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#sql-migration-trio" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">sql-migration-trio</span><span class="id">sql-migration-trio</span></h3><div class="desc">Every SQL migration = three files: up (forward DDL), down (reverse DDL),</div><div class="meta"><span class="tag tag-opt">optional</span><span>88 lines</span><span>0.1.0</span></div></a>
+<a class="skill-card" href="/catalog#token-compression" style="text-decoration:none;color:inherit;display:block"><h3><span class="name">token-compression</span><span class="id">token-compression</span></h3><div class="desc">Token-compression proxy + MCP server + library that compresses tool outputs,</div><div class="meta"><span class="tag tag-opt">optional</span><span>53 lines</span><span>0.1.0</span></div></a>
+<!-- static-catalog:end -->
+    </div>
   </div>
 
   <footer>
@@ -80,7 +162,7 @@
         : (item.category === 'core' ? `skills/core/${item.id}/SKILL.md` : `skills/optional/${item.id}/SKILL.md`);
       const deps = isAgent ? [] : (SKILL_DEPS[item.id] || []);
       const depsHtml = deps.length
-        ? `<div class="meta" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft);"><span style="color: var(--text-faint); font-size: 11px; margin-right: 6px;">references</span>${deps.map(d => `<a href="catalog.html#${d}" class="dep-chip" onclick="event.stopPropagation()">${d}</a>`).join('')}</div>`
+        ? `<div class="meta" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft);"><span style="color: var(--text-faint); font-size: 11px; margin-right: 6px;">references</span>${deps.map(d => `<a href="/catalog#${d}" class="dep-chip" onclick="event.stopPropagation()">${d}</a>`).join('')}</div>`
         : '';
       return `<div class="skill-card" style="text-decoration:none; color:inherit; display:block;cursor:pointer" onclick="showSkillPreview('${item.id}')">
         <h3><span class="name">${item.name}</span><span class="id">${item.id}</span></h3>
