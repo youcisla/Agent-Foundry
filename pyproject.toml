@@ -40,15 +40,15 @@ classifiers = [
 ]
 
 dependencies = [
-    "pydantic>=2.5",
+    "pydantic>=2.14.1",
     # Standards validator for the declared JSON Schema dialect (T10).
-    "jsonschema>=4.20,<5",
-    "click>=8.1",
-    "fastapi>=0.110",
-    "uvicorn[standard]>=0.27",
-    "httpx>=0.27",
-    "pyyaml>=6.0",
-    "python-frontmatter>=1.0",
+    "jsonschema>=4.26.0,<5",
+    "click>=8.5.0",
+    "fastapi>=0.161.0",
+    "uvicorn[standard]>=0.54.0",
+    "httpx>=0.28.1",
+    "pyyaml>=6.0.3",
+    "python-frontmatter>=1.3.0",
     # LiteLLM 1.107.0 was compromised on 2026-10-21. 1.106.2 is the
     # version named safe in the incident reporting; review before widening.
     "litellm==1.106.2",
@@ -62,9 +62,9 @@ Issues = "https://github.com/youcisla/Agent-Foundry/issues"
 Changelog = "https://github.com/youcisla/Agent-Foundry/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-semantic = ["sentence-transformers>=2.7"]
+semantic = ["sentence-transformers>=6.2.0"]
 dev = [
-    "pytest==8.4.2",
+    "pytest==9.1.1",
     "pytest-cov==7.1.0",
     "ruff==0.17.2",
     "mypy==2.4.0",
