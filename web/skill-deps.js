@@ -46,32 +46,33 @@ const SKILL_DEPS = {
     "verify-first"
   ],
   "plan-before-code": [],
-  "plan-then-act": [],
+  "plan-then-act": [
+    "plan-before-code"
+  ],
   "prompt-discipline": [],
   "pushback-when-wrong": [
     "measure-first",
     "show-your-work",
     "verify-first"
   ],
-  "quality-protocol": [],
+  "quality-protocol": [
+    "constraint-then-solve",
+    "plan-before-code",
+    "plan-then-act",
+    "re-verify-findings",
+    "read-before-build",
+    "verify-first"
+  ],
   "re-verify-findings": [
     "pushback-when-wrong",
     "verify-first"
   ],
-  "read-before-build": [
-    "plan-then-act",
-    "re-verify-findings",
-    "verify-first"
-  ],
+  "read-before-build": [],
   "session-closeout": [],
   "session-distill": [
     "knowledge-extract"
   ],
-  "show-your-work": [
-    "bottleneck-gating",
-    "pushback-when-wrong",
-    "verify-first"
-  ],
+  "show-your-work": [],
   "structured-output-contract": [],
   "verify-first": [
     "measure-first",
@@ -81,9 +82,7 @@ const SKILL_DEPS = {
   "workflow-decompose": [],
   "agent-memory-vault": [],
   "agent-team-standards": [],
-  "autonomous-briefing": [
-    "agent-memory-vault"
-  ],
+  "autonomous-briefing": [],
   "book-to-skill": [],
   "chrome-devtools-mcp-bridge": [],
   "design-language": [],

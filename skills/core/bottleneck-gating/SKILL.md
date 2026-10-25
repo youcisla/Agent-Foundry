@@ -7,6 +7,8 @@ description: Phase plans by measured bottleneck, not by requested order. Each ph
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Bottleneck Gating
@@ -67,8 +69,9 @@ Every multi-phase plan must explicitly state:
 
 Building billing features when no users complete the core flow. Building redesign when retention is the actual problem. Optimizing for power users when activation is the bottleneck.
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Ordering phases by stakeholder preference.
+- Setting a gate with no metric or time window.
+- Starting the next phase while a gate is failing.
 ## Composes With
 
 - `measure-first` — provides the bottleneck measurement
@@ -77,6 +80,8 @@ Building billing features when no users complete the core flow. Building redesig
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] One bottleneck caps the plan.
+- [ ] Every phase has a measurable gate.
+- [ ] Gate windows and thresholds are stated.
+- [ ] A failed gate blocks the next phase.
+- [ ] Phase 0 addresses trust, data, or safety first.

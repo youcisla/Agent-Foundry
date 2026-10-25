@@ -34,12 +34,21 @@ def _site_signature() -> str:
 from . import __version__
 from .attest import MANIFEST_NAME
 from .config import Config, LOG_DB_PATH
-from .executor import execute as executor_run
+from .executor import execute as executor_run, invocation_options
 from .indexer import (
     build_index,
     get_index_cached,
     invalidate_cache,
+    read_index,
     write_index,
+)
+from .local_auth import (
+    bearer_token,
+    config_fingerprint,
+    dev_endpoints_enabled,
+    host_allowed,
+    origin_allowed,
+    token_matches,
 )
 from .logging_db import (
     count_executions,
@@ -91,32 +100,65 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             return False
 
     def _executor_options(depth: int, session_id: int | None = None) -> dict:
-        return {
-            "perf_cache_enabled": cfg.core.perf_cache_enabled,
-            "perf_cache_ttl_seconds": cfg.core.perf_cache_ttl_seconds,
-            "adaptive_retries": cfg.core.adaptive_retries,
-            "adaptive_retries_min_samples": cfg.core.adaptive_retries_min_samples,
-            "adaptive_retries_min_queue_depth": cfg.core.adaptive_retries_min_queue_depth,
-            "max_attempts": cfg.core.max_attempts,
-            "spill_enabled": cfg.core.spill_enabled,
-            "spill_root": cfg.core.spill_root or None,
-            "output_preview_chars": cfg.core.output_preview_chars,
-            "queue_depth": depth,
-            "session_id": session_id,
-        }
+        return invocation_options(cfg, queue_depth=depth, session_id=session_id)
 
-    # Dev-only: allow the statically served site (different origin) to reach the
-    # SSE + site-data endpoints for instant live updates.
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["GET"],
-        allow_headers=["*"],
-    )
+    # Trust boundary: loopback Host/Origin only unless remote access is
+    # explicitly enabled, bearer token on every sensitive route, and the
+    # browser/developer endpoints stay off outside an explicit dev session.
+    @app.middleware("http")
+    async def _guard(request, call_next):
+        if not host_allowed(request.headers.get("host"), cfg):
+            return JSONResponse({"detail": "untrusted Host header"},
+                                status_code=400)
+        if not origin_allowed(request.headers.get("origin"), cfg):
+            return JSONResponse({"detail": "untrusted Origin"},
+                                status_code=403)
+        path = request.url.path
+        if path == "/health" and request.method == "GET":
+            return await call_next(request)
+        if path in ("/events", "/site-data") and not dev_endpoints_enabled():
+            return JSONResponse({"detail": "developer endpoint disabled"},
+                                status_code=404)
+        token = bearer_token(request.headers.get("authorization"))
+        if not token_matches(cfg, token):
+            return JSONResponse(
+                {"detail": "missing or invalid daemon token"},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return await call_next(request)
+
+    if dev_endpoints_enabled():
+        from fastapi.middleware.cors import CORSMiddleware
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+            allow_methods=["GET"],
+            allow_headers=["Authorization"],
+        )
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "skills_indexed": 0}
+        index_ready = False
+        skills_indexed = 0
+        try:
+            idx_path = Path(cfg.core.index_path).expanduser()
+            if idx_path.exists():
+                idx = read_index(idx_path)
+                if idx is not None:
+                    index_ready = True
+                    skills_indexed = len(
+                        [s for s in idx.skills if not s.is_fallback])
+        except Exception:
+            pass
+        return {
+            "status": "ok",
+            "service": "agent-foundry",
+            "version": __version__,
+            "config_id": config_fingerprint(cfg),
+            "index_ready": index_ready,
+            "skills_indexed": skills_indexed,
+        }
 
     @app.get("/site-data")
     def site_data():
@@ -176,14 +218,19 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         # otherwise.
         rerank = cfg.core.default_llm if cfg.planner.rerank_enabled else None
         eg = engram_lookup(db_path, req.prompt, min_confidence=0.6)
-        if eg and eg.get("gate_score", 1.0) >= 0.5:
-            from .planner import plan as planner_run
-            full = planner_run(req, idx, cfg.planner, weights=get_skill_weights(db_path),
-                               rerank_model=rerank)
-            return {**full.model_dump(), "engram_cache_hit": eg}
         from .planner import plan as planner_run
-        return planner_run(req, idx, cfg.planner, weights=get_skill_weights(db_path),
-                           rerank_model=rerank)
+        try:
+            if eg and eg.get("gate_score", 1.0) >= 0.5:
+                # Engram annotates the full planner result; it is not a fast path.
+                full = planner_run(req, idx, cfg.planner,
+                                   weights=get_skill_weights(db_path),
+                                   rerank_model=rerank)
+                return {**full.model_dump(), "engram_cache_hit": eg}
+            return planner_run(req, idx, cfg.planner,
+                               weights=get_skill_weights(db_path),
+                               rerank_model=rerank)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
 
     @app.get("/engram")
     def do_engram_lookup(prompt: str):

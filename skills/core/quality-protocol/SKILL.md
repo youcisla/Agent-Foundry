@@ -1,78 +1,93 @@
 ---
 name: quality-protocol
-description: The unified maximum-quality protocol — restate → catalog constraints
-  → plan → single-file subsystems → write-verify → self-verify → batch. Always on
-  for every non-trivial task. Distilled from 50+ high-quality agent traces (Fable-5,
-  Reasoning Corpus, UltraX, OpenThoughts). Use before declaring a task complete.
-version: 0.1.0
+description: "The routing protocol for non-trivial work: restate, catalog constraints, choose one discipline, execute in verified increments. Use before declaring a non-trivial task complete."
+version: 0.3.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
-# Quality Protocol — Maximum Quality Every Session
+# Quality Protocol
 
-For every non-trivial task (anything beyond a single known-command execution), follow this sequence.
+An umbrella for non-trivial work. It does not repeat every planning and
+verification procedure; it chooses the one that fits and keeps the work honest.
 
-## The Protocol
+## Procedure
 
-### Step 1: Problem Restatement
+### 1 - Restate the request
 
-Restate what you're being asked in your own words. State what you DO know and what you DON'T know.
+One short paragraph: goal, known context, gaps, assumptions. Skip the ceremony
+when the request is already unambiguous; still name the assumption you act on.
 
-```
-The user wants [goal]. I know [context]. I don't know [gaps]. I'll infer [assumptions].
-```
+### 2 - Catalog binding constraints
 
-### Step 2: Constraint Catalog
+List only constraints that can fail the work:
 
-List every constraint explicitly BEFORE beginning work:
-- Technical constraints (framework, version, platform)
-- Quality constraints (must be executable, must have verify step)
-- Output constraints (format, file location)
-- Boundary conditions (read-only, no commit, no credentials)
+- Technical: platform, version, compatibility
+- Scope: files or surfaces allowed to change
+- Evidence: what must be checked against a live source
+- Boundaries: read-only, no commit, no credentials, no destructive action
 
-### Step 3: Plan + First Action
+Add the success criteria: how a reviewer can tell the task is done.
 
-State the plan in one sentence, then immediately execute the first action:
+### 3 - Choose one entry discipline
 
-```
-Plan: [build/fix/audit X]. First — [first concrete action].
-```
+| Situation | Discipline |
+|---|---|
+| Ambiguous request, unclear constraints | `constraint-then-solve` |
+| Non-trivial change with more than one reasonable approach | `plan-before-code` |
+| A plan exists and execution order matters | `plan-then-act` |
+| A claim must be checked before it is repeated | `verify-first` |
+| An inherited finding or audit item is about to be acted on | `re-verify-findings` |
+| A design document is being implemented | `read-before-build` |
 
-### Step 4: Single-File Subsystems
+Use one entry point. Stacking every discipline turns the protocol into
+ceremony and buries the actual constraint.
 
-When generating code, co-locate tightly-coupled logic in single files. Extract only when:
-- The file exceeds 500 lines
-- A file has multiple responsibilities that are independently testable
-- A module has multiple consumers that don't need the full file
+### 4 - Plan and take the first action
 
-### Step 5: create → Verify Loop
+State the plan in one sentence and the first concrete step. If the user already
+authorized the work and the spec is clear, proceed; do not re-ask for approval.
 
-EVERY write is immediately followed by verification:
-1. create the file
-2. Run the typecheck / compile / test command
-3. Inspect the output
-4. Fix any errors before the next write
+### 5 - Execute in small verified increments
 
-### Step 6: Self-Verification
+For each increment: change, run the narrowest check, inspect the result, then
+continue. A change is not done because it was made; it is done when its check
+passes. Batch independent inspections, serialize dependent changes.
 
-After reaching a conclusion, explicitly verify against every constraint from Step 2:
+### 6 - Verify against the catalog
 
-```
-Verify: [solution] satisfies [constraint A] ✓, [constraint B] ✓, [constraint C] ✓
-```
+Check every constraint from step 2. Mark each one pass or fail with the
+evidence used. If a constraint cannot be checked, say so; do not imply it
+passed.
 
-### Step 7: Batching
+### 7 - Close with evidence
 
-Batch INDEPENDENT tool calls in a single response:
-- Multiple examine calls when they don't depend on each other
-- Multiple independent create calls
+Report what changed, what was checked, and what remains uncertain. Do not
+claim completion from the change alone.
+
+## Skill boundaries
+
+- `plan-before-code` owns the spec and approval gate.
+- `plan-then-act` owns execution cadence.
+- `constraint-then-solve` owns ambiguity and constraint reasoning.
+- `verify-first` owns checking a new assertion.
+- `re-verify-findings` owns inherited findings.
+- `read-before-build` owns source inspection before implementation.
 
 ## Anti-patterns
 
-Calling a task done without running the verification checklist
-Skipping the restate step because the task seemed familiar
-- Skipping the restate step because the task seems familiar
-- Declaring done without running the verification checklist
-- [ ] Output matches the task's stated scope
-- [ ] No scope creep added
+- Running every discipline on a one-line change.
+- Restating the request and then ignoring the constraints during execution.
+- Treating a passing compile as proof that the requested behavior works.
+- Claiming a constraint passed without naming the evidence.
+- Asking for a second approval the user already gave.
+
+## Verification Checklist
+
+- [ ] The success criteria are stated in observable terms.
+- [ ] One entry discipline was chosen and named.
+- [ ] Each binding constraint is marked pass, fail, or unverified.
+- [ ] The final report separates what changed from what was checked.
+- [ ] Remaining uncertainty is stated rather than hidden.

@@ -4,7 +4,11 @@ from __future__ import annotations
 import dataclasses
 import os
 import sys
-import tomllib
+
+try:  # Python 3.11+
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 (tomli is a conditional dependency)
+    import tomli as tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -27,6 +31,9 @@ default_llm = "claude-sonnet-5-5"
 fallback_llms = []
 token_budget = 100000
 daemon_port = 8765
+daemon_trusted_hosts = ["localhost", "127.0.0.1", "::1"]
+daemon_allow_remote = false
+daemon_token_path = "~/.config/agent-foundry/daemon.token"
 index_cache_ttl_seconds = 60
 harness_type = "claude-code"
 executor_timeout_seconds = 120
@@ -84,10 +91,87 @@ def _toml_value(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, str):
-        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        escaped = (value.replace("\\", "\\\\").replace('"', '\\"')
+                   .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
+        return '"' + escaped + '"'
     if isinstance(value, (list, tuple)):
         return "[" + ", ".join(_toml_value(v) for v in value) + "]"
     return str(value)
+
+
+_INT_RANGES: dict[str, tuple[int, int]] = {
+    "token_budget": (0, 10**9),
+    "daemon_port": (1, 65535),
+    "index_cache_ttl_seconds": (0, 10**9),
+    "executor_timeout_seconds": (1, 10**6),
+    "executor_max_tokens": (0, 10**9),
+    "executor_retries": (0, 100),
+    "output_preview_chars": (1, 10**8),
+    "error_max_chars": (0, 10**8),
+    "perf_cache_ttl_seconds": (0, 10**9),
+    "perf_cache_max_rows": (0, 10**9),
+    "adaptive_retries_min_samples": (1, 10**6),
+    "adaptive_retries_min_queue_depth": (0, 10**6),
+    "max_attempts": (1, 100),
+    "max_history_tokens": (0, 10**9),
+    "history_keep_turns": (0, 10**6),
+    "judge_timeout_seconds": (1, 10**6),
+    "judge_retries": (0, 100),
+    "per_call_token_budget": (0, 10**9),
+    "retention_days": (0, 36500),
+    "max_results": (1, 1000),
+    "rerank_top_k": (1, 1000),
+}
+_FLOAT_RANGES: dict[str, tuple[float, float]] = {
+    "pattern_match_weight": (0.0, 100.0),
+    "name_in_prompt_boost": (0.0, 100.0),
+    "cost_penalty_divisor": (0.000001, 10**9),
+    "semantic_weight": (0.0, 1.0),
+    "judge_escalation_threshold": (0.0, 1.0),
+}
+_LEGAL_POLICY_MODES = ("off", "warn", "enforce")
+_ROOT_KEYS = {"schema_version", "core", "planner", "fallback_system_prompt"}
+
+
+def _type_matches(value: Any, default: Any) -> bool:
+    if isinstance(default, bool):
+        return isinstance(value, bool)
+    if isinstance(default, int):
+        return isinstance(value, int) and not isinstance(value, bool)
+    if isinstance(default, float):
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if isinstance(default, str):
+        return isinstance(value, str)
+    if isinstance(default, list):
+        return isinstance(value, list) and all(isinstance(v, str) for v in value)
+    return True
+
+
+def _validated_override(section: str, key: str, value: Any, default: Any,
+                        strict: bool) -> tuple[bool, Any]:
+    """Return (accepted, value). Strict mode raises; permissive keeps defaults."""
+    def reject(message: str) -> tuple[bool, Any]:
+        if strict:
+            raise ValueError(f"{section}.{key}: {message}")
+        print(f"WARN: {section}.{key}: {message}; keeping default.",
+              file=sys.stderr)
+        return False, default
+
+    if not _type_matches(value, default):
+        return reject(f"expected {type(default).__name__}, got {type(value).__name__}")
+    if isinstance(default, float) and isinstance(value, int):
+        value = float(value)
+    if key in _INT_RANGES:
+        low, high = _INT_RANGES[key]
+        if not low <= value <= high:
+            return reject(f"out of range [{low}, {high}]")
+    if key in _FLOAT_RANGES:
+        low, high = _FLOAT_RANGES[key]
+        if not low <= value <= high:
+            return reject(f"out of range [{low}, {high}]")
+    if key == "policy_mode" and value not in _LEGAL_POLICY_MODES:
+        return reject(f"expected one of {_LEGAL_POLICY_MODES}")
+    return True, value
 
 
 @dataclass(frozen=True)
@@ -113,6 +197,10 @@ class CoreConfig:
     fallback_llms: list[str] = field(default_factory=list)
     token_budget: int = 100000
     daemon_port: int = 8765
+    daemon_trusted_hosts: list[str] = field(
+        default_factory=lambda: ["localhost", "127.0.0.1", "::1"])
+    daemon_allow_remote: bool = False
+    daemon_token_path: str = "~/.config/agent-foundry/daemon.token"
     index_cache_ttl_seconds: int = 60
     harness_type: str = "claude-code"
     executor_timeout_seconds: int = 120
@@ -179,41 +267,74 @@ class Config:
             print(f"WARN: failed to parse {p}: {exc}", file=sys.stderr)
             return dataclasses.replace(cfg, config_path=p)
 
-        # Schema version check: warn on mismatch (older files load with defaults
-        # applied; future bumps may refuse).
-        on_disk_version = data.get("schema_version", 0)
-        if on_disk_version and on_disk_version != SCHEMA_VERSION:
-            print(
-                f"WARN: {p} has schema_version={on_disk_version}, "
-                f"running version={SCHEMA_VERSION}. Some keys may be ignored.",
-                file=sys.stderr,
-            )
+        strict = os.environ.get("AGENT_FOUNDRY_STRICT_CONFIG") == "1"
+        if isinstance(data.get("core"), dict) and data["core"].get("strict_config"):
+            strict = True
 
-        core_overrides = {
-            k: data["core"][k]
-            for k in cfg.core.__dataclass_fields__
-            if k in data.get("core", {})
-        }
-        planner_overrides = {
-            k: data["planner"][k]
-            for k in cfg.planner.__dataclass_fields__
-            if k in data.get("planner", {})
-        }
-        core = dataclasses.replace(cfg.core, **core_overrides)
-        if core.policy_mode not in ("off", "warn", "enforce"):
-            message = (
-                f"{p} has policy_mode={core.policy_mode!r}; "
-                "expected off, warn, or enforce."
-            )
-            if core.strict_config or os.environ.get("AGENT_FOUNDRY_STRICT_CONFIG") == "1":
+        unknown_root = set(data) - _ROOT_KEYS
+        if unknown_root:
+            message = f"{p} has unknown top-level keys: {sorted(unknown_root)}"
+            if strict:
                 raise ValueError(message)
-            print(f"WARN: {message} Falling back to warn.", file=sys.stderr)
-            core = dataclasses.replace(core, policy_mode="warn")
+            print(f"WARN: {message} (ignored).", file=sys.stderr)
+
+        on_disk_version = data.get("schema_version", SCHEMA_VERSION)
+        if on_disk_version != SCHEMA_VERSION:
+            message = (f"{p} has schema_version={on_disk_version}, "
+                       f"running version={SCHEMA_VERSION}.")
+            if strict:
+                raise ValueError(message + " Refusing to load.")
+            print(f"WARN: {message} Some keys may be ignored.", file=sys.stderr)
+
+        core_data = data.get("core", {})
+        planner_data = data.get("planner", {})
+        for name, section in (("core", core_data), ("planner", planner_data)):
+            if not isinstance(section, dict):
+                message = f"{p} [{name}] must be a table"
+                if strict:
+                    raise ValueError(message)
+                print(f"WARN: {message}; ignoring section.", file=sys.stderr)
+
+        def collect(section_name: str, section: dict, defaults: Any) -> dict:
+            if not isinstance(section, dict):
+                return {}
+            fields = defaults.__dataclass_fields__
+            unknown = set(section) - set(fields)
+            if unknown:
+                message = (f"{p} [{section_name}] has unknown keys: "
+                           f"{sorted(unknown)}")
+                if strict:
+                    raise ValueError(message)
+                print(f"WARN: {message} (ignored).", file=sys.stderr)
+            accepted: dict[str, Any] = {}
+            for key in fields:
+                if key not in section:
+                    continue
+                ok, value = _validated_override(
+                    section_name, key, section[key],
+                    getattr(defaults, key), strict)
+                if ok:
+                    accepted[key] = value
+            return accepted
+
+        core = dataclasses.replace(
+            cfg.core, **collect("core", core_data, cfg.core))
+        planner = dataclasses.replace(
+            cfg.planner, **collect("planner", planner_data, cfg.planner))
+
+        fallback_prompt = data.get("fallback_system_prompt")
+        if fallback_prompt is not None and not isinstance(fallback_prompt, str):
+            message = f"{p} fallback_system_prompt must be a string"
+            if strict:
+                raise ValueError(message)
+            print(f"WARN: {message}; ignoring.", file=sys.stderr)
+            fallback_prompt = None
+
         return dataclasses.replace(
             cfg,
             core=core,
-            planner=dataclasses.replace(cfg.planner, **planner_overrides),
-            fallback_system_prompt=data.get("fallback_system_prompt"),
+            planner=planner,
+            fallback_system_prompt=fallback_prompt,
             config_path=p,
         )
 
@@ -222,12 +343,20 @@ class Config:
         p = Path(path) if path else self.config_path
         p.parent.mkdir(parents=True, exist_ok=True)
 
-        # Render manually (preserves section comments)
+        # Render manually (preserves section comments). Root keys must be
+        # emitted before any [table] header or TOML binds them to that table.
         lines: list[str] = []
         lines.append("# Agent Foundry configuration")
         lines.append("# Generated by `agent-foundry init`. Edit to tune.")
         lines.append("")
         lines.append(f"schema_version = {SCHEMA_VERSION}")
+        if self.fallback_system_prompt is not None:
+            lines.append("# Optional override for the generic-reasoning fallback prompt.")
+            lines.append(
+                f"fallback_system_prompt = {_toml_value(self.fallback_system_prompt)}")
+        else:
+            lines.append("# Uncomment to override the fallback prompt:")
+            lines.append('# fallback_system_prompt = "You are a helpful assistant..."')
         lines.append("")
         lines.append("[core]")
         for k, v in vars(self.core).items():
@@ -237,18 +366,8 @@ class Config:
         for k, v in vars(self.planner).items():
             lines.append(f"{k} = {_toml_value(v)}")
         lines.append("")
-        if self.fallback_system_prompt is not None:
-            # toml multiline
-            lines.append("# Optional override for the generic-reasoning fallback prompt.")
-            escaped = self.fallback_system_prompt.replace("\\", "\\\\").replace('"', '\\"')
-            lines.append(f'fallback_system_prompt = "{escaped}"')
-            lines.append("")
-        else:
-            lines.append("# Uncomment to override the fallback prompt:")
-            lines.append('# fallback_system_prompt = "You are a helpful assistant..."')
-            lines.append("")
 
-        p.write_text("\n".join(lines))
+        p.write_text("\n".join(lines), encoding="utf-8")
         return p
 
 

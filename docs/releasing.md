@@ -117,6 +117,22 @@ Inspect the run log. Confirm the npm tarball contains the skills, agents,
 plugin manifests, installers, and hooks. Confirm the wheel and sdist contain
 `agent_foundry` and `agent_foundry/fallback_prompts/`.
 
+## Emergency local publish
+
+The workflow above is the only supported release path. As a last resort,
+`scripts/publish.sh` can publish locally, in two explicit phases:
+
+```bash
+bash scripts/publish.sh                     # gates + npm dry-run only
+bash scripts/publish.sh --publish           # bump, commit, publish, tag, push
+bash scripts/publish.sh --publish --no-bump # publish the current version
+```
+
+The default (or `--dry-run`) runs every gate and `npm publish --dry-run` but
+creates no version bump, commit, tag, index change, or remote write. `--publish`
+is required for any mutation. It refuses a dirty tree, stages only the known
+version surfaces (never `git add -u`), and stops on the first failed gate.
+
 ## Real release
 
 Current planned release: `0.6.0` (already set in `package.json`).

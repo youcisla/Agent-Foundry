@@ -123,7 +123,7 @@ jobs:
           python scripts/foundry-eval.py
           python scripts/check-catalog.py
           python scripts/fix-text-encoding.py --check
-          python -m unittest discover -s tests -q
+          python -m pytest tests -q
           node scripts/test-install.js
           python scripts/sync-version.py --check
           python scripts/gen-skill-index.py --full
@@ -144,7 +144,20 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -u
+          # Stage only the version surfaces sync-version.py owns. `git add -u`
+          # would sweep regenerated tracked files into the release commit.
+          git add -- \
+            package.json \
+            agent_foundry/__init__.py \
+            pyproject.toml \
+            .claude-plugin/plugin.json \
+            claude_code_plugin.json \
+            .codex-plugin/plugin.json \
+            .cursor-plugin/plugin.json \
+            README.md \
+            web/index.html \
+            web/demo/af-demo/index.html \
+            server.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: release v$VERSION"
           fi
@@ -377,7 +390,7 @@ jobs:
 
   github-release:
     name: GitHub Release
-    needs: [prepare, npm, npm-github, pypi]
+    needs: [prepare, npm, npm-github, pypi, mcp]
     if: needs.prepare.outputs.dry_run != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -6,6 +6,8 @@ description: Apply Apple-grade UI polish principles — restraint, coherence, in
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Design Language
@@ -63,14 +65,15 @@ Show the design to someone for 3 seconds. Ask "what does this do?"
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- A second type scale, spacing scale, or accent hue without a reason.
+- Decoration with no interaction or state meaning.
+- A default system color or font chosen by accident.
+- Motion that delays the task or ignores reduced-motion.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] One type scale, spacing scale, and motion language.
+- [ ] Primary action is distinguished by size and contrast.
+- [ ] Contrast meets WCAG AA for text and UI.
+- [ ] Focus rings and keyboard paths are visible.
+- [ ] `prefers-reduced-motion` is honored.

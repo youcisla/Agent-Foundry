@@ -6,6 +6,8 @@ description: Before automating a task, decide whether to automate. Decision tree
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Automation Pick
@@ -59,5 +61,14 @@ If the automation runs and gets the wrong answer:
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Writing a script for a task done twice.
+- Automating a judgment call with no stable rules.
+- Automating an irreversible action with no safeguard.
+
+## Verification Checklist
+
+- [ ] Manual runs >=3 and forecast >=10/year are recorded.
+- [ ] Error cost and volume place it in the matrix.
+- [ ] The task has deterministic rules.
+- [ ] Reversibility and detection are stated.
+- [ ] A rejected automation has a reason.

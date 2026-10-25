@@ -96,7 +96,7 @@ class ExecutionContractTests(unittest.TestCase):
     def test_provider_failure_kind(self):
         with patch("agent_foundry.executor.complete",
                    side_effect=RuntimeError("down")):
-            resp = execute(ExecuteRequest(skill_id="x", prompt="p"),
+            resp = execute(ExecuteRequest(skill_id="generic-reasoning", prompt="p"),
                            model="m", skill_paths={},
                            options={"spill_enabled": False})
         self.assertFalse(resp.success)
@@ -108,7 +108,7 @@ class ExecutionContractTests(unittest.TestCase):
         with patch("agent_foundry.executor.complete",
                    return_value=("not json", 5, 0.0)):
             resp = execute(
-                ExecuteRequest(skill_id="x", prompt="p", output_schema=schema),
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p", output_schema=schema),
                 model="m", skill_paths={},
                 options={"spill_enabled": False},
             )
@@ -198,12 +198,16 @@ class VerifierTests(unittest.TestCase):
         with patch("agent_foundry.executor.complete",
                    return_value=('{"a": "ok"}', 5, 0.0)):
             resp = execute(
-                ExecuteRequest(skill_id="x", prompt="p", verifier=verifier),
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p", verifier=verifier),
                 model="m", skill_paths={},
                 options={"spill_enabled": False},
             )
         self.assertEqual(resp.verifier_verdict, "pass")
-        self.assertTrue(resp.schema_valid)
+        self.assertEqual(resp.verifier_status, "pass")
+        # T10/A05: a verifier pass never invents a schema result.
+        self.assertEqual(resp.schema_status, "not_requested")
+        self.assertIsNone(resp.schema_valid)
+        self.assertTrue(resp.success)
 
 
 class CalibrationTests(unittest.TestCase):

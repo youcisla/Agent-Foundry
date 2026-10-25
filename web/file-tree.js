@@ -60,10 +60,6 @@ const FILE_TREE = {
   },
   ".claude": {
     "__files": {
-      "proven-config.json": {
-        "path": ".claude/proven-config.json",
-        "ext": ".json"
-      },
       "settings.json": {
         "path": ".claude/settings.json",
         "ext": ".json"
@@ -1320,6 +1316,10 @@ const FILE_TREE = {
         "__files": {
           "af-demo": {
             "__files": {
+              "README.md": {
+                "path": "web/demo/af-demo/README.md",
+                "ext": ".md"
+              },
               "index.html": {
                 "path": "web/demo/af-demo/index.html",
                 "ext": ".html"
@@ -1327,10 +1327,6 @@ const FILE_TREE = {
               "meta.json": {
                 "path": "web/demo/af-demo/meta.json",
                 "ext": ".json"
-              },
-              "README.md": {
-                "path": "web/demo/af-demo/README.md",
-                "ext": ".md"
               }
             }
           }

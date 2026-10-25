@@ -6,6 +6,8 @@ description: 'Debug a cron job that failed or didn''t run: timezone, drift, over
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Cron Troubleshoot
@@ -77,5 +79,14 @@ echo "=== $(date) ==="
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Assuming the job ran without a log entry.
+- Editing the schedule before checking timezone.
+- Leaving output unredirected.
+
+## Verification Checklist
+
+- [ ] Log entry proves whether the job fired.
+- [ ] Schedule was decoded against crontab syntax.
+- [ ] Timezone and DST were checked.
+- [ ] Overlap protection exists for slow jobs.
+- [ ] Output is redirected to a readable log.

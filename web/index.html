@@ -434,7 +434,6 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
   <script src="site-data.js"></script>
   <script src="store.js"></script>
   <script src="install-data.js"></script>
@@ -492,7 +491,7 @@
     // Install tabs
     const I = typeof INSTALL_COMMANDS !== 'undefined' ? INSTALL_COMMANDS : {};
     const cmds = {
-      bash: "# macOS / Linux / Git Bash\n" + I.core + "\n\n# Windows PowerShell\niwr -useb https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.ps1 | iex\n\n# Windows CMD\ncurl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.bat -o install.bat && install.bat",
+      bash: "# macOS / Linux / Git Bash\n" + I.core + "\n\n# Windows PowerShell\niwr -useb https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/scripts/install.ps1 | iex\n\n# Windows CMD\ncurl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/scripts/install.bat -o install.bat && install.bat",
       node: "# Install globally from npm (Node 22.14+, cross-platform)\n" + I.npm + "\n\n# Auto-detect your harness and install\nagent-foundry\n\n# Or list and pick a target\nagent-foundry --list\nnode scripts/install.js --harness=codex",
       git: I.gitClone,
       pypi: "# Python package and MCP runtime\n" + I.pypi + "\n\n# Run the MCP server without installing\n" + I.mcp + "\n\n# CLI\nagent-foundry doctor",
@@ -559,7 +558,14 @@
       const desc = document.createElement('p'); desc.textContent = skill.description; desc.style.color = 'var(--text-dim)'; desc.style.fontSize = '14px'; desc.style.marginBottom = '16px';
       inner.appendChild(desc);
       const body = document.createElement('div');
-      body.innerHTML = marked.parse(atob(skill.body_md));
+      body.innerHTML = (function () {
+        let raw = '';
+        try {
+          const bin = atob(skill.body_md);
+          raw = new TextDecoder('utf-8').decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+        } catch (e) { raw = ''; }
+        return '<pre class="code-view"><code>' + raw.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</code></pre>';
+      })();
       body.style.cssText = 'font-size:13px;line-height:1.6;color:var(--text-dim)';
       body.querySelectorAll('pre').forEach(el => { el.style.cssText = 'background:var(--bg-elev);border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:11px;' });
       inner.appendChild(body);

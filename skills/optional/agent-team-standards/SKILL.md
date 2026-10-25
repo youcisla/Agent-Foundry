@@ -1,70 +1,91 @@
 ---
 name: agent-team-standards
-description: Per-project locked agent skill set with version pins. Share the same agent setup across a team (or your own projects) by locking skill versions in a manifest file. Use when the user wants reproducible agent behavior across repos, or team-wide skill governance.
+description: "Lock a project's agent skill names and versions in a manifest, then report drift against that manifest. Use when a team needs reproducible skill versions across CI, cron, and developer machines."
 version: 1.0.0
 license: MIT
 author: Agent Foundry Contributors
+status: active
+source: local
 category: optional
-tags: [agent-foundry, agent, team, standards, lockfile, capshelf, governance, reproducible]
+tags: [agent-foundry, agent, team, standards, lockfile, governance, reproducible]
 platforms: [linux, macos, windows]
 ---
 
 # Agent Team Standards
 
-Lock the agent skill set + config per project, so every run (CI, cron, dev's laptop) gets the identical toolchain.
+A manifest records which skills and versions a project expects. The shipped
+script compares a live skills tree with that manifest. It does not install,
+upgrade, or remove anything.
 
-## Usage
+## What ships
 
-```bash
-# Lock current installed skills to a manifest
-python scripts/ats.py lock --project-dir=. --output=agent-teams.lock.json
+`skills/optional/agent-team-standards/scripts/ats.py` (standard library only).
 
-# Apply a manifest (install exact versions)
-python scripts/ats.py apply --manifest=agent-teams.lock.json
+The script scans `HERMES_SKILLS_ROOT`, which defaults to
+`~/AppData/Local/hermes/skills` on Windows. That root must contain category
+folders, each holding skill folders with a `SKILL.md`:
 
-# Diff current state vs manifest
-python scripts/ats.py diff --manifest=agent-teams.lock.json
-
-# Validate manifest
-python scripts/ats.py validate --manifest=agent-teams.lock.json
+```
+<HERMES_SKILLS_ROOT>/<category>/<skill>/SKILL.md
 ```
 
-## Manifest format
+## Commands
+
+```bash
+python skills/optional/agent-team-standards/scripts/ats.py lock --project-dir=. --output=agent-teams.lock.json
+python skills/optional/agent-team-standards/scripts/ats.py validate --manifest=agent-teams.lock.json
+python skills/optional/agent-team-standards/scripts/ats.py diff --manifest=agent-teams.lock.json
+python skills/optional/agent-team-standards/scripts/ats.py apply --manifest=agent-teams.lock.json
+```
+
+## What each command actually does
+
+| Command | Behavior |
+|---|---|
+| `lock` | Scans the skills root and writes `name`, `category`, `version`, `path`, and `installed` for each skill. |
+| `validate` | Checks manifest shape, required fields, and duplicate names. |
+| `diff` | Lists matching, mismatched, extra, and missing skills. |
+| `apply` | Reports missing and out-of-date skills. It is a dry run and changes nothing. |
+
+The `config_fragments` key is emitted empty. Do not expect it to carry models
+or `AGENTS.md` content.
+
+## Manifest example
 
 ```json
 {
   "schema_version": "1.0",
   "project": "my-project",
-  "generated_at": "2026-08-13T...",
+  "generated_at": "2026-08-13T00:00:00Z",
   "skills": [
     {
       "name": "agent-memory-vault",
-      "category": "agentic",
+      "category": "optional",
       "version": "1.0.0",
       "installed": true,
-      "path": "agentic/agent-memory-vault"
+      "path": "optional/agent-memory-vault"
     }
   ],
-  "config_fragments": {
-    "AGENTS.md": "...",
-    "models": ["openai/gpt-4.1", "anthropic/claude-fable-5"]
-  }
+  "config_fragments": {}
 }
 ```
 
-## Companion skills
+## Installation is separate
 
-- effective-agent-skills (installed): per-skill authoring standards
-- global-agent-guardrails (installed): safety policies to bundle
-- distribute-skill-to-all-agents (installed): sync mechanism
-- agent-memory-vault (installed): remember which standards applied where
-
-## Use case
-
-Every project that runs in cron should have an `agent-teams.lock.json`. New devs / fresh clones / CI just run `ats apply` and get the exact same skill versions.
+To make a machine match the manifest, use your package manager or install
+script, then run `diff` again. A green `apply` means "no drift reported", not
+"installed".
 
 ## Anti-patterns
 
-- Pinning versions without recording the source.
-- Editing the lock file by hand instead of running `ats apply`.
-- Locking every project into one global team standard.
+- Pinning versions without recording where each skill came from.
+- Editing the manifest by hand instead of regenerating it with `lock`.
+- Treating `apply` as an installer.
+- Locking every project to one global standard.
+
+## Verification Checklist
+
+- [ ] `lock` writes a manifest whose skill count matches the scanned root.
+- [ ] `validate` exits 0 on the generated manifest and nonzero on a broken one.
+- [ ] `diff` names every intentionally missing skill.
+- [ ] `apply` output is understood as a report, not a change.

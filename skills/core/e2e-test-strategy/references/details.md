@@ -62,6 +62,6 @@ E2E suite >15 min → inverted pyramid. Cut some.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Test data is per-test and unique.
+- [ ] Auth state is programmatic.
+- [ ] The suite passes in parallel.

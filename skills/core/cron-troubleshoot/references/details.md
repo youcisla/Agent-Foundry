@@ -79,6 +79,6 @@ tail -f /var/log/cronjob.log
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Timezone and DST resolved.
+- [ ] Overlap lock prevents concurrent runs.
+- [ ] Output redirected to a durable log.

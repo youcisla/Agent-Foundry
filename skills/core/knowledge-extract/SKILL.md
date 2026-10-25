@@ -1,79 +1,112 @@
 ---
 name: knowledge-extract
-description: Read a session, conversation, or document and identify reusable patterns.
-  Draft a new skill (or update an existing one). Use when you notice a recurring behavior
-  you want to formalize.
-version: 0.1.0
+description: "Turn a repeatedly observed behavior into a skill draft with a trigger, procedure, anti-patterns, and checks. Use when the same correction or workflow has appeared at least three times."
+version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Knowledge Extract
 
-Turn observed behavior into a reusable skill draft.
+Turn observed behavior into a reusable skill draft. Drafts stay under the
+private `plans/` tree until a human promotes them.
 
-## The Pipeline
-
-```
-Observe → Capture → Distill → Validate → Adopt
-```
-
-| Step | Output | Where |
-|------|--------|-------|
-| Observe | Raw pattern noted in session | `plans/sessions/` |
-| Capture | One-paragraph description | `plans/skills/drafts/` |
-| Distill | Full SKILL.md draft | `skills/core/draft-<name>/SKILL.md` |
-| Validate | Passes validate.sh, trigger fires | same |
-| Adopt | Moved to `skills/core/<name>/` | final |
-
-## Step 1 — Observe
-
-Patterns emerge from repetition. Watch for:
-
-- "I always do X before Y"
-- "Every time Z happens, I check W first"
-- "When the user says A, they usually mean B"
-- The same correction applied to two different problems
-
-If you've seen it 3 times, write it down. Not before.
-
-## Step 2 — Capture
-
-One paragraph. No skill yet.
+## Pipeline
 
 ```
-plans/skills/drafts/YYYY-MM-DD-<name>.md
+Observe -> Capture -> Draft -> Validate -> Promote
+```
 
+| Step | Output | Location |
+|---|---|---|
+| Observe | Pattern seen at least three times | session notes |
+| Capture | One-paragraph note | `plans/skills/drafts/notes/` |
+| Draft | Full `SKILL.md` | `plans/skills/drafts/<name>/SKILL.md` |
+| Validate | Evaluator and validator pass | same draft folder |
+| Promote | Human moves the folder | `skills/core/<name>/` |
+
+## Step 1 - Observe
+
+A pattern qualifies when it repeats:
+
+- The same correction was applied to two different problems.
+- The same pre-check precedes a class of work every time.
+- A recurring phrasing maps to a recurring intent.
+
+One occurrence is an anecdote. Wait for the third.
+
+## Step 2 - Capture
+
+Draft one paragraph in a note:
+
+```markdown
 ## Pattern
-[One sentence: what you noticed]
+[One sentence: what recurs]
 
 ## Why it matters
-[Why this is worth formalizing]
+[The cost when the pattern is missed]
 
 ## Examples
 - [date] [context where it applied]
 ```
 
-If the capture is still interesting a week later, move to Step 3.
+If the note is still interesting a week later, draft the skill.
 
-## Step 3 — Distill
+## Step 3 - Draft
 
-create the full SKILL.md draft. Template:
+Create `plans/skills/drafts/<name>/SKILL.md` with:
 
-```markdown
+```yaml
 ---
-name: <verb-or-short-name>
-description: "<trigger phrase>. Use when <specific situation>."
+name: <kebab-name>
+description: "<what it does>. Use when <specific situation>."
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+status: draft
+source: local
 ---
+```
 
-# <Name>
+Then add:
 
-<One sentence: what this skill does>
+- A procedure with concrete steps.
+- At least two anti-patterns with reasons.
+- A checklist that tests this skill's output.
+
+Do not invent a script, hook, or companion dependency. If the pattern needs
+one, say it does not ship and describe the manual fallback.
+
+## Step 4 - Validate
+
+```bash
+./.venv/Scripts/python.exe scripts/foundry-eval.py --target plans/skills/drafts/<name>/SKILL.md
+bash scripts/validate.sh
+```
+
+Both must pass. The evaluator checks metadata, trigger count, path references,
+and body size.
+
+## Step 5 - Promote
+
+A human reviews the draft, changes `status: draft` to `status: active`, moves
+the folder to `skills/core/<name>/`, and regenerates the skill index. No script
+promotes drafts automatically.
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Drafting from one occurrence.
+- Promoting a draft into `skills/` while its claims are still unverified.
+- Writing a generic checklist that could belong to any skill.
+- Referencing a helper that does not exist.
+- Keeping the draft path outside the private `plans/` tree.
+
+## Verification Checklist
+
+- [ ] The pattern has at least three observed occurrences.
+- [ ] The draft lives under `plans/skills/drafts/`.
+- [ ] The description has exactly one trigger phrase.
+- [ ] The checklist tests this skill's actual output.
+- [ ] `foundry-eval` passes before promotion.

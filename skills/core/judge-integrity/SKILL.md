@@ -2,7 +2,10 @@
 name: judge-integrity
 description: "Use when a model judges model output: separate judge failure from a low score, run deterministic checks first, gate escalation, and keep scoring separate from generation."
 version: 0.1.0
+license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # judge-integrity

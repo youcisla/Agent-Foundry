@@ -6,6 +6,8 @@ description: 'Log what ran, on which model, with which skill, at what cost, and 
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Execution Observability

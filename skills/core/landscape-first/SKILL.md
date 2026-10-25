@@ -7,6 +7,8 @@ description: 'Before building anything in a competitive space, research 5-10 com
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Landscape First
@@ -63,8 +65,9 @@ Save the table + extracted patterns as `competitive/<date>-landscape.md`. Refere
 
 Building in a vacuum because "we know our users." You know YOUR users. The landscape shows you who's winning them away.
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Building from memory of the market without current pages.
+- Listing competitors without pricing or weakness.
+- Copying a pattern without naming why it works.
 ## Composes With
 
 - `measure-first` — supplements with usage data of your own product
@@ -74,6 +77,8 @@ Building in a vacuum because "we know our users." You know YOUR users. The lands
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] 5-10 competitors are listed with a source date.
+- [ ] Each row has model, price, strength, and weakness.
+- [ ] Three proven patterns and three gaps are named.
+- [ ] The battlecard path is recorded.
+- [ ] Claims that could not be verified are marked.

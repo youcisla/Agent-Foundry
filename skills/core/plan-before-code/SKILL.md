@@ -1,78 +1,85 @@
 ---
 name: plan-before-code
-description: No implementation without an approved spec for non-trivial work. Brainstorm
-  → write spec → get approval → then code. Use before any feature, component, behavior
-  change, or refactor. Use before writing any non-trivial code change.
-version: 0.1.0
+description: No implementation without an agreed spec for non-trivial work. Brainstorm,
+  write the spec, confirm it, then code. Use before any feature, component, behavior
+  change, or refactor with more than one reasonable approach.
+version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Plan Before Code
 
-The gate between "I have an idea" and "I'm writing code." Skipping it is the #1 cause of wasted work.
+The gate between an idea and a change. It is proportional: the spec for a small
+change is a paragraph, not a document.
 
-## The 4 steps
+## Procedure
 
-### 1. Brainstorm
+### 1 - Decide whether the gate applies
 
-Ask clarifying questions **one at a time**. Purpose, constraints, success criteria. Don't dump 10 questions. If the user gave a detailed spec, skip to step 2.
+Apply it when the work is non-trivial, has more than one reasonable approach,
+is hard to reverse, or the user has not already authorized the change.
 
-Propose 2-3 approaches with tradeoffs and your recommendation. Let the user pick.
+Skip it when:
 
-### 2. create the spec
+- The change is a one-line typo or a trivial mechanical edit.
+- The user already provided a clear, complete spec and authorized the work.
+- The artifact is a throwaway script that will be deleted immediately.
 
-Save to `docs/specs/YYYY-MM-DD-<topic>.md`. Required sections:
+Do not demand a second approval the user has already given.
 
-- **Goal** — one sentence, what we're building and why
-- **Success criteria** — how we know it's done (verifiable, not vibes)
-- **Non-goals** — what we're explicitly NOT doing
-- **Approach** — chosen path, with rationale
-- **Steps** — numbered, each with a verify check
-- **Risks** — what could go wrong, mitigation
-- **Open questions** — anything unresolved
+### 2 - Clarify only the real gaps
 
-### 3. Get approval
+Ask one question at a time, and only when the answer changes the design. If the
+request is clear, state your assumptions and continue. Do not dump a checklist
+of questions to appear thorough.
 
-Ask the user to review the spec **file**, not just your summary. Don't proceed until they say yes. "Sure, go" doesn't count — they need to have read the file.
+When approaches differ materially, name two or three with tradeoffs and a
+recommendation.
 
-### 4. Implement
+### 3 - Draft the spec
 
-Follow the steps in the spec. If reality diverges, update the spec first, then the code.
+Save under `plans/specs/` or the project's existing spec location. Sections:
 
-## The hard gate
+- **Goal**: one sentence
+- **Success criteria**: observable, not vibes
+- **Non-goals**: what is explicitly excluded
+- **Approach**: chosen path and rationale
+- **Steps**: ordered, each with a check
+- **Risks**: what could fail and the mitigation
+- **Open questions**: unresolved items
 
-```
-No implementation skill, code, scaffolding, or implementation action
-until a spec is written and approved.
-```
+### 4 - Confirm when confirmation is needed
 
-This applies to **every** project, even the "simple" ones. The spec for a one-line change is one sentence. The spec for a rewrite is 200 lines. Both count.
+Ask for review when the decision is genuinely user-owned or irreversible. When
+the user already authorized the work and the spec matches their request, record
+the spec and proceed.
 
-## When to skip
+### 5 - Implement and keep the spec honest
 
-- One-line typo fix
-- The user has already given a clear, complete spec in their message — write code, link to the spec
-- Throwaway scripts that will be deleted in 10 minutes
+Follow the steps. If reality diverges, update the spec before changing the
+implementation again. Report where the spec changed.
 
-## Why this works
+## Why it works
 
-- Catches unstated assumptions before they become code
-- Forces the user to think about success criteria
-- Gives you a reference document to consult when the work gets fuzzy
-- Makes it easy to abandon a bad plan — you lose a doc, not a codebase
-
+- Surfaces unstated assumptions before they become code.
+- Gives the work a reference when it gets fuzzy.
+- Makes a bad approach cheap to abandon.
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Applying a heavyweight spec process to a typo.
+- Requiring approval after the user has already authorized the work.
+- Writing a spec that restates the request without success criteria.
+- Treating the spec as immutable when the source disagrees.
+- Asking ten clarifying questions whose answers do not change the design.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] The gate was applied proportionally, or a skip reason is stated.
+- [ ] Success criteria are observable.
+- [ ] Non-goals are explicit.
+- [ ] Each implementation step has a verification.
+- [ ] The user was not asked to approve work they already authorized.

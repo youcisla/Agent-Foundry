@@ -10,7 +10,7 @@ from typing import Any
 
 from .indexer import GENERIC_REASONING_ID, GENERIC_REASONING_SYSTEM_PROMPT
 from .model_catalog import get_model_spec, resolve_model
-from .models import ExecuteRequest, ExecuteResponse, TokenEstimate
+from .models import CallRecord, ExecuteRequest, ExecuteResponse, TokenEstimate
 from .replay import request_metadata, run_config, trace_digest
 from .timing import PhaseTimer
 
@@ -187,8 +187,35 @@ def _matches_type(value: Any, name: str) -> bool:
     return check(value) if check else True
 
 
-def schema_errors(value: Any, schema: dict, path: str = "$") -> list[str]:
-    """Minimal JSON Schema check: type, required, properties, items."""
+def schema_contract_error(schema: Any) -> str | None:
+    """Reject unsupported dialects and external references up front."""
+    if not isinstance(schema, dict):
+        return "output_schema must be an object"
+    dialect = schema.get("$schema")
+    if dialect and "2020-12" not in str(dialect) and "draft-07" not in str(dialect):
+        return f"unsupported schema dialect: {dialect}"
+
+    def walk(node: Any) -> str | None:
+        if isinstance(node, dict):
+            ref = node.get("$ref")
+            if isinstance(ref, str) and not ref.startswith("#"):
+                return f"external $ref is not allowed: {ref}"
+            for value in node.values():
+                found = walk(value)
+                if found:
+                    return found
+        elif isinstance(node, list):
+            for value in node:
+                found = walk(value)
+                if found:
+                    return found
+        return None
+
+    return walk(schema)
+
+
+def _schema_errors_subset(value: Any, schema: dict, path: str = "$") -> list[str]:
+    """Fallback when jsonschema is unavailable: type/required/properties/items."""
     if not isinstance(schema, dict):
         return []
     errors: list[str] = []
@@ -203,10 +230,37 @@ def schema_errors(value: Any, schema: dict, path: str = "$") -> list[str]:
                 errors.append(f"{path}: missing required {key!r}")
         for key, sub in (schema.get("properties") or {}).items():
             if key in value:
-                errors.extend(schema_errors(value[key], sub, f"{path}.{key}"))
+                errors.extend(_schema_errors_subset(value[key], sub, f"{path}.{key}"))
     if isinstance(value, list) and isinstance(schema.get("items"), dict):
         for i, item in enumerate(value):
-            errors.extend(schema_errors(item, schema["items"], f"{path}[{i}]"))
+            errors.extend(_schema_errors_subset(item, schema["items"], f"{path}[{i}]"))
+    return errors
+
+
+def schema_errors(value: Any, schema: dict, path: str = "$") -> list[str]:
+    """Validate against the declared JSON Schema dialect.
+
+    Uses a standards validator when installed; remote reference fetching is
+    disabled by the contract check and no resolver is attached.
+    """
+    if not isinstance(schema, dict):
+        return []
+    contract = schema_contract_error(schema)
+    if contract:
+        return [contract]
+    try:
+        from jsonschema import validators as _js_validators
+    except ImportError:
+        return _schema_errors_subset(value, schema, path)
+    validator_cls = _js_validators.validator_for(schema)
+    validator = validator_cls(schema)
+    errors: list[str] = []
+    for err in sorted(validator.iter_errors(value),
+                      key=lambda e: list(e.absolute_path)):
+        location = path + "".join(
+            f"[{part}]" if isinstance(part, int) else f".{part}"
+            for part in err.absolute_path)
+        errors.append(f"{location}: {err.message}")
     return errors
 
 
@@ -268,32 +322,142 @@ def _unpack_chain_result(result, default_model: str):
     raise TypeError(f"unexpected completion result arity: {len(result)}")
 
 
+def _cost_status(usage: dict, cost_usd: float) -> str:
+    """litellm cost is provider-reported; absent usage is unknown, not free."""
+    if usage:
+        return "reported"
+    return "estimated" if cost_usd > 0 else "unknown"
+
+
+def summarize_calls(calls: list[CallRecord]) -> dict:
+    """Aggregate attempt records once. Mixed provenance stays conservative."""
+    statuses = {c.cost_status for c in calls}
+    if not calls or "unknown" in statuses:
+        cost_status = "unknown"
+    elif "estimated" in statuses:
+        cost_status = "estimated"
+    else:
+        cost_status = "reported"
+    return {
+        "cost_usd": sum(float(c.cost_usd) for c in calls),
+        "cost_status": cost_status,
+        "calls": len(calls),
+    }
+
+
+def accounting_for(calls: list[CallRecord], cost_usd: float,
+                   usage: dict) -> tuple[float, str]:
+    """One execution-level total; legacy value when the caller was not metered."""
+    if calls:
+        summary = summarize_calls(calls)
+        return summary["cost_usd"], summary["cost_status"]
+    return cost_usd, _cost_status(usage, cost_usd)
+
+
+def full_output_available(text: str, preview_chars: int,
+                          output_ref: str | None) -> bool:
+    """Whether the caller can obtain the complete output beyond the preview."""
+    return bool(output_ref) or len(text) <= max(0, preview_chars)
+
+
+def _estimated_call_tokens(messages: list[dict], max_tokens: int) -> int:
+    prompt = sum(estimate_prompt_tokens(str(m.get("content", ""))) for m in messages)
+    return prompt + (max_tokens if max_tokens and max_tokens > 0 else 0)
+
+
 def complete_chain(messages: list[dict], *, models: list[str],
                    timeout_seconds: int = 120, max_tokens: int = 0,
                    retries: int = 2, seed: int | None = None,
                    temperature: float | None = None,
-                   max_models: int | None = None
+                   max_models: int | None = None,
+                   calls: list[CallRecord] | None = None,
+                   role: str = "primary",
+                   repair_index: int = 0
                    ) -> tuple[str, int, float, str, int, dict]:
-    """Try chain entries in order. Returns (text, tokens, cost, model, attempts, usage)."""
+    """Try chain entries in order. Returns (text, tokens, cost, model, attempts, usage).
+
+    Metering happens here, around every provider call, so failed fallbacks and
+    repairs are counted once each. `calls` is the shared attempt log.
+    """
     last: Exception | None = None
     tried = 0
     for name in models:
         if max_models is not None and tried >= max(1, max_models):
             break
         tried += 1
+        started = time.time()
+        attempt_role = (
+            role if role != "primary" else ("primary" if tried == 1 else "fallback")
+        )
         try:
             result = complete(
                 messages, model=name, timeout_seconds=timeout_seconds,
                 max_tokens=max_tokens, retries=retries, seed=seed,
                 temperature=temperature,
             )
-            text, tokens, cost, used, _attempts, usage = _unpack_chain_result(result, name)
-            return text, tokens, cost, used, tried, usage
         except Exception as exc:
+            if calls is not None:
+                calls.append(CallRecord(
+                    role=attempt_role, requested_model=name, model=name,
+                    duration_seconds=time.time() - started, status="error",
+                    attempt_index=tried, repair_index=repair_index,
+                ))
             if _auth_error(exc):
                 raise
             last = exc
+            continue
+        text, tokens, cost, used, _attempts, usage = _unpack_chain_result(result, name)
+        if calls is not None:
+            prompt_tokens, completion_tokens, cached_tokens = _usage_counts(usage)
+            cost_value = float(cost or 0.0)
+            calls.append(CallRecord(
+                role=attempt_role, requested_model=name, model=used or name,
+                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+                cached_tokens=cached_tokens,
+                duration_seconds=time.time() - started, status="ok",
+                attempt_index=tried, repair_index=repair_index,
+                cost_usd=cost_value, cost_status=_cost_status(usage, cost_value),
+            ))
+        return text, tokens, cost, used, tried, usage
     raise last or RuntimeError("no models configured")
+
+
+def invocation_options(cfg, *, queue_depth: int = 0,
+                       session_id: int | None = None) -> dict:
+    """One options mapping for every caller of execute().
+
+    Transport adapters must not hand-assemble their own subset: that is how
+    policy/contract/spill behavior drifted between CLI, HTTP and MCP.
+    """
+    core = cfg.core
+    return {
+        "prompt_contract_enabled": core.prompt_contract_enabled,
+        "perf_cache_enabled": core.perf_cache_enabled,
+        "perf_cache_ttl_seconds": core.perf_cache_ttl_seconds,
+        "adaptive_retries": core.adaptive_retries,
+        "adaptive_retries_min_samples": core.adaptive_retries_min_samples,
+        "adaptive_retries_min_queue_depth": core.adaptive_retries_min_queue_depth,
+        "max_attempts": core.max_attempts,
+        "spill_enabled": core.spill_enabled,
+        "spill_root": core.spill_root or None,
+        "output_preview_chars": core.output_preview_chars,
+        "error_max_chars": core.error_max_chars,
+        "per_call_token_budget": core.per_call_token_budget,
+        # Content opt-out lives in options until config grows the key.
+        "persist_content": getattr(core, "persist_content", True),
+        "queue_depth": queue_depth,
+        "session_id": session_id,
+    }
+
+
+def sanitize_error(err: str, policy_mode: str) -> str:
+    """Return an error string safe to log or return under outbound policy."""
+    if policy_mode != "enforce":
+        return err
+    from .policy import scan_text
+    if any(d.decision in ("deny", "confirm") for d in scan_text(err, "outbound")):
+        return "error detail withheld by outbound policy"
+    return err
 
 
 def policy_check(text: str, direction: str, mode: str,
@@ -381,8 +545,11 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
     used_model = ""
     structured_output: Any | None = None
     schema_valid: bool | None = None
+    schema_status: str = "not_requested"
     schema_error: str | None = None
     verifier_verdict: str | None = None
+    verifier_status: str = "not_requested"
+    verifier_error: str | None = None
     failure_kind: str | None = None
     repairs = 0
     attempts = 1
@@ -393,42 +560,62 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
     output_ref: str | None = None
     preview_chars = int(_opt(options, "output_preview_chars", 8000))
     error_limit = int(_opt(options, "error_max_chars", 1000))
+    per_call_budget = int(_opt(options, "per_call_token_budget", 0))
+    persist_content = bool(_opt(options, "persist_content", True))
+    call_log: list[CallRecord] = []
 
     def finish_error(err: str, kind: str, *, success: bool = False) -> ExecuteResponse:
         dur = time.time() - t0
+        # A policy block must withhold content from every sink: response,
+        # database, observations and artifacts. Rule IDs and costs stay.
+        blocked = kind == "policy"
+        keep_content = persist_content and not blocked
+        err = sanitize_error(err, policy_mode)
+        stored_output = text if keep_content else ""
+        stored_structured = structured_output if keep_content else None
+        stored_ref = output_ref if keep_content else None
+        stored_prompt = request.prompt if keep_content else ""
+        cost, cost_status = accounting_for(call_log, cost_usd, usage)
         if db_path is not None:
             from .logging_db import log_execution
             log_execution(
-                db_path, skill_id=request.skill_id, prompt=request.prompt,
-                output=text, tokens_used=tokens_used,
+                db_path, skill_id=request.skill_id, prompt=stored_prompt,
+                output=stored_output, tokens_used=tokens_used,
                 duration_seconds=dur, success=success, error=err[:error_limit],
                 planner_score=planner_score, was_fallback=was_fallback,
-                cost_usd=cost_usd, model=used_model or (chain[0] if chain else model),
-                phases=timer.phases, repairs=repairs, output_ref=output_ref,
-                failure_kind=kind,
+                cost_usd=cost, model=used_model or (chain[0] if chain else model),
+                phases=timer.phases, repairs=repairs, output_ref=stored_ref,
+                failure_kind=kind, cost_status=cost_status, calls=call_log,
             )
-        record_observation(db_path, project_id, request.skill_id, request.prompt,
-                           "error", cost_usd=cost_usd, latency_ms=int(dur * 1000))
+        record_observation(db_path, project_id, request.skill_id, stored_prompt,
+                           "error", cost_usd=cost, latency_ms=int(dur * 1000))
         _record_perf(db_path, options, model=used_model or model,
                      skill_id=request.skill_id, duration_ms=int(dur * 1000),
-                     success=False, usage=usage, cost_usd=cost_usd)
+                     success=False, usage=usage, cost_usd=cost)
         return ExecuteResponse(
             skill_id=request.skill_id,
-            output=text[:preview_chars],
+            output="" if blocked else text[:preview_chars],
             tokens_used=tokens_used,
             duration_seconds=dur,
             success=success,
             error=err[:error_limit],
             was_fallback=was_fallback,
-            cost_usd=cost_usd,
+            cost_usd=cost,
             model=used_model,
-            structured_output=structured_output,
+            structured_output=stored_structured,
             schema_valid=schema_valid,
+            schema_status=schema_status,
             verifier_verdict=verifier_verdict,
+            verifier_status=verifier_status,
+            verifier_error=verifier_error,
             phases=timer.phases,
             attempts=attempts,
             repairs=repairs,
-            output_ref=output_ref,
+            output_ref=stored_ref,
+            cost_status=cost_status,
+            full_output_available=(
+                False if blocked else full_output_available(text, preview_chars, stored_ref)
+            ),
             failure_kind=kind,
         )
 
@@ -454,6 +641,12 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
             return finish_error(f"policy {inbound.decision}: {inbound.rule_id}", "policy")
 
         was_fallback = request.skill_id == GENERIC_REASONING_ID
+        if not was_fallback and request.skill_id not in skill_paths:
+            return finish_error(
+                f"unknown skill id {request.skill_id!r}; run `agent-foundry index` "
+                "or use the reserved 'generic-reasoning' skill explicitly",
+                "unknown_skill",
+            )
         chain = _model_chain(
             model,
             request.fallback_models if request.fallback_models is not None
@@ -476,6 +669,16 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
             enforced_by = "prompt_only"
 
         with timer.phase("preflight"):
+            # Conservative local admission: prompt + requested output must fit
+            # the per-call cap before any provider call is dispatched.
+            if per_call_budget > 0:
+                estimated = _estimated_call_tokens(messages, max_tokens)
+                if estimated > per_call_budget:
+                    return finish_error(
+                        f"estimated {estimated} tokens per call exceeds "
+                        f"per-call budget {per_call_budget}",
+                        "budget",
+                    )
             _preflight(messages, chain[0], max_tokens)
 
         max_models = None
@@ -498,8 +701,9 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
                 messages, models=chain, timeout_seconds=timeout_seconds,
                 max_tokens=max_tokens, retries=retries,
                 seed=request.seed, temperature=request.temperature,
-                max_models=max_models,
+                max_models=max_models, calls=call_log, role="primary",
             )
+            cost_usd, _ = accounting_for(call_log, cost_usd, usage)
 
         if request.output_schema is not None:
             errors: list[str] = []
@@ -517,23 +721,35 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
                      + "; ".join(errors[:3])
                      + ". Return only the corrected JSON value."},
                 ]
-                repairs = 1
-                with timer.phase("schema_repair"):
-                    try:
-                        text, t2, c2, used_model, _repair_attempts, usage2 = complete_chain(
-                            repair, models=[used_model],
-                            timeout_seconds=timeout_seconds,
-                            max_tokens=max_tokens, retries=retries,
-                            seed=request.seed, temperature=request.temperature,
-                        )
-                        tokens_used += t2
-                        cost_usd += c2
-                        usage = usage2
-                        structured_output = _extract_json(text)
-                        errors = schema_errors(structured_output, request.output_schema)
-                    except Exception as exc:
-                        errors = [str(exc)]
-            schema_valid = not errors
+                # The repair call is admitted under the same per-call cap and
+                # metered into the same attempt log.
+                repair_over_budget = (
+                    per_call_budget > 0
+                    and _estimated_call_tokens(repair, max_tokens) > per_call_budget
+                )
+                repairs = 0 if repair_over_budget else 1
+                if not repair_over_budget:
+                    with timer.phase("schema_repair"):
+                        try:
+                            text, t2, c2, used_model, _repair_attempts, usage2 = complete_chain(
+                                repair, models=[used_model],
+                                timeout_seconds=timeout_seconds,
+                                max_tokens=max_tokens, retries=retries,
+                                seed=request.seed, temperature=request.temperature,
+                                calls=call_log, role="repair", repair_index=1,
+                            )
+                            tokens_used += t2
+                            if call_log:
+                                cost_usd, _ = accounting_for(call_log, cost_usd, usage)
+                            else:
+                                cost_usd += c2
+                            usage = usage2
+                            structured_output = _extract_json(text)
+                            errors = schema_errors(structured_output, request.output_schema)
+                        except Exception as exc:
+                            errors = [str(exc)]
+            schema_status = "fail" if errors else "pass"
+            schema_valid = schema_status == "pass"
             if errors:
                 schema_error = "output does not match schema: " + "; ".join(errors[:3])
                 failure_kind = "schema"
@@ -548,14 +764,15 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
                 except ValueError:
                     structured_output = None
             verifier_verdict = run_verifier(kind, structured_output, spec)
-            if verifier_verdict == "pass":
-                schema_valid = True
-                schema_error = None
-                failure_kind = None
-            elif verifier_verdict == "fail":
-                schema_valid = False
-                failure_kind = "schema"
-                schema_error = f"verifier {kind} rejected the output"
+            verifier_status = verifier_verdict
+            if verifier_verdict == "fail":
+                failure_kind = failure_kind or "schema"
+                schema_error = schema_error or f"verifier {kind} rejected the output"
+            elif verifier_verdict == "unknown":
+                failure_kind = failure_kind or "schema"
+                verifier_error = (
+                    f"verifier {kind} unavailable or returned an unknown verdict")
+                schema_error = schema_error or verifier_error
     except Exception as exc:
         err = str(exc)
         kind = failure_kind or ("attest" if "attestation failed" in err else "provider")
@@ -586,7 +803,10 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
         temperature=request.temperature, schema=request.output_schema,
     )
 
-    if _opt(options, "spill_enabled", True) and db_path is not None:
+    # Local retention is best-effort, not encryption: when persist_content is
+    # off nothing durable may hold the prompt or output, including spill files.
+    if persist_content and _opt(options, "spill_enabled", True) \
+            and db_path is not None:
         try:
             from .spill import default_spill_root, save_output
             root = _opt(options, "spill_root", None)
@@ -598,13 +818,21 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
         except Exception:
             output_ref = None
 
-    schema_failed = request.output_schema is not None and schema_valid is False
+    # Mandatory constraints compose by conjunction: any requested constraint
+    # that did not pass (including an unavailable verifier) fails the result.
+    schema_failed = (
+        schema_status == "fail"
+        or verifier_status not in ("pass", "not_requested")
+    )
+    cost_usd, cost_status = accounting_for(call_log, cost_usd, usage)
     if db_path is not None:
         from .logging_db import log_execution
         prompt_tokens, completion_tokens, cached_tokens = _usage_counts(usage)
         log_execution(
-            db_path, skill_id=request.skill_id, prompt=request.prompt,
-            output=text, tokens_used=tokens_used, duration_seconds=dur,
+            db_path, skill_id=request.skill_id,
+            prompt=request.prompt if persist_content else "",
+            output=text if persist_content else "",
+            tokens_used=tokens_used, duration_seconds=dur,
             success=not schema_failed, error=schema_error,
             planner_score=planner_score, was_fallback=was_fallback,
             cost_usd=cost_usd, model=used_model, trace_digest=digest,
@@ -612,8 +840,10 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
             failure_kind=failure_kind,
             prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
             cached_tokens=cached_tokens, request_meta=meta, run_config=config,
+            cost_status=cost_status, calls=call_log,
         )
-    record_observation(db_path, project_id, request.skill_id, request.prompt,
+    record_observation(db_path, project_id, request.skill_id,
+                       request.prompt if persist_content else "",
                        "error" if schema_failed else "success",
                        cost_usd=cost_usd, latency_ms=int(dur * 1000))
     _record_perf(db_path, options, model=used_model, skill_id=request.skill_id,
@@ -632,11 +862,16 @@ def execute(request: ExecuteRequest, *, model: str, skill_paths: dict[str, str],
         model=used_model,
         structured_output=structured_output,
         schema_valid=schema_valid,
+        schema_status=schema_status,
         verifier_verdict=verifier_verdict,
+        verifier_status=verifier_status,
+        verifier_error=verifier_error,
         trace_digest=digest,
         phases=timer.phases,
         attempts=attempts,
         repairs=repairs,
         output_ref=output_ref,
+        cost_status=cost_status,
+        full_output_available=full_output_available(text, preview_chars, output_ref),
         failure_kind=failure_kind,
     )

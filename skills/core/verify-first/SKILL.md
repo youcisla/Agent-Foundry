@@ -6,6 +6,8 @@ description: 'Every assertion about the codebase, product, or market is a hypoth
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Verify First
@@ -63,17 +65,18 @@ When you discover a new type of stale claim, add it to known-patterns so future 
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Repeating a brief's claim without checking it this session.
+- Trusting an agent's report that a file or row was written.
+- Calling a compile a behavior check.
+- Collapsing timeout, failure, and low score into one status.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Every important claim has a source and a verdict.
+- [ ] Artifacts were re-read, not trusted from a report.
+- [ ] Untouched files are byte-identical where claimed.
+- [ ] Failure states are distinguished exactly.
+- [ ] Unverifiable claims are reported as unverified.
 
 ## Verify the Artifact
 

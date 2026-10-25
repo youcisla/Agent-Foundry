@@ -8,29 +8,32 @@ docs/authoring.md.
 
 Checks (all static; no LLM call):
 
-  - Description has exactly one trigger phrase.
+  - Description contains exactly one trigger phrase.
   - Description length is 50-500 chars (sane bound).
-  - Body is <=150 lines AND <=8 KB (Codex hard cap).
+  - Body is within the repository's house target: <=150 lines AND <=8 KB.
+    This is a project convention, not a harness hard cap.
   - Body does NOT mention tool names (Read, Grep, Edit, Write, TodoWrite, Task).
     Skipped if --allow-tool-vocab is set (for transition period).
   - Anti-patterns section has at least 2 entries.
-  - Verification checklist has at least 2 entries.
+  - Verification checklist has at least 2 items (warning if absent).
   - Has references/ subdir, OR body is <=80 lines.
-  - Skill name is lowercase-kebab-case.
+  - Skill name is lowercase-kebab-case, matches its folder, and uses single
+    hyphens only.
+  - Required metadata: name, description, version, author, license, status,
+    source. status is active|draft|deprecated; source is local|bundled|external.
+  - Referenced scripts/ and skills/ paths with .py/.sh suffixes exist.
   - No duplicate skill names in the catalog.
   - Agent names are plugin-scoped (af-*) and not built-in Codex names.
 
 Exit codes:
   0  - all checks pass
   1  - one or more checks failed
-  2  - invalid arguments
+  2  - invalid arguments or a --target that matches nothing
 
 Usage:
-  ./scripts/foundry-eval.py                     # default: --depth quick
-  ./scripts/foundry-eval.py --depth quick       # static only (current)
-  ./scripts/foundry-eval.py --depth full        # static + (future) LLM judge
+  ./scripts/foundry-eval.py                     # all skills and agents
   ./scripts/foundry-eval.py --allow-tool-vocab  # skip the tool-name check
-  ./scripts/foundry-eval.py skills/core/specific-skill   # single asset
+  ./scripts/foundry-eval.py --target skills/core/specific-skill/SKILL.md
 """
 
 from __future__ import annotations
@@ -49,6 +52,11 @@ if str(REPO_ROOT) not in sys.path:
 
 WARNINGS: list[str] = []
 DUPLICATE_LINE_LIMIT = 0.15
+STATUS_VALUES = {"active", "draft", "deprecated"}
+SOURCE_VALUES = {"local", "bundled", "external"}
+REQUIRED_METADATA = (
+    "name", "description", "version", "author", "license", "status", "source",
+)
 
 
 def duplicate_line_ratio(body: str) -> float:
@@ -85,6 +93,13 @@ BUILTIN_AGENT_NAMES = {"default", "worker", "explorer", "general-purpose", "stat
 TRIGGER_PATTERN = re.compile(
     r"(use|apply)\s+(proactively\s+)?(when|on|before|after|during|for|at|while|until)\b",
     re.IGNORECASE,
+)
+
+# Referenced command paths. The lookbehind ignores nested paths such as
+# "skills/x/scripts/y.py" only when the match starts after a slash, so a
+# root-relative "scripts/y.py" and "./scripts/y.py" are both checked.
+PATH_REF = re.compile(
+    r"(?<![\w./-])(?:\./)?((?:scripts|skills)/[A-Za-z0-9_./-]+\.(?:py|sh))"
 )
 
 
@@ -126,34 +141,71 @@ def parse_frontmatter(path):
     return fm, body
 
 
+def missing_path_errors(body: str) -> list[str]:
+    errs = []
+    for ref in sorted(set(PATH_REF.findall(body))):
+        if (REPO_ROOT / ref).exists():
+            continue
+        errs.append(f"  - referenced path does not exist: {ref}")
+    return errs
+
+
 def check_one_skill(skill_md, allow_tool_vocab):
     errs = []
 
     fm, body = parse_frontmatter(skill_md)
-    name = fm.get("name", skill_md.parent.name)
+    name = fm.get("name", "").strip()
 
-    if not re.match(r"^[a-z][a-z0-9-]*[a-z0-9]$", name):
-        errs.append(f"  - name must be lowercase-kebab-case: got {name!r}")
+    for key in REQUIRED_METADATA:
+        if not fm.get(key, "").strip():
+            errs.append(f"  - missing required metadata: {key}")
+
+    if name:
+        if not re.match(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", name):
+            errs.append(
+                f"  - name must be lowercase kebab-case with single hyphens: got {name!r}"
+            )
+        if name != skill_md.parent.name:
+            errs.append(
+                f"  - name {name!r} does not match folder {skill_md.parent.name!r}"
+            )
+
+    status = fm.get("status", "").strip()
+    if status and status not in STATUS_VALUES:
+        errs.append(
+            f"  - status must be active|draft|deprecated (got {status!r})"
+        )
+    source = fm.get("source", "").strip()
+    if source and source not in SOURCE_VALUES:
+        errs.append(f"  - source must be local|bundled|external (got {source!r})")
 
     desc = fm.get("description", "")
     if not desc:
         errs.append("  - missing description")
     else:
-        if not TRIGGER_PATTERN.search(desc):
+        triggers = list(TRIGGER_PATTERN.finditer(desc))
+        if not triggers:
             errs.append(
                 f'  - description must contain a trigger phrase '
                 f'("Use when...", "Use on...", "Apply on...", etc.): '
                 f'{desc[:80]!r}'
             )
+        elif len(triggers) > 1:
+            errs.append(
+                f"  - description must contain exactly one trigger phrase "
+                f"(found {len(triggers)})"
+            )
         if len(desc) < 50 or len(desc) > 500:
             errs.append(f"  - description length {len(desc)} out of range [50, 500]")
 
     body_bytes = body.encode("utf-8")
-    line_count = body.count("\n")
+    line_count = len(body.splitlines())
     if len(body_bytes) > 8 * 1024:
-        errs.append(f"  - body is {len(body_bytes)} bytes (max 8192 = 8 KB)")
+        errs.append(
+            f"  - body is {len(body_bytes)} bytes (house target max 8192 = 8 KB)"
+        )
     if line_count > 150:
-        errs.append(f"  - body is {line_count} lines (max 150)")
+        errs.append(f"  - body is {line_count} lines (house target max 150)")
 
     if not allow_tool_vocab:
         for term in TOOL_VOCAB:
@@ -198,11 +250,7 @@ def check_one_skill(skill_md, allow_tool_vocab):
         )
 
     errs.extend(secret_errors(body))
-
-    source = str(fm.get("source") or "").strip()
-    if source and source not in {"local", "bundled", "external"}:
-        errs.append(f"  - source must be local|bundled|external (got {source!r})")
-
+    errs.extend(missing_path_errors(body))
     stale_year_warnings(skill_md, body)
 
     return errs
@@ -231,34 +279,43 @@ def check_one_agent(agent_md):
 
 def main():
     parser = argparse.ArgumentParser(description="Static quality evaluation for skills and agents")
-    parser.add_argument("--depth", choices=["quick", "full"], default="quick",
-                        help="quick = static only; full = static + (future) LLM judge")
     parser.add_argument("--allow-tool-vocab", action="store_true",
                         help="skip the tool-name vocabulary check (transition use)")
     parser.add_argument("--target", default=None,
-                        help="specific path to eval (default: all)")
+                        help="specific SKILL.md, AGENT.md, or containing folder")
     args = parser.parse_args()
 
-    if args.depth == "full":
-        print("foundry-eval: --depth full not yet implemented; running quick.", file=sys.stderr)
+    target = None
+    if args.target:
+        target = Path(args.target).resolve()
+        if target.is_dir():
+            candidate = target / "SKILL.md"
+            target = candidate if candidate.exists() else target
+        if not target.exists():
+            print(f"foundry-eval: target does not exist: {args.target}", file=sys.stderr)
+            sys.exit(2)
 
     all_errs = {}
 
-    if args.target is None or args.target.endswith("/SKILL.md") or "/skills/" in args.target:
-        target_skill = Path(args.target) if args.target else None
-        for skill_md in sorted(SKILLS_DIR.rglob("SKILL.md")):
-            if target_skill is not None and skill_md != target_skill:
-                continue
-            errs = check_one_skill(skill_md, args.allow_tool_vocab)
-            all_errs[str(skill_md.relative_to(REPO_ROOT))] = errs
+    for skill_md in sorted(SKILLS_DIR.rglob("SKILL.md")):
+        if target is not None and skill_md.resolve() != target:
+            continue
+        errs = check_one_skill(skill_md, args.allow_tool_vocab)
+        all_errs[str(skill_md.relative_to(REPO_ROOT))] = errs
 
-    if AGENTS_DIR.exists() and (args.target is None or "/agents/" in args.target):
-        target_agent = Path(args.target) if args.target and "/agents/" in args.target else None
+    if AGENTS_DIR.exists():
         for agent_md in sorted(AGENTS_DIR.rglob("AGENT.md")):
-            if target_agent is not None and agent_md != target_agent:
+            if target is not None and agent_md.resolve() != target:
                 continue
             errs = check_one_agent(agent_md)
             all_errs[str(agent_md.relative_to(REPO_ROOT))] = errs
+
+    if target is not None and not all_errs:
+        print(
+            f"foundry-eval: --target matched no SKILL.md or AGENT.md: {args.target}",
+            file=sys.stderr,
+        )
+        sys.exit(2)
 
     seen_names = {}
     for path_str in list(all_errs.keys()):
@@ -277,7 +334,7 @@ def main():
 
     passed = sum(1 for e in all_errs.values() if not e)
     failed = sum(1 for e in all_errs.values() if e)
-    print(f"foundry-eval (depth={args.depth}): {passed} passed, {failed} failed")
+    print(f"foundry-eval (static): {passed} passed, {failed} failed")
     for path, errs in all_errs.items():
         if errs:
             print(f"\n{path}:")

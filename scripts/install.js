@@ -26,9 +26,9 @@
 
 import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync, linkSync, cpSync,
          readdirSync, statSync, copyFileSync, readFileSync, writeFileSync,
-         realpathSync } from 'node:fs';
+         realpathSync, unlinkSync, readlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { homedir, platform, arch } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -166,6 +166,14 @@ function rmIfExists(p) {
   try { rmSync(p, { recursive: true, force: true }); } catch {}
 }
 
+function lstatOrNull(p) {
+  try { return lstatSync(p); } catch { return null; }
+}
+
+function existsLstat(p) {
+  return lstatOrNull(p) !== null;
+}
+
 // ---------- skill discovery ----------
 // Harnesses scan skills as direct children of a skills root. The repo keeps
 // them grouped under core/ and optional/, so every adapter installs one link
@@ -210,13 +218,81 @@ function insideRepo(p) {
   }
 }
 
+// Manifest schema. Version 2 is accepted for upgrades from older installs;
+// version 3 adds a per-entry file inventory so copied trees can be proven
+// unchanged before removal.
+const MANIFEST_VERSION = 3;
+const SKILL_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+const RESERVED_NAMES = new Set([
+  'con', 'prn', 'aux', 'nul',
+  ...Array.from({ length: 9 }, (_, i) => `com${i + 1}`),
+  ...Array.from({ length: 9 }, (_, i) => `lpt${i + 1}`),
+]);
+
+class MarkerError extends Error {}
+
+function isValidSkillId(name) {
+  return typeof name === 'string'
+    && SKILL_ID_RE.test(name)
+    && !RESERVED_NAMES.has(name)
+    && name === basename(name)
+    && !name.includes('/')
+    && !name.includes('\\');
+}
+
 function readManaged(target) {
+  const marker = join(target, MANAGED_MARKER);
+  if (!existsLstat(marker)) return { skills: [], entries: [], entryMap: new Map() };
+  let data;
   try {
-    const data = JSON.parse(readFileSync(join(target, MANAGED_MARKER), 'utf8'));
-    return Array.isArray(data.skills) ? data.skills : [];
+    data = JSON.parse(readFileSync(marker, 'utf8'));
   } catch {
-    return [];
+    throw new MarkerError(`${marker} is not valid JSON`);
   }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new MarkerError(`${marker} is not a marker object`);
+  }
+  if (data.manifest_version !== 2 && data.manifest_version !== MANIFEST_VERSION) {
+    throw new MarkerError(
+      `${marker} has unsupported manifest_version ${JSON.stringify(data.manifest_version)}`);
+  }
+  if (!Array.isArray(data.skills)) {
+    throw new MarkerError(`${marker} has no skills array`);
+  }
+  const seen = new Set();
+  for (const name of data.skills) {
+    if (!isValidSkillId(name)) {
+      throw new MarkerError(`${marker} contains unsafe skill id ${JSON.stringify(name)}`);
+    }
+    if (seen.has(name)) throw new MarkerError(`${marker} lists ${name} twice`);
+    seen.add(name);
+  }
+  const entries = Array.isArray(data.entries) ? data.entries : [];
+  const entryMap = new Map();
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object' || !isValidSkillId(entry.name)) {
+      throw new MarkerError(`${marker} has a malformed entry`);
+    }
+    if (entryMap.has(entry.name)) {
+      throw new MarkerError(`${marker} has duplicate entry ${entry.name}`);
+    }
+    if (!seen.has(entry.name)) {
+      throw new MarkerError(`${marker} entry ${entry.name} is not in skills`);
+    }
+    if (entry.files !== undefined) {
+      if (!entry.files || typeof entry.files !== 'object' || Array.isArray(entry.files)) {
+        throw new MarkerError(`${marker} entry ${entry.name} has a malformed inventory`);
+      }
+    }
+    entryMap.set(entry.name, entry);
+  }
+  return { skills: data.skills, entries, entryMap };
+}
+
+function markerGuidance(target, message) {
+  err(`refusing to modify ${target}: ${message}`);
+  err(`repair: inspect ${join(target, MANAGED_MARKER)}. If its entries are correct,`);
+  err('        delete that marker and re-run the installer; otherwise restore it from a backup.');
 }
 
 function writeManaged(target, skills, entries = []) {
@@ -224,11 +300,109 @@ function writeManaged(target, skills, entries = []) {
     package: '@youcisla/agent-foundry',
     repo: REPO,
     mode: opts.copy ? 'copy' : 'link',
-    manifest_version: 2,
+    manifest_version: MANIFEST_VERSION,
     generated_at: new Date().toISOString(),
     skills,
     entries,
   }, null, 2) + '\n');
+}
+
+// Complete copied-tree inventory: hashes, directories, and link targets.
+// Directory links are recorded but never traversed.
+function treeInventory(root) {
+  const out = {};
+  function walk(dir, prefix) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const st = lstatOrNull(full);
+      if (!st) continue;
+      if (st.isSymbolicLink()) out[rel] = `link:${readlinkSync(full)}`;
+      else if (st.isDirectory()) { out[`${rel}/`] = 'dir'; walk(full, rel); }
+      else if (st.isFile()) out[rel] = sha256File(full);
+      else out[rel] = 'other';
+    }
+  }
+  walk(root, '');
+  return out;
+}
+
+function inventoryMatches(current, recorded) {
+  const keys = Object.keys(current);
+  if (keys.length !== Object.keys(recorded).length) return false;
+  return keys.every((key) =>
+    Object.prototype.hasOwnProperty.call(recorded, key) && recorded[key] === current[key]);
+}
+
+// Prove that `name` resolves to a direct child of `target`, lexically and on
+// disk. The candidate's own link target is never resolved here.
+function assertDirectChild(target, name) {
+  if (!isValidSkillId(name)) throw new MarkerError(`unsafe skill id ${JSON.stringify(name)}`);
+  const root = resolve(target);
+  const candidate = resolve(root, name);
+  if (dirname(candidate) !== root) {
+    throw new MarkerError(`refusing path outside ${root}: ${candidate}`);
+  }
+  if (existsLstat(root) && realpathSync(dirname(candidate)) !== realpathSync(root)) {
+    throw new MarkerError(`refusing non-direct child ${candidate}`);
+  }
+  return candidate;
+}
+
+/**
+ * Remove one installer-owned entry. Links are unlinked, never followed.
+ * Copied directories are removed only when their complete inventory still
+ * matches the install record; otherwise the whole tree is preserved.
+ */
+function removeOwnedEntry(target, name, entry) {
+  let candidate;
+  try {
+    candidate = assertDirectChild(target, name);
+  } catch (e) {
+    markerGuidance(target, e.message);
+    return { removed: false, preserved: true };
+  }
+  const st = lstatOrNull(candidate);
+  if (!st) return { removed: true, absent: true };
+  if (st.isSymbolicLink()) {
+    try {
+      unlinkSync(candidate);
+      vlog(`removed link: ${candidate}`);
+      return { removed: true, link: true };
+    } catch (e) {
+      err(`could not remove link ${candidate}: ${e.message}`);
+      return { removed: false };
+    }
+  }
+  if (!st.isDirectory()) {
+    err(`preserved ${candidate}: expected a directory or link, found a file`);
+    return { removed: false, preserved: true };
+  }
+  if (!entry || !entry.files) {
+    err(`preserved ${candidate}: no recorded file inventory to verify`);
+    err('        review it and remove manually if it is safe to do so.');
+    return { removed: false, preserved: true };
+  }
+  let current;
+  try {
+    current = treeInventory(candidate);
+  } catch (e) {
+    err(`preserved ${candidate}: could not read inventory (${e.message})`);
+    return { removed: false, preserved: true };
+  }
+  if (!inventoryMatches(current, entry.files)) {
+    err(`preserved ${candidate}: files were edited or added since install`);
+    err('        review it and remove manually if it is safe to do so.');
+    return { removed: false, preserved: true };
+  }
+  try {
+    rmSync(candidate, { recursive: true, force: true });
+    vlog(`removed stale skill: ${name}`);
+    return { removed: true };
+  } catch (e) {
+    err(`could not remove ${candidate}: ${e.message}`);
+    return { removed: false };
+  }
 }
 
 /**
@@ -240,7 +414,16 @@ function installSkills(root, dry, { group = '', label = '' } = {}) {
   const target = group ? join(root, group) : root;
   const sources = skillSources();
   const names = sources.map((s) => basename(s));
-  const previous = readManaged(target);
+  let previous;
+  try {
+    previous = readManaged(target);
+  } catch (e) {
+    if (e instanceof MarkerError) {
+      markerGuidance(target, e.message);
+      return false;
+    }
+    throw e;
+  }
 
   if (dry) {
     log(`Would ${opts.copy ? 'copy' : 'link'} ${sources.length} skills -> ${target}`);
@@ -249,32 +432,40 @@ function installSkills(root, dry, { group = '', label = '' } = {}) {
 
   ensureDir(target);
 
-  // Drop entries this installer owned that no longer exist upstream.
-  for (const stale of previous) {
+  // Drop entries this installer owned that no longer exist upstream. Only
+  // unchanged, fully recorded trees are removed; anything else is preserved.
+  for (const stale of previous.skills) {
     if (!names.includes(stale)) {
-      const p = join(target, stale);
-      if (existsSync(p) || (() => { try { lstatSync(p); return true; } catch { return false; } })()) {
-        rmIfExists(p);
-        vlog(`removed stale skill: ${stale}`);
-      }
+      removeOwnedEntry(target, stale, previous.entryMap.get(stale));
     }
   }
 
   let installed = 0;
+  let ok = true;
   const managed = [];
   const entries = [];
   for (const src of sources) {
     const name = basename(src);
+    if (!isValidSkillId(name)) {
+      err(`refusing unsafe skill directory name: ${JSON.stringify(name)}`);
+      ok = false;
+      continue;
+    }
     const dst = join(target, name);
-    const exists = existsSync(dst) || (() => { try { lstatSync(dst); return true; } catch { return false; } })();
+    const exists = existsLstat(dst);
 
     if (exists) {
-      const owned = previous.includes(name) || insideRepo(dst);
+      const owned = previous.skills.includes(name) || insideRepo(dst);
       if (!owned) {
         log(`  ! skipped ${name}: unmanaged skill already exists at ${dst}`);
         continue;
       }
-      rmIfExists(dst);
+      const removal = removeOwnedEntry(target, name, previous.entryMap.get(name));
+      if (!removal.removed) {
+        log(`  ! skipped ${name}: existing install preserved at ${dst}`);
+        ok = false;
+        continue;
+      }
     }
 
     if (linkOrCopy(src, dst, { force: false, copy: opts.copy })) {
@@ -286,13 +477,16 @@ function installSkills(root, dry, { group = '', label = '' } = {}) {
         sha256: sha256File(skillMd),
         frontmatter_sha256: frontmatterSha256(skillMd),
         installed_at: new Date().toISOString(),
+        ...(opts.copy ? { files: treeInventory(src) } : {}),
       });
+    } else {
+      ok = false;
     }
   }
 
   writeManaged(target, managed, entries);
   log(`  ${installed}/${sources.length} skills ${opts.copy ? 'copied' : 'linked'}${label ? ` for ${label}` : ''}`);
-  return installed === sources.length;
+  return ok && installed === sources.length;
 }
 
 function copyTree(src, dst, dry, label = '') {
@@ -315,8 +509,23 @@ function copyTree(src, dst, dry, label = '') {
   }
 }
 
+function sameFileContent(a, b) {
+  try { return sha256File(a) === sha256File(b); } catch { return false; }
+}
+
+// Missing-only copy: an existing file is never overwritten. Identical files
+// are left alone; differing files are reported for a manual merge.
 function copyFileIfMissing(src, dst, dry) {
-  if (!existsSync(src) || existsSync(dst)) return true;
+  if (!existsSync(src)) return true;
+  if (existsLstat(dst)) {
+    if (sameFileContent(src, dst)) {
+      vlog(`unchanged: ${dst}`);
+      return true;
+    }
+    err(`conflict: ${dst} differs from ${src}; not overwritten`);
+    log(`    merge manually, then re-run: ${src} -> ${dst}`);
+    return false;
+  }
   if (dry) {
     log(`Would copy: ${src} -> ${dst} (only if missing)`);
     return true;
@@ -342,17 +551,34 @@ function pkgVersion() {
 
 function copyFiles(srcDir, dstDir, dry, { ext = null, label = '' } = {}) {
   if (!existsSync(srcDir)) return true;
-  const files = readdirSync(srcDir).filter((f) => !ext || f.endsWith(ext));
+  const files = readdirSync(srcDir, { withFileTypes: true })
+    .filter((e) => e.isFile() && (!ext || e.name.endsWith(ext)))
+    .map((e) => e.name);
   if (dry) {
-    log(`Would copy: ${srcDir}/${ext ? '*' + ext : '*'} -> ${dstDir}`);
+    log(`Would copy: ${srcDir}/${ext ? '*' + ext : '*'} -> ${dstDir} (only if missing)`);
     return true;
   }
   ensureDir(dstDir);
+  let ok = true;
+  let copied = 0;
   for (const f of files) {
-    copyFileSync(join(srcDir, f), join(dstDir, f));
+    const src = join(srcDir, f);
+    const dst = join(dstDir, f);
+    if (existsLstat(dst)) {
+      if (sameFileContent(src, dst)) {
+        vlog(`unchanged: ${dst}`);
+      } else {
+        err(`conflict: ${dst} differs from ${src}; not overwritten`);
+        log(`    merge manually, then re-run: ${src} -> ${dst}`);
+        ok = false;
+      }
+      continue;
+    }
+    copyFileSync(src, dst);
+    copied++;
   }
-  if (files.length) log(`  ✓ copied ${files.length} ${label || 'file(s)'} -> ${dstDir}`);
-  return true;
+  if (copied) log(`  ✓ copied ${copied} ${label || 'file(s)'} -> ${dstDir}`);
+  return ok;
 }
 
 // ---------- harness installers ----------
@@ -384,9 +610,8 @@ const HARNESSES = {
       // Current Codex scans .agents/skills at every repo level plus
       // $HOME/.agents/skills. ~/.codex/skills is legacy.
       const ok = installSkills(SHARED_SKILLS(), dry, { label: 'Codex' });
-      copyFileIfMissing(join(REPO, '.codex', 'AGENTS.md'),
-                        join(home(), '.codex', 'AGENTS.md'), dry);
-      return ok;
+      return copyFileIfMissing(join(REPO, '.codex', 'AGENTS.md'),
+                               join(home(), '.codex', 'AGENTS.md'), dry) && ok;
     },
   },
   'cursor': {
@@ -394,11 +619,11 @@ const HARNESSES = {
     status: 'tested',
     install: (dry) => {
       const root = join(home(), '.cursor', 'skills');
-      const ok = installSkills(root, dry, { label: 'Cursor' });
-      copyFiles(join(REPO, '.cursor', 'rules'), join(home(), '.cursor', 'rules'),
-                dry, { ext: '.mdc', label: 'Cursor rule(s)' });
-      copyFileIfMissing(join(REPO, '.cursor', 'hooks.json'),
-                        join(home(), '.cursor', 'hooks.json'), dry);
+      let ok = installSkills(root, dry, { label: 'Cursor' });
+      ok = copyFiles(join(REPO, '.cursor', 'rules'), join(home(), '.cursor', 'rules'),
+                     dry, { ext: '.mdc', label: 'Cursor rule(s)' }) && ok;
+      ok = copyFileIfMissing(join(REPO, '.cursor', 'hooks.json'),
+                             join(home(), '.cursor', 'hooks.json'), dry) && ok;
       if (!dry) log('Cursor: restart to pick up skills, rules, and hooks.');
       return ok;
     },
@@ -426,8 +651,17 @@ const HARNESSES = {
       } else {
         ensureDir(ext);
         // Migrate an early layout that put skills at the extension root.
-        for (const stale of readManaged(ext)) rmIfExists(join(ext, stale));
-        rmIfExists(join(ext, MANAGED_MARKER));
+        try {
+          const legacy = readManaged(ext);
+          for (const stale of legacy.skills) {
+            removeOwnedEntry(ext, stale, legacy.entryMap.get(stale));
+          }
+          rmIfExists(join(ext, MANAGED_MARKER));
+        } catch (e) {
+          if (!(e instanceof MarkerError)) throw e;
+          markerGuidance(ext, e.message);
+          ok = false;
+        }
         writeFileSync(join(ext, 'gemini-extension.json'), JSON.stringify({
           name: 'agent-foundry',
           version: pkgVersion(),
@@ -447,9 +681,10 @@ const HARNESSES = {
     status: 'tested',
     install: (dry) => {
       const cfg = join(home(), '.config', 'opencode');
-      const ok = installSkills(join(cfg, 'skills'), dry, { label: 'OpenCode' });
-      copyTree(join(REPO, '.opencode', 'instructions'),
-               join(cfg, 'agent-foundry', 'instructions'), dry, 'OpenCode instructions');
+      let ok = installSkills(join(cfg, 'skills'), dry, { label: 'OpenCode' });
+      ok = copyTree(join(REPO, '.opencode', 'instructions'),
+                    join(cfg, 'agent-foundry', 'instructions'), dry,
+                    'OpenCode instructions') && ok;
       if (!dry) {
         log('');
         log('Optional: merge agents/commands into your opencode.json:');
@@ -474,12 +709,12 @@ const HARNESSES = {
       for (const root of roots) {
         ok = installSkills(root, dry, { label: 'Antigravity' }) && ok;
       }
-      copyFiles(join(REPO, '.antigravity', 'rules'),
-                join(home(), '.gemini', 'config', 'rules'), dry,
-                { ext: '.md', label: 'Antigravity rule(s)' });
-      copyFiles(join(REPO, '.antigravity', 'rules'),
-                join(home(), '.gemini', 'antigravity-cli', 'rules'), dry,
-                { ext: '.md', label: 'Antigravity CLI rule(s)' });
+      ok = copyFiles(join(REPO, '.antigravity', 'rules'),
+                     join(home(), '.gemini', 'config', 'rules'), dry,
+                     { ext: '.md', label: 'Antigravity rule(s)' }) && ok;
+      ok = copyFiles(join(REPO, '.antigravity', 'rules'),
+                     join(home(), '.gemini', 'antigravity-cli', 'rules'), dry,
+                     { ext: '.md', label: 'Antigravity CLI rule(s)' }) && ok;
       return ok;
     },
   },
@@ -488,9 +723,9 @@ const HARNESSES = {
     status: 'tested',
     install: (dry) => {
       const cfg = join(home(), '.codebuddy');
-      const ok = installSkills(join(cfg, 'skills'), dry, { label: 'CodeBuddy' });
-      copyFiles(join(REPO, '.codebuddy', 'commands'), join(cfg, 'commands'), dry,
-                { ext: '.md', label: 'CodeBuddy command(s)' });
+      let ok = installSkills(join(cfg, 'skills'), dry, { label: 'CodeBuddy' });
+      ok = copyFiles(join(REPO, '.codebuddy', 'commands'), join(cfg, 'commands'), dry,
+                     { ext: '.md', label: 'CodeBuddy command(s)' }) && ok;
       return ok;
     },
   },
@@ -499,9 +734,9 @@ const HARNESSES = {
     status: 'tested',
     install: (dry) => {
       const cfg = join(home(), '.joycode');
-      const ok = installSkills(join(cfg, 'skills'), dry, { label: 'JoyCode' });
-      copyFiles(join(REPO, '.joycode', 'commands'), join(cfg, 'commands'), dry,
-                { ext: '.md', label: 'JoyCode command(s)' });
+      let ok = installSkills(join(cfg, 'skills'), dry, { label: 'JoyCode' });
+      ok = copyFiles(join(REPO, '.joycode', 'commands'), join(cfg, 'commands'), dry,
+                     { ext: '.md', label: 'JoyCode command(s)' }) && ok;
       return ok;
     },
   },
@@ -636,14 +871,17 @@ log(`Repo:   ${REPO}`);
 log(`Mode:   ${opts.dryRun ? 'dry-run' : 'install'}`);
 log('');
 
-const ok = installer.install(opts.dryRun);
+let ok = installer.install(opts.dryRun);
 
 if (ok && opts.dryRun) {
   log(`Would ${opts.copy ? 'copy' : 'link'} ${skillSources().length} skills -> ${INDEX_SKILLS()} (CLI index)`);
 }
 
 if (ok && !opts.dryRun) {
-  installSkills(INDEX_SKILLS(), false, { label: 'Agent Foundry CLI index' });
+  ok = installSkills(INDEX_SKILLS(), false, { label: 'Agent Foundry CLI index' }) && ok;
   log('');
   log('Done. Restart your harness so it picks up the new skills.');
 }
+
+if (!ok) err('install incomplete; review the messages above and re-run.');
+process.exitCode = ok ? 0 : 1;

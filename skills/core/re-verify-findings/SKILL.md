@@ -7,6 +7,8 @@ description: Before executing any audit finding, claimed bug, or reported issue,
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Re-Verify Findings
@@ -62,8 +64,9 @@ This goes in the final report so the user understands why an item was skipped or
 
 Accepting the brief's claim at face value, executing, then discovering the fix was unnecessary. Wastes work and erodes trust.
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Executing the finding exactly as written.
+- Accepting the audit's severity without checking.
+- Skipping a stale item without recording why.
 ## Composes With
 
 - `verify-first` — broader discipline this is a subset of
@@ -72,6 +75,8 @@ Accepting the brief's claim at face value, executing, then discovering the fix w
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Every finding has confirmed, fixed, wrong, or new status.
+- [ ] The claimed line or behavior was checked in current source.
+- [ ] Discrepancies state claim, reality, and implication.
+- [ ] Skipped items have a recorded reason.
+- [ ] Severity was verified, not inherited.

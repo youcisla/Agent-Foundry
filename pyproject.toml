@@ -41,6 +41,8 @@ classifiers = [
 
 dependencies = [
     "pydantic>=2.5",
+    # Standards validator for the declared JSON Schema dialect (T10).
+    "jsonschema>=4.20,<5",
     "click>=8.1",
     "fastapi>=0.110",
     "uvicorn[standard]>=0.27",
@@ -61,13 +63,21 @@ Changelog = "https://github.com/youcisla/Agent-Foundry/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 semantic = ["sentence-transformers>=2.7"]
+dev = ["pytest==8.4.2"]
 
 [project.scripts]
 agent-foundry = "agent_foundry.cli:main"
 agent-foundry-runtime = "agent_foundry.cli:main"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: needs a real provider or network; opt in with AGENT_FOUNDRY_RUN_LIVE=1",
+    "paid: spends provider tokens or money; opt in with AGENT_FOUNDRY_RUN_PAID=1",
+]
+
 [tool.setuptools]
 packages = ["agent_foundry"]
 
 [tool.setuptools.package-data]
-agent_foundry = ["fallback_prompts/*.md"]
+agent_foundry = ["fallback_prompts/*.md", "judge_rubric.md"]

@@ -30,7 +30,7 @@ if [[ -n "$RELEVANT" ]]; then
 
   # Get current local + published versions
   LOCAL_VER=$(node -p "require('./package.json').version" 2>/dev/null || echo "?")
-  PUBLISHED_VER=$(npm view agent-foundry version 2>/dev/null || echo "unpublished")
+  PUBLISHED_VER=$(npm view @youcisla/agent-foundry version 2>/dev/null || echo "unpublished")
 
   echo ""
   echo "┌─────────────────────────────────────────────────────────────────┐"

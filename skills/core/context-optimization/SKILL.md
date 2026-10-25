@@ -1,11 +1,13 @@
 ---
 name: context-optimization
 description: Keep tool outputs small, sandbox large files, reference not repeat. Use
-  on any task with >2K-token outputs, big files, or repeated reads. Use on any task
-  that touches files > 50 KB or runs longer than a few minutes.
+  on any task that produces bulky tool output, touches large files, or runs longer
+  than a few minutes.
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Context Optimization
@@ -42,17 +44,18 @@ If the user asks for a literal paste of a file, do it. Context is a default, not
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Pasting a 5,000-line file when a line range and summary answer the question.
+- Repeating a file body instead of citing path and lines.
+- Truncating the only copy of an output.
+- Treating a spill locator as a parsed path.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Large output has a summary plus a retrieval reference.
+- [ ] Exact errors and stack frames are preserved verbatim.
+- [ ] The full output survives before any truncation.
+- [ ] Cited line ranges still resolve.
+- [ ] Output collection stops at the first sufficient result.
 
 ## Compaction and Spill
 

@@ -7,6 +7,8 @@ description: When the brief contradicts verified reality, push back with evidenc
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Pushback When Wrong
@@ -55,10 +57,9 @@ Every plan must end with two subsections:
 
 ### 3 — Be specific, not diplomatic
 
-Vague pushback ("this might be wrong") is noise. Specific pushback ("you said 45 migrations, I counted 24") is useful. Always include:
-- The original claim
-- The evidence (query result, file count, screenshot)
-- Why the gap matters
+Vague pushback ("this might be wrong") is noise. Specific pushback ("you said
+45 migrations, I counted 24") is useful. Always include the original claim,
+the evidence (query result, file count, screenshot), and why the gap matters.
 
 ### 4 — Propose the alternative
 
@@ -77,14 +78,15 @@ Direct, evidence-based, not aggressive. The user knows they're fallible; they hi
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Agreeing with a wrong premise to avoid friction.
+- Vague disagreement without a count, query, or screenshot.
+- Pushback with no proposed alternative.
+- Burying one valid correction in ten speculative ones.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Each challenged claim has evidence.
+- [ ] The response names what the user missed.
+- [ ] Each pushback ends with a concrete alternative.
+- [ ] Tone is direct and non-aggressive.
+- [ ] New findings are separated from corrections.

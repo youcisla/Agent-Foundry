@@ -6,6 +6,8 @@ description: 'Set a hard spend ceiling before a paid loop starts, measure each c
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Budget Guard

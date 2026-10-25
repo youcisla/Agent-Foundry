@@ -81,6 +81,6 @@ Default REST. Switch to GraphQL only with ≥3 clients with distinct views.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Pagination style matches list stability.
+- [ ] Response includes a next cursor or page count.
+- [ ] Versioning choice is documented with an example.

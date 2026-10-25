@@ -2,11 +2,12 @@
 name: anti-slop
 description: Kill generic AI patterns before they ship — filler prose, over-commenting,
   defensive over-engineering, unnecessary abstractions, emoji headers. Apply on any
-  UI, copy, or code that will be read by a human. Use when reviewing or writing UI
-  text, code comments, READMEs, or any output a human will read.
+  UI, copy, or code that will be read by a human, including comments and READMEs.
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Anti-Slop
@@ -39,14 +40,15 @@ Show your output to a fresh pair of eyes (a subagent with no context). If they s
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- A sentence that restates the heading without adding information.
+- A comment that narrates the next line of code.
+- A helper, config object, or factory used once.
+- Emoji headings or "Get started in seconds" filler.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Every sentence adds information or a decision.
+- [ ] Comments explain why, not what.
+- [ ] No abstraction exists without a second caller.
+- [ ] No emoji headers or marketing filler remain.
+- [ ] Error handling covers failures that can actually happen.

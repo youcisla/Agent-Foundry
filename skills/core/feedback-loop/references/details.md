@@ -52,6 +52,6 @@ Weekly minimum, always. The habit is the point.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Metrics are defined before launch.
+- [ ] Ratios aggregate by sums.
+- [ ] Review has an owner and a cadence.

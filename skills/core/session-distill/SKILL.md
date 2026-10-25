@@ -1,80 +1,110 @@
 ---
 name: session-distill
-description: At session end, auto-summarize what was learned into a structured artifact.
-  Captures decisions made, files changed, open questions, and patterns. Use when wrapping
-  up a work session — by hand or triggered by a hook.
-version: 0.1.0
+description: "Turn a working session into a structured artifact covering changes, decisions, open questions, and reusable patterns. Use when wrapping up a session or handing work to another agent."
+version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Session Distill
 
-Convert a working session into a structured artifact that lives beyond the session.
+Convert a working session into an artifact that survives the session. The
+artifact is written by hand or by the manual helper; nothing is captured
+automatically.
 
 ## When to Use
 
 - End of a work session
-- Before context-compaction might happen
-- Handing work off to another agent or person
-- After a long debug session
-- Weekly: distill the week's sessions into one doc
+- Before a context compaction
+- Handing work to another agent or person
+- After a long debugging session
+- Weekly, to consolidate several sessions
 
-## Output Format
+## Artifact
 
-Save to `plans/sessions/YYYY-MM-DD-<short-name>.md`:
+Save to `plans/sessions/YYYY-MM-DD-<short-name>.md`. The private `plans/`
+tree is gitignored and excluded from catalog, install, and package discovery.
+
+Required sections:
 
 ```markdown
-# Session: YYYY-MM-DD — <short name>
+# Session: YYYY-MM-DD - <short name>
 
 ## What we did
-- [Concrete change 1]
-- [Concrete change 2]
+- [Concrete change]
 
 ## Decisions made
-- **Decision 1**: [what we chose] because [evidence/reasoning]
-- **Decision 2**: ...
+- **Decision**: [what we chose] because [evidence]
 
 ## Files changed
-- `path/to/file` — [one-line description]
-- `path/to/other` — ...
+- `path/to/file` - [one-line description]
 
 ## Open questions
-- [Question that came up but we punted on]
-- [Question for next session]
+- [Question deferred]
 
 ## Patterns observed
-- [Reusable insight: "when X happens, do Y because Z"]
-- [Anti-pattern we fell into: ...]
+- [Reusable insight or anti-pattern]
 
 ## Next session
-- [Concrete next action]
-- [Person/agent who should pick this up]
+- [Concrete next action and owner]
 ```
 
-## How to create Each Section
+## Writing each section
 
 ### What we did
-Bullets, not prose. Each bullet = one concrete thing. If you can't make it concrete, drop it.
+
+Bullets, one concrete change each. Drop anything you cannot state concretely.
 
 ### Decisions made
-The format `**Decision**: ... because ...` is mandatory. The "because" is the part that matters. Without it, you don't know what to revisit.
+
+Use `**Decision**: ... because ...`. The reason is the part a future session
+needs; a decision without a reason cannot be revisited.
 
 ### Files changed
-Include paths and one-line descriptions. This becomes the audit trail.
+
+Include paths and one-line descriptions. This is the audit trail.
 
 ### Open questions
-Questions you didn't answer. They go to the next session's `plans/sessions/` file. Don't lose them.
+
+Questions you did not answer. They move to the next session's artifact.
 
 ### Patterns observed
-The most valuable section. This is what makes the session reusable:
-- Reusable patterns go to `skills/optional/<draft-name>/SKILL.md` (use `knowledge-extract` to draft)
-- Anti-patterns we fell into → write to `plans/anti-patterns.md` so we don't repeat
+
+The reusable section:
+
+- For a reusable pattern, draft under `plans/skills/drafts/` using
+  `knowledge-extract`.
+- For a repeated mistake, add it to `plans/anti-patterns.md`.
 
 ### Next session
-Specific, not vague. "Pick up the open questions" is not specific. "Implement the retry logic for the webhook handler per `plans/sessions/2026-07-20-distill.md#open-questions`" is.
+
+Specific enough to act on. Name the file, function, or open question.
+
+## Optional helper
+
+`hooks/session-end.sh` is a manual helper, not a registered hook. By default it
+stores no transcript and calls no model. Two explicit opt-ins change that:
+
+- `AGENT_FOUNDRY_SESSION_PERSIST=1` appends a redacted raw transcript.
+- `AGENT_FOUNDRY_SESSION_DISTILL=1` requests model distillation from the local
+  daemon and falls back to a labeled manual placeholder when unavailable.
+
+Review the artifact before sharing. Redaction is pattern-based, not a guarantee.
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- A decision list with no reasons.
+- Recording only what changed, not what was checked.
+- Writing patterns directly into `skills/` without review.
+- Pasting a raw transcript by default.
+- Treating a model-distilled summary as a record of fact.
+
+## Verification Checklist
+
+- [ ] All six sections are present.
+- [ ] Every decision includes a reason.
+- [ ] Changed files have paths and descriptions.
+- [ ] Patterns point to a draft path under `plans/`.
+- [ ] No transcript is stored unless the persist opt-in was set.

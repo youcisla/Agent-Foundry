@@ -186,11 +186,28 @@ def _llm_rerank(prompt: str, results: list[tuple[float, PlanResult]],
         return results
 
 
+MAX_RESULTS_LIMIT = 1000
+
+
+def _bounded_limit(value: int) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) \
+            or not 1 <= value <= MAX_RESULTS_LIMIT:
+        raise ValueError(
+            f"max_results must be an integer in [1, {MAX_RESULTS_LIMIT}], "
+            f"got {value!r}")
+    return value
+
+
 def rank_skills(prompt: str, idx: SkillIndex, cfg: PlannerConfig,
                 graph_path: Path | None = None,
                 weights: dict[str, float] | None = None,
-                rerank_model: str | None = None) -> list[PlanResult]:
-    """Return skills ranked by score (desc). Graph-aware: boosts skills related to the top match."""
+                rerank_model: str | None = None,
+                limit: int | None = None) -> list[PlanResult]:
+    """Return skills ranked by score (desc). Graph-aware: boosts skills related to the top match.
+
+    `limit` is the request-specific top-N; it is applied exactly once, after
+    ranking. None falls back to the configured default.
+    """
     results: list[tuple[float, PlanResult]] = []
 
     semantic: dict[str, float] = {}
@@ -256,7 +273,8 @@ def rank_skills(prompt: str, idx: SkillIndex, cfg: PlannerConfig,
     results.sort(key=lambda x: x[0], reverse=True)
     if cfg.rerank_enabled and rerank_model and len(results) > 1:
         results = _llm_rerank(prompt, results, rerank_model, cfg.rerank_top_k)
-    return [r for _, r in results[:cfg.max_results]]
+    max_results = cfg.max_results if limit is None else limit
+    return [r for _, r in results[:max_results]]
 
 
 def _safe_graph_path(raw: str | None) -> Path | None:
@@ -279,8 +297,10 @@ def plan(request: PlanRequest, idx: SkillIndex, cfg: PlannerConfig,
          weights: dict[str, float] | None = None,
          rerank_model: str | None = None) -> PlanResponse:
     graph_path = _safe_graph_path(request.graph_path)
+    limit = _bounded_limit(request.max_results)
     ranked = rank_skills(request.prompt, idx, cfg, graph_path=graph_path,
-                         weights=weights, rerank_model=rerank_model)
+                         weights=weights, rerank_model=rerank_model,
+                         limit=limit)
     return PlanResponse(
         prompt=request.prompt,
         results=ranked,

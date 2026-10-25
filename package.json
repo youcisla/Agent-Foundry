@@ -6,7 +6,8 @@
   "type": "module",
   "main": "scripts/install.js",
   "bin": {
-    "agent-foundry": "scripts/install.js"
+    "agent-foundry": "scripts/install.js",
+    "agent-foundry-install": "scripts/install.js"
   },
   "engines": {
     "node": ">=22.14"

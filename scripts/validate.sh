@@ -30,16 +30,22 @@ check_skill() {
   fi
 
   # Required fields
-  local name desc version author
+  local name desc version author license status source
   name=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^name:/{sub(/^name:[ ]*/,""); print; exit}' "$file")
   desc=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^description:/{sub(/^description:[ ]*/,""); print; exit}' "$file")
   version=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^version:/{sub(/^version:[ ]*/,""); print; exit}' "$file")
   author=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^author:/{sub(/^author:[ ]*/,""); print; exit}' "$file")
+  license=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^license:/{sub(/^license:[ ]*/,""); print; exit}' "$file")
+  status=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^status:/{sub(/^status:[ ]*/,""); print; exit}' "$file")
+  source=$(awk '/^---$/{c++; next} c==1 && $0 ~ /^source:/{sub(/^source:[ ]*/,""); print; exit}' "$file")
 
   [[ -z "$name" ]] && errors+=("missing: name")
   [[ -z "$desc" ]] && errors+=("missing: description")
   [[ -z "$version" ]] && errors+=("missing: version")
   [[ -z "$author" ]] && errors+=("missing: author")
+  [[ -z "$license" ]] && errors+=("missing: license")
+  [[ -z "$status" ]] && errors+=("missing: status")
+  [[ -z "$source" ]] && errors+=("missing: source")
 
   # description length
   if [[ -n "$desc" ]]; then

@@ -1,81 +1,77 @@
 ---
 name: read-before-build
-description: A plan or design document is an aspiration, not a specification. Before
-  writing any code, examine the actual source files. Apply before writing a function,
-  file, or component.
-version: 0.1.0
+description: "A plan or design document is an aspiration, not a specification. Before
+  writing any code, inspect the actual source files. Use before implementing any plan
+  whose claims about current code can be checked."
+version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
-# examine Before Build
+# Inspect Before Build
 
-A design document is an aspiration, not a specification. examine the actual source files first.
-
-## Auto-trigger
-
-Activates on: "implement the plan", "execute the design", "build this", "start implementation", "ship phase", "make it happen", "implement".
-
-## When to Use
-
-- User says "implement both plan and design" or "start implementing"
-- You have a plan document (PLAN.md, DESIGN.md) and need to build it
-- Before writing any code for a multi-file change
+A design document describes intent. The source describes what exists. Check the
+source before implementing the plan.
 
 ## Procedure
 
-### 1 — examine source files before trusting plan claims
+### 1 - Check each plan claim against the source
 
-Every plan claim about current code state must be verified:
-
-```
-| Claim from plan | Source file to read | Verdict |
-|-----------------|---------------------|---------|
-| "X has fake progress bar" | X.tsx | examine first — may already have real-time phases |
-| "Y is minimal" | Y.tsx | Likely true — plan often right about missing features |
-| "function N exists" | cases.ts exports | Plan may name the wrong export — read actual signatures |
-```
+| Claim from plan | What to inspect | Verdict |
+|---|---|---|
+| "X has a fake progress bar" | X component and its state source | May already be real |
+| "Y is minimal" | Y component | Plan may be right about missing features |
+| "function N exists" | Actual exports and signatures | Plan may name the wrong symbol |
 
 Common findings:
-- **Already fixed (🔧)** — skip, don't re-fix
-- **Wrong name** — plan says `nudgePartner`, code exports `sendNudge`. Use the real name
-- **Already done** — design doc claims feature doesn't exist; code already has it. Skip
-- **Partially right** — some aspects correct, some wrong. Implement only the true gaps
 
-### 2 — Batch independent writes, serialize dependent ones
+- **Already fixed**: skip it; do not re-implement.
+- **Wrong name**: use the real exported name.
+- **Already done**: the design doc is stale; skip it.
+- **Partially right**: implement only the true gap.
 
-create all independent new files in one turn. Then edit existing files one at a time, typechecking after each batch.
+### 2 - Record the discrepancies
+
+Record a short "What the plan got wrong" note in the plan or handoff. Future
+sessions should not rediscover the same stale claims.
+
+### 3 - Batch independent work, serialize dependent work
+
+Create independent new files together, then change existing files one group at
+a time and run the narrowest check after each group.
 
 Order within a phase:
-1. Create migration files (.sql up+down) and new hooks/services/utilities
-2. modify existing screens that depend on the new hooks
-3. Wire into routing / manifest / index
 
-### 3 — When the build breaks
+1. New migrations and independent utilities
+2. Existing code that depends on them
+3. Registration, routing, or index wiring
 
-- Search the actual symbol name in the source before creating a new one
-- A "missing" import usually means the name changed; find the new name
-- If the symbol truly doesn't exist, check if it should be created or if a different one already covers the use case
+### 4 - When the build breaks
 
-### 4 — Update the plan, don't just execute it
+- Search for the real symbol before creating a new one.
+- A missing import often means the name changed; find the new name.
+- If the symbol truly does not exist, decide whether to create it or reuse an
+  existing path.
 
-When you find a discrepancy, write it back into the plan as a "What was wrong about the plan" note. Future sessions benefit.
+### 5 - Verify against behavior
 
-## Anti-pattern
+A compile or typecheck proves syntax, not the requested behavior. Run the
+smallest runtime check that exercises the changed path.
 
-Implementing every line of a plan literally, then discovering 30% of it was already done or wrong. examine first, implement only what needs implementing.
+## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
-## Composes With
-
-- `verify-first` — the broader discipline this is a subset of
-- `re-verify-findings` — applies to plan claims specifically
-- `plan-then-act` — the action discipline that follows reading
-
+- Implementing every line of a plan literally.
+- Trusting a symbol name in a design document without checking exports.
+- Re-implementing a feature that already exists.
+- Treating a successful build as proof the behavior works.
+- Rewriting the plan silently instead of recording the discrepancy.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Every plan claim about current code was checked against source.
+- [ ] Real symbol names and signatures were used.
+- [ ] Work already present was skipped.
+- [ ] Discrepancies were written back into the plan or handoff.
+- [ ] The changed path has a runtime check, not only a compile.

@@ -2,82 +2,81 @@
 name: constraint-then-solve
 description: Before solving, restate the problem, list unknowns, and catalog every
   constraint. Verify the solution against every constraint at the end. Use on any
-  non-trivial reasoning task. Use on any non-trivial reasoning task before jumping
-  to a solution.
-version: 0.1.0
+  non-trivial reasoning task before jumping to a solution.
+version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Constraint Then Solve
 
-Every high-quality reasoning trace follows: restate the problem → acknowledge unknowns → catalog constraints → solve → verify against constraints.
+Reasoning fails when the solver answers a different problem than the one asked.
+Restate the problem, separate hard from soft constraints, then solve.
 
-## The Protocol
+## Procedure
 
-### Step 1: Problem Restatement
+### 1 - Restate the problem
 
-Restate what you're being asked in your own words.
+One short paragraph: goal, known context, unknowns, assumptions. If the request
+is unambiguous, the restatement can be a sentence.
+
+### 2 - State the unknowns
+
+Name what you do not have and what you will infer. Example: "I do not have the
+production schema; I infer the column from the migration." Do not silently fill
+a gap with a confident guess.
+
+### 3 - Catalog constraints
+
+Number them and mark each hard or soft:
 
 ```
-The user wants [goal]. I know [context]. I don't know [gaps]. I'll infer [assumptions].
+Hard:
+1. Must run on Python 3.10.
+2. Must not change the public response shape.
+Soft:
+3. Prefer fewer dependencies.
 ```
 
-### Step 2: Missing Context Acknowledgment
+Hard constraints can fail the solution. Soft constraints trade off against each
+other and must be named as tradeoffs.
 
-"I don't have X, but we can infer Y based on Z." State what you DON'T know before proceeding.
+### 4 - Derive requirements
 
-### Step 3: Constraint Catalog
+State what the solution must satisfy, derived from the catalog. This catches a
+constraint that the obvious solution violates.
 
-List every constraint explicitly. Numbered. Before any solution generation:
+### 5 - Solve
 
-```
-Given [context].
-Constraints:
-1. [A]
-2. [B]
-3. [C]
-Therefore the solution must satisfy: [derived requirements]
-```
+Generate the smallest solution that satisfies the hard constraints. If a soft
+constraint is violated, say which one and why.
 
-### Step 4: Output Structure Planning
+### 6 - Verify each constraint
 
-After reasoning, state what will be produced and how it's organized before writing it.
-
-### Step 5: Self-Verification
-
-After conclusion, verify against every constraint from Step 3. ✓ or ✗ per constraint.
-
-## Structural Format
-
-The reasoning should use:
-1. **First-person plural:** "We need to..."
-2. **Direct statements about unknowns:** "I don't have the snippet, but..."
-3. **Inline correction:** "The answer X doesn't satisfy Y because [reason]. The correct is Z."
-4. **No filler:** Every sentence advances reasoning. No meta-commentary about the reasoning process itself.
+Mark every item pass, fail, or unverified, with the evidence. A solution that
+passes the tests but violates a hard constraint is not done.
 
 ## When to Use
 
-- Complex code generation with ambiguous specs
-- Tasks requiring systematic constraint analysis
-- Any work where incorrect assumptions would be costly
-- Debugging — use constraint cataloging before any fix attempt
-
-## Verification
-
-After applying: confirm the constraint catalog is numbered, every constraint is verified in the final solution, and unknowns are stated before being inferred.
-
+- Ambiguous requests with costly wrong assumptions
+- Compatibility or migration work
+- Debugging before choosing a fix
+- Any decision where constraints conflict
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Solving before listing the constraints.
+- Treating a preference as a hard requirement.
+- Hiding an unverified assumption inside confident prose.
+- Declaring success after checking only the easy constraints.
+- Adding style rules about how the reasoning must be phrased.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] The problem is restated in one short paragraph.
+- [ ] Unknowns and inferred assumptions are explicit.
+- [ ] Constraints are numbered and marked hard or soft.
+- [ ] Every hard constraint is marked pass, fail, or unverified.
+- [ ] Any violated soft constraint is named as a tradeoff.

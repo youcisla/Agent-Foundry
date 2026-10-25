@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import textwrap
 import time
@@ -184,8 +185,16 @@ def build_manifest_from_frontmatter(fm: dict, location: Path) -> dict:
     cost = fm.get("estimated_token_cost") or estimate_cost_from_desc(name, description)
     time_s = fm.get("estimated_time_seconds") or estimate_time_from_name(name)
 
-    location_str = str(location).replace("\\\\", "/")
-    category = "core" if "/core/" in location_str else ("optional" if "/optional/" in location_str else "core")
+    location_str = str(location).replace("\\", "/")
+    parts = [part.lower() for part in Path(location_str).parts[:-2]]
+    if "core" in parts:
+        category = "core"
+    elif "optional" in parts:
+        category = "optional"
+    else:
+        category = str(fm.get("category") or "core")
+        if category not in ("core", "optional"):
+            category = "core"
 
     return {
         "id": skill_id,
@@ -204,29 +213,55 @@ def build_manifest_from_frontmatter(fm: dict, location: Path) -> dict:
         "tags": fm.get("tags", []) or [],
         "is_fallback": False,
         "sha256": hashlib.sha256(location.read_bytes()).hexdigest(),
+        "source": str(fm.get("source") or "local"),
+        "status": str(fm.get("status") or "active"),
+        "contract_status": fm.get("contract_status"),
+        "extracted_at": fm.get("extracted_at"),
     }
 
 
-def build_index(skills_dir: Path) -> SkillIndex:
-    """Walk skills_dir for SKILL.md files, build SkillIndex with the virtual fallback injected."""
+def build_index(skills_dir: Path, *, strict: bool = False) -> SkillIndex:
+    """Walk skills_dir for SKILL.md files, build SkillIndex with the virtual fallback injected.
+
+    Duplicate IDs are never silently overwritten: lenient builds keep the first
+    entry and record a warning; strict builds raise. Malformed skills are
+    reported instead of disappearing without a trace.
+    """
     skills: list = []
     skill_paths: dict[str, str] = {}
     skill_stats: dict[str, list[int]] = {}
+    warnings: list[str] = []
 
     if skills_dir.exists():
         for path in sorted(skills_dir.rglob("SKILL.md")):
             try:
                 text = path.read_text(encoding="utf-8")
                 stat = path.stat()
-            except OSError:
+            except OSError as exc:
+                warnings.append(f"{path}: unreadable ({exc})")
+                if strict:
+                    raise ValueError(warnings[-1])
                 continue
             fm = parse_frontmatter(text)
             if not fm:
+                warnings.append(f"{path}: no frontmatter")
+                if strict:
+                    raise ValueError(warnings[-1])
                 continue
             try:
                 m = build_manifest_from_frontmatter(fm, path)
                 manifest = SkillManifest(**m)
-            except Exception:
+            except Exception as exc:
+                warnings.append(f"{path}: invalid metadata ({exc})")
+                if strict:
+                    raise ValueError(warnings[-1])
+                continue
+            if manifest.id in skill_paths:
+                message = (f"duplicate skill id {manifest.id!r}: "
+                           f"{skill_paths[manifest.id]} and {path}")
+                if strict:
+                    raise ValueError(message)
+                warnings.append(message)
                 continue
             skills.append(manifest)
             skill_paths[manifest.id] = str(path)
@@ -236,19 +271,30 @@ def build_index(skills_dir: Path) -> SkillIndex:
     skill_paths[fallback.id] = "__virtual__:" + GENERIC_REASONING_ID
     skills.append(fallback)
 
+    try:
+        root_mtime = int(skills_dir.stat().st_mtime_ns)
+    except OSError:
+        root_mtime = 0
+
     return SkillIndex(
         version="1",
         generated_at=datetime.now(timezone.utc),
         skills=skills,
         skill_paths=skill_paths,
         skill_stats=skill_stats,
+        root=str(skills_dir),
+        root_mtime_ns=root_mtime,
+        warnings=warnings,
     )
 
 
 def write_index(index: SkillIndex, out_path: Path) -> Path:
-    """Write the index as JSON."""
+    """Write the index atomically as UTF-8 JSON."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(index.model_dump(mode="json"), indent=2))
+    tmp = out_path.with_name(out_path.name + ".tmp")
+    tmp.write_text(json.dumps(index.model_dump(mode="json"), indent=2),
+                   encoding="utf-8")
+    os.replace(tmp, out_path)
     return out_path
 
 
@@ -269,13 +315,20 @@ _CACHE: dict[str, tuple] = {}
 
 
 def _stats_match(idx: SkillIndex) -> bool:
-    """A cached index is stale when any indexed skill changed on disk.
+    """A cached index is stale when any indexed skill or the root changed.
 
     Older indexes have no stats; treat them as stale once so the next
-    `agent-foundry index` records them.
+    `agent-foundry index` records them. The root mtime catches additions and
+    deletions of direct children.
     """
     if not idx.skill_stats:
         return False
+    if idx.root:
+        try:
+            if int(Path(idx.root).stat().st_mtime_ns) != int(idx.root_mtime_ns):
+                return False
+        except OSError:
+            return False
     for path, expected in idx.skill_stats.items():
         try:
             stat = Path(path).stat()

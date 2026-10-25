@@ -5,6 +5,8 @@ description: 'Before ending a session: reconcile changed files, update docs and 
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Session Closeout
@@ -55,17 +57,18 @@ Do the closeout. The cost is 2 minutes. The cost of NOT doing it is the next ses
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Ending with "done" while work sits uncommitted or untested.
+- Fabricating evidence for a surface that was not checked.
+- Deleting artifacts instead of recording retention.
+- Leaving a `running` status as a permanent state.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] All six surfaces are tagged verified, pending, or n/a.
+- [ ] Runtime behavior was checked, not inferred.
+- [ ] Handoff note has done, in-progress, loose ends, next steps.
+- [ ] Every output reference resolves.
+- [ ] Workspace has no unexplained untracked or temp files.
 
 ## Terminal State
 

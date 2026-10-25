@@ -42,7 +42,6 @@
   }
   </script>
   <script src="icons.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -109,35 +108,50 @@
     </div>
   </div>
 
-  <!-- Embedded source for the in-app viewer (no GitHub redirect) -->
-  <script src="file-content.js"></script>
+  <!-- Embedded source for the in-app viewer, loaded only on first open -->
   <script>
+    let fileContentPromise = null;
+    function loadFileContent() {
+      if (typeof FILE_CONTENT !== "undefined") return Promise.resolve();
+      if (!fileContentPromise) {
+        fileContentPromise = new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "file-content.js";
+          s.onload = resolve;
+          s.onerror = () => { fileContentPromise = null; reject(new Error("file-content unavailable")); };
+          document.head.appendChild(s);
+        });
+      }
+      return fileContentPromise;
+    }
     const repoUrl = "https://github.com/youcisla/Agent-Foundry/blob/main/";
     const escapeHtml = (s) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const viewer = document.getElementById("doc-viewer");
     let currentDocPath = "";
-    window.openFile = function openFile(path, displayName) {
-      const entry = (typeof FILE_CONTENT !== "undefined") && FILE_CONTENT[path];
+    window.openFile = async function openFile(path, displayName) {
       currentDocPath = path;
       document.getElementById("doc-path").textContent = displayName || path;
       document.getElementById("doc-gh").href = repoUrl + path;
       const body = document.getElementById("doc-body");
+      viewer.classList.add("open");
+      viewer.setAttribute("aria-hidden", "false");
+      try { await loadFileContent(); } catch (e) { /* fall through */ }
+      const entry = (typeof FILE_CONTENT !== "undefined") && FILE_CONTENT[path];
       if (!entry) {
         body.innerHTML = '<p style="color:var(--text-dim)">Preview unavailable for this file. Use <strong>Source</strong> to view it on GitHub.</p>';
       } else {
         let raw;
         try { raw = decodeURIComponent(escape(atob(entry.b64))); } catch (e) { raw = atob(entry.b64); }
-        if (entry.ext === ".md") { body.className = "doc-body markdown"; body.innerHTML = marked.parse(raw); }
-        else { body.className = "doc-body"; body.innerHTML = '<pre class="code-view"><code>' + escapeHtml(raw) + "</code></pre>"; }
+        body.className = "doc-body";
+        body.innerHTML = '<pre class="code-view"><code>' + escapeHtml(raw) + "</code></pre>";
       }
-      viewer.classList.add("open");
-      viewer.setAttribute("aria-hidden", "false");
     };
     function closeDoc() { viewer.classList.remove("open"); viewer.setAttribute("aria-hidden", "true"); }
     document.getElementById("doc-close").addEventListener("click", closeDoc);
     viewer.addEventListener("click", e => { if (e.target === viewer) closeDoc(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && viewer.classList.contains("open")) closeDoc(); });
-    document.getElementById("doc-copy").addEventListener("click", function () {
+    document.getElementById("doc-copy").addEventListener("click", async function () {
+      try { await loadFileContent(); } catch (e) { return; }
       const entry = FILE_CONTENT && FILE_CONTENT[currentDocPath];
       if (!entry) return;
       let raw; try { raw = decodeURIComponent(escape(atob(entry.b64))); } catch (e) { raw = atob(entry.b64); }

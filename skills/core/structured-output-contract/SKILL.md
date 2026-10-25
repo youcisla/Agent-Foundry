@@ -7,6 +7,8 @@ description: 'When output feeds a program, define the schema before calling the 
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Structured Output Contract

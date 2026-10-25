@@ -1,52 +1,71 @@
 ---
 name: book-to-skill
-description: Convert book chapters, PDF excerpts, or long articles into a runnable skill. Use when the user says 'turn this book into a skill', 'extract from this PDF', 'make a skill from chapter X', or wants to convert any long-form knowledge into agent instructions.
+description: "Turn a book, PDF, or long article into a skill draft with reference chapters and a glossary. Use when converting long-form source material into a reviewable draft rather than a finished skill."
 version: 1.0.0
 license: MIT
 author: Agent Foundry Contributors
+status: active
+source: local
 category: optional
-tags: [agent-foundry, skill-authoring, book, pdf, extraction, knowledge-base, rag]
+tags: [agent-foundry, skill-authoring, book, pdf, extraction, knowledge-base]
 platforms: [linux, macos, windows]
 ---
 
 # Book to Skill
 
-Turn any book, PDF, or long-form document into a working agent skill.
+Extracts a long document into chapter references, a glossary skeleton, and a
+minimal `SKILL.md`. The output is a draft. A human writes the procedure and
+passes the quality gates.
+
+## What ships
+
+`skills/optional/book-to-skill/scripts/book_to_skill.py`.
+
+PDF input requires `pypdf` (`pip install pypdf`). Markdown, text, and URLs use
+the standard library. URL input fetches the document once.
 
 ## Usage
 
 ```bash
-# From a PDF
-python scripts/book_to_skill.py extract --input=book.pdf --output-dir=./skills/my-book
-
-# From text/markdown chapter
-python scripts/book_to_skill.py extract --input=chapter.md --output-dir=./skills/my-book
-
-# From URL
-python scripts/book_to_skill.py extract --url=https://example.com/book.pdf --output-dir=./skills/my-book
+python skills/optional/book-to-skill/scripts/book_to_skill.py \
+  --input=book.pdf --skill-name=my-book --output-dir=plans/skills/drafts/my-book
+python skills/optional/book-to-skill/scripts/book_to_skill.py \
+  --input=chapter.md --output-dir=plans/skills/drafts/my-chapter
 ```
 
-## What it does
+There is no `extract` subcommand: pass the flags directly. Drafts belong under
+the gitignored `plans/skills/drafts/` tree. The script does not enforce the
+destination, so choose it deliberately; never point it at `skills/`.
 
-1. Reads the input (PDF, MD, TXT, or URL)
-2. Splits into chapters/sections
-3. For each section, generates:
-   - A short title
-   - 3-7 actionable instructions
-   - Key concepts / glossary
-   - Example transformations
-4. Writes SKILL.md + references/ folder
-5. Validates against effective-agent-skills standards
+## What it actually produces
 
-## Companion skills
+- Up to 30 sections, split on Markdown H1/H2 headings or PDF page headings
+- `references/ch-NN-<slug>.md` for each section
+- `assets/glossary.json` with bolded capitalized terms (definitions empty)
+- `assets/summary.json` with section and term counts
+- A minimal `SKILL.md` containing an outline, key concepts, and reference links
 
-- effective-agent-skills (installed): for skill quality standards
-- deep-research (installed): for sourcing the book content
-- push-skill-to-github (installed): to publish the resulting skill
-- agent-memory-vault (installed): to remember what was learned
+It does not generate 3-7 instructions per chapter, does not validate the draft,
+and does not add `license`, `author`, `status`, or `source` metadata.
+
+## Human completion pass
+
+1. Add frontmatter: `license`, `author`, `status: draft`, `source: local`.
+2. State one trigger sentence, then a procedure with verifiable steps.
+3. Add at least two anti-patterns and at least two verification checks.
+4. Run `./.venv/Scripts/python.exe scripts/foundry-eval.py --target <draft>/SKILL.md`.
+5. Promote only after the evaluator passes and a human reviews the draft.
 
 ## Anti-patterns
 
 - Copying chapter text verbatim instead of distilling procedures.
-- Producing a summary with no trigger phrase or verification step.
+- Shipping the generated shell as a finished skill.
 - Converting copyrighted material without checking the license.
+- Placing drafts in `skills/`, where discovery and packaging will pick them up.
+
+## Verification Checklist
+
+- [ ] Every reference chapter is present and non-empty.
+- [ ] The glossary is reviewed and definitions are filled in or removed.
+- [ ] The draft has a single trigger, procedure, anti-patterns, and checks.
+- [ ] `foundry-eval` passes before the draft leaves `plans/`.

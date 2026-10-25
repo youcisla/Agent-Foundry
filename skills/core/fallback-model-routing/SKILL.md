@@ -7,6 +7,8 @@ description: 'Route around provider overload, rate limits, and timeouts without 
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Fallback Model Routing

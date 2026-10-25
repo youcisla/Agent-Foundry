@@ -5,11 +5,14 @@ so the same script runs locally on Windows and on Linux (Vercel build workers).
 """
 from __future__ import annotations
 
+import atexit
 import base64
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -17,13 +20,39 @@ WEB = REPO / "web"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from frontmatter_lite import parse_frontmatter  # noqa: E402
 
-# Never publish local/private or generated state.
-EXCLUDED_DIRS = {
-    ".git", "__pycache__", ".venv", "node_modules", "graphify-out",
-    ".graphify-cache", "cache", "agent_foundry.egg-info", ".remember",
-    ".impeccable", ".playwright-mcp", ".smoke-logs", "dist", "build",
-    "docs/research", "plans", "catalog",
+# Publication allowlist. A tracked file is public only when its top-level
+# root (or its exact root-level filename) appears here.
+PUBLIC_ROOTS = {
+    ".antigravity", ".claude", ".claude-plugin", ".claude-project",
+    ".codebuddy", ".codex", ".codex-plugin", ".cursor", ".cursor-plugin",
+    ".gemini", ".github", ".joycode", ".kimi", ".openclaw", ".opencode",
+    ".qwen", ".zed", "agent_foundry", "agents", "assets", "community",
+    "docs", "hooks", "schemas", "scripts", "skills", "tests", "web",
+    "workflows",
 }
+PUBLIC_ROOT_FILES = {
+    "AGENTS.md", "AUTHORSHIP.md", "CHANGELOG.md", "INSTALL.md", "LICENSE",
+    "LICENSES.md", "README.md", "SECURITY.md", "claude_code_plugin.json",
+    "install.sh", "package.json", "pyproject.toml", "server.json",
+    "vercel.json", ".cursor-rules.md",
+}
+
+# Local/private state and generated caches. Matching is component-wise, so
+# `plans` is excluded at any depth.
+EXCLUDED_COMPONENTS = {
+    ".git", "__pycache__", ".venv", "node_modules", "graphify-out",
+    ".graphify-cache", "cache", "agent_foundry.egg-info",
+    "agent_foundry_runtime.egg-info", ".remember", ".impeccable",
+    ".playwright-mcp", ".smoke-logs", ".pytest_cache", "dist", "build",
+    "catalog", "plans", "transcripts", "receipts",
+}
+EXCLUDED_PREFIXES = {("docs", "research")}
+EXCLUDED_FILES = {
+    ".claude/proven-config.json", ".claude/.proven-config-version",
+}
+EXCLUDED_NAME_SUFFIXES = (".delivery.json", "-transcript.json")
+
+REQUIRED_ROOTS = ("skills", "agents", "scripts", "web")
 
 GENERATED_WEB = {
     "file-content.js", "file-tree.js", "data.json", "graph-rf.json",
@@ -32,28 +61,127 @@ GENERATED_WEB = {
 }
 
 
-def public_files(base: Path) -> list[Path]:
-    """Tracked files plus untracked files that are not gitignored."""
+def is_excluded(rel: Path) -> bool:
+    if rel.as_posix() in EXCLUDED_FILES:
+        return True
+    parts = rel.parts
+    if any(part in EXCLUDED_COMPONENTS for part in parts):
+        return True
+    if any(tuple(parts[:len(prefix)]) == prefix for prefix in EXCLUDED_PREFIXES):
+        return True
+    return rel.name.endswith(EXCLUDED_NAME_SUFFIXES)
+
+
+def is_public(rel: Path) -> bool:
+    if len(rel.parts) == 1:
+        return rel.name in PUBLIC_ROOT_FILES
+    return rel.parts[0] in PUBLIC_ROOTS
+
+
+def _git(base: Path, *args: str) -> bytes:
     try:
-        tracked = subprocess.run(
-            ["git", "-C", str(base), "ls-files", "-z"],
-            capture_output=True, check=True,
-        ).stdout
-        pending = subprocess.run(
-            ["git", "-C", str(base), "ls-files", "-z",
-             "--others", "--exclude-standard"],
-            capture_output=True, check=True,
-        ).stdout
-        names = (tracked + pending).decode("utf-8", "replace").split("\0")
-        seen: set[str] = set()
-        paths = []
-        for name in names:
-            if name and name not in seen:
-                seen.add(name)
-                paths.append(base / name)
-        return paths
-    except Exception:
-        return sorted(base.rglob("*"))
+        result = subprocess.run(
+            ["git", "-C", str(base), *args],
+            capture_output=True, check=False,
+        )
+    except OSError as exc:
+        raise SystemExit(f"publication aborted: cannot run git: {exc}") from exc
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        raise SystemExit(
+            f"publication aborted: git {' '.join(args)} failed: {detail}")
+    return result.stdout
+
+
+def public_files(base: Path) -> list[Path]:
+    """Tracked files that pass the publication allowlist. Fails closed."""
+    if _git(base, "rev-parse", "--is-inside-work-tree").strip() != b"true":
+        raise SystemExit(f"publication aborted: {base} is not a Git worktree")
+    top = Path(_git(base, "rev-parse", "--show-toplevel")
+               .decode("utf-8", "replace").strip()).resolve()
+    base_real = base.resolve()
+    if top != base_real:
+        raise SystemExit(
+            f"publication aborted: expected Git root {base_real}, found {top}")
+    paths: list[Path] = []
+    for raw in _git(base, "ls-files", "-z").split(b"\0"):
+        if not raw:
+            continue
+        rel = Path(raw.decode("utf-8", "surrogateescape"))
+        if not is_public(rel) or is_excluded(rel):
+            continue
+        full = base / rel
+        resolved = full.resolve()
+        try:
+            target_rel = Path(resolved).relative_to(base_real)
+        except ValueError as exc:
+            raise SystemExit(
+                f"publication aborted: {rel.as_posix()} resolves outside "
+                f"the repository ({resolved})") from exc
+        # Check the resolved target, not just leaf symlinks: a directory
+        # junction is not reported by Path.is_symlink() on Windows, and it
+        # can redirect an allowed path into private content.
+        if not is_public(target_rel) or is_excluded(target_rel):
+            raise SystemExit(
+                f"publication aborted: {rel.as_posix()} resolves to excluded "
+                f"or non-public content ({target_rel.as_posix()})")
+        if not full.is_file():
+            raise SystemExit(
+                f"publication aborted: tracked file is missing from the "
+                f"worktree: {rel.as_posix()}")
+        paths.append(full)
+    return paths
+
+
+# Generated output is staged separately and published only after a complete
+# successful run, so a failure cannot leave a half-updated public tree.
+STAGE = Path(tempfile.mkdtemp(prefix="af-site-data-"))
+atexit.register(shutil.rmtree, STAGE, True)
+
+
+def write_out(name: str, text: str) -> None:
+    (STAGE / name).write_text(text, encoding="utf-8")
+
+
+def publish_stage() -> None:
+    WEB.mkdir(parents=True, exist_ok=True)
+    for staged in sorted(STAGE.iterdir()):
+        target = WEB / staged.name
+        if target.is_symlink():
+            raise SystemExit(
+                f"publication aborted: refusing to write through symlink {target}")
+        shutil.copy2(staged, target)
+
+
+for _required in REQUIRED_ROOTS:
+    if not (REPO / _required).is_dir():
+        raise SystemExit(
+            f"publication aborted: missing approved source root: {REPO / _required}")
+
+FILES = public_files(REPO)
+
+
+def _rel(path: Path) -> Path:
+    return path.relative_to(REPO)
+
+
+SKILL_MDS = sorted(
+    p for p in FILES
+    if p.name == "SKILL.md"
+    and len(_rel(p).parts) == 4
+    and _rel(p).parts[0] == "skills"
+    and _rel(p).parts[1] in ("core", "optional")
+)
+AGENT_MDS = sorted(
+    p for p in FILES
+    if p.name == "AGENT.md"
+    and len(_rel(p).parts) == 3
+    and _rel(p).parts[0] == "agents"
+)
+if not SKILL_MDS:
+    raise SystemExit("publication aborted: no tracked skills found")
+if not AGENT_MDS:
+    raise SystemExit("publication aborted: no tracked agents found")
 
 
 def is_generated_web(rel: Path) -> bool:
@@ -63,19 +191,19 @@ def is_generated_web(rel: Path) -> bool:
 
 # ── 1. site-data.js (with body_md) ──
 skills = []
-for sm in sorted((REPO / "skills").rglob("SKILL.md")):
+for sm in SKILL_MDS:
     text = sm.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     if not fm:
         continue
     rid = sm.parent.name
-    rel = str(sm.relative_to(REPO)).replace("\\", "/")
+    rel = _rel(sm)
     body_b64 = base64.b64encode(body.encode("utf-8")).decode("ascii")
     skills.append({
         "id": rid,
         "name": fm.get("name", rid),
         "description": fm.get("description", ""),
-        "category": "core" if "/core/" in rel else "optional",
+        "category": rel.parts[1],
         "lines": text.count("\n"),
         "version": fm.get("version", "0.1.0"),
         "author": fm.get("author", "Agent Foundry Contributors"),
@@ -83,7 +211,7 @@ for sm in sorted((REPO / "skills").rglob("SKILL.md")):
     })
 
 agents = []
-for ap in sorted((REPO / "agents").rglob("AGENT.md")):
+for ap in AGENT_MDS:
     text = ap.read_text(encoding="utf-8")
     fm, body = parse_frontmatter(text)
     if not fm:
@@ -97,27 +225,26 @@ for ap in sorted((REPO / "agents").rglob("AGENT.md")):
         "body_md": body_b64,
     })
 
-(WEB / "site-data.js").write_text(
+write_out("site-data.js",
     "// Auto-generated from skills/ SKILL.md and agents/ AGENT.md frontmatter.\n"
     "// DO NOT EDIT. Regenerate via scripts/gen-site-data.py.\n\n"
     f"const SKILLS = {json.dumps(skills, indent=2)};\n\n"
     f"const AGENTS = {json.dumps(agents, indent=2)};\n\n"
     f"const SKILL_COUNT = {len(skills)};\n"
     f"const AGENT_COUNT = {len(agents)};\n",
-    encoding="utf-8",
 )
 print(f"site-data.js: {len(skills)} skills, {len(agents)} agents (with body_md)")
 
 # ── 2. file-tree.js ──
 def build_file_tree(base_path: Path, allowed_exts=(".py", ".md", ".html", ".css", ".js", ".toml", ".yaml", ".json", ".sh")):
-    """Build a nested dict tree of tracked source files."""
+    """Build a nested dict tree of allowlisted tracked files."""
     tree: dict = {}
-    for f in public_files(base_path):
+    for f in FILES:
         if not f.is_file() or f.suffix not in allowed_exts:
             continue
         rel = f.relative_to(base_path)
         parts = rel.parts
-        if any(p in EXCLUDED_DIRS for p in parts) or is_generated_web(rel):
+        if is_generated_web(rel):
             continue
         node = tree
         for p in parts[:-1]:
@@ -131,11 +258,10 @@ def build_file_tree(base_path: Path, allowed_exts=(".py", ".md", ".html", ".css"
     return tree
 
 tree = build_file_tree(REPO)
-(WEB / "file-tree.js").write_text(
+write_out("file-tree.js",
     "// File tree for the graph canvas file browser.\n"
     "// Generated by scripts/gen-site-data.py.\n\n"
     f"const FILE_TREE = {json.dumps(tree, indent=2)};\n",
-    encoding="utf-8",
 )
 print(f"file-tree.js: file tree written")
 
@@ -143,11 +269,11 @@ print(f"file-tree.js: file tree written")
 def build_file_content(base_path: Path, allowed_exts=(".py", ".md", ".html", ".css", ".js", ".toml", ".yaml", ".yml", ".json", ".sh", ".txt"), max_bytes=120_000):
     """Embed tracked source contents so file clicks render in-UI."""
     out: dict = {}
-    for f in public_files(base_path):
+    for f in FILES:
         if not f.is_file() or f.suffix not in allowed_exts:
             continue
         rel = f.relative_to(base_path)
-        if any(p in EXCLUDED_DIRS for p in rel.parts) or is_generated_web(rel):
+        if is_generated_web(rel):
             continue
         try:
             raw = f.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
@@ -162,11 +288,10 @@ def build_file_content(base_path: Path, allowed_exts=(".py", ".md", ".html", ".c
     return out
 
 file_content = build_file_content(REPO)
-(WEB / "file-content.js").write_text(
+write_out("file-content.js",
     "// File contents for the in-app viewer (base64). Generated by scripts/gen-site-data.py.\n"
     "// DO NOT EDIT.\n\n"
     f"const FILE_CONTENT = {json.dumps(file_content, separators=(',', ':'))};\n",
-    encoding="utf-8",
 )
 print(f"file-content.js: {len(file_content)} files embedded")
 
@@ -182,10 +307,9 @@ analysis_path = REPO / "graphify-out" / ".graphify_analysis.json"
 
 def _preserve_committed_graph():
     if not (WEB / "graph-data.js").exists():
-        (WEB / "graph-data.js").write_text(
+        write_out("graph-data.js",
             "// Stub (will be populated by graphify-run.py + gen-site-data.py)\n\n"
             "const GRAPH_NODES = [];\n\nconst GRAPH_EDGES = [];\n",
-            encoding="utf-8",
         )
     if not (WEB / "graph-stats.js").exists():
         empty_stats = {
@@ -193,10 +317,8 @@ def _preserve_committed_graph():
             "skill_count": len(skills), "agent_count": len(agents),
             "community_count": 0, "god_nodes": [], "surprising": [],
         }
-        (WEB / "graph-stats.js").write_text(
-            "const GRAPH_STATS = " + json.dumps(empty_stats, indent=2) + ";\n",
-            encoding="utf-8",
-        )
+        write_out("graph-stats.js",
+            "const GRAPH_STATS = " + json.dumps(empty_stats, indent=2) + ";\n")
     print("graph-data.js + graph-stats.js: preserved")
 
 
@@ -204,15 +326,13 @@ if graph_path.exists() and analysis_path.exists():
     graph = json.loads(graph_path.read_text(encoding="utf-8"))
     analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
 
-    # Precompute {stem: relpath} for source files ONCE (was an O(nodes × repo) rglob
-    # per node — it walked .venv on every node and stalled the build).
-    _skip = {".git", "__pycache__", ".venv", "node_modules", "graphify-out", ".graphify-cache", "cache", "agent_foundry.egg-info", ".remember"}
+    # Precompute {stem: relpath} for allowlisted source files ONCE.
     py_by_stem: dict[str, str] = {}
-    for candidate in sorted(REPO.rglob("*.py")):
-        rel = candidate.relative_to(REPO)
-        if any(p in _skip for p in rel.parts):
+    for candidate in sorted(FILES):
+        if candidate.suffix != ".py":
             continue
-        py_by_stem.setdefault(candidate.stem, str(rel).replace("\\", "/"))
+        rel = candidate.relative_to(REPO)
+        py_by_stem.setdefault(candidate.stem, rel.as_posix())
 
     # Map node IDs to file paths (extracted from the node label / id)
     nodes_js = []
@@ -239,11 +359,10 @@ if graph_path.exists() and analysis_path.exists():
             "arrows": "to",
         })
 
-    (WEB / "graph-data.js").write_text(
+    write_out("graph-data.js",
         "// Knowledge graph. Regenerate via graphify-run.py + gen-site-data.py.\n\n"
         f"const GRAPH_NODES = {json.dumps(nodes_js)};\n\n"
         f"const GRAPH_EDGES = {json.dumps(edges_js)};\n",
-        encoding="utf-8",
     )
     print(f"graph-data.js: {len(nodes_js)} nodes, {len(edges_js)} edges")
 
@@ -263,10 +382,8 @@ if graph_path.exists() and analysis_path.exists():
             for s in analysis.get("surprises", [])[:10]
         ],
     }
-    (WEB / "graph-stats.js").write_text(
-        "const GRAPH_STATS = " + json.dumps(stats, indent=2) + ";\n",
-        encoding="utf-8",
-    )
+    write_out("graph-stats.js",
+        "const GRAPH_STATS = " + json.dumps(stats, indent=2) + ";\n")
     print(f"graph-stats.js: stats written")
 else:
     _preserve_committed_graph()
@@ -286,7 +403,9 @@ def build_graph_rf():
     raw_links = g.get("links", g.get("edges", []))
 
     god, surprising = set(), set()
-    gs = WEB / "graph-stats.js"
+    gs = STAGE / "graph-stats.js"
+    if not gs.exists():
+        gs = WEB / "graph-stats.js"
     if gs.exists():
         t = gs.read_text(encoding="utf-8")
         a, b = t.find("{"), t.rfind("}")
@@ -393,7 +512,7 @@ def build_graph_rf():
 
 _rf = build_graph_rf()
 if _rf is not None:
-    (WEB / "graph-rf.json").write_text(json.dumps(_rf, separators=(",", ":")), encoding="utf-8")
+    write_out("graph-rf.json", json.dumps(_rf, separators=(",", ":")))
     print(f"graph-rf.json: {_rf['stats']['node_count']} nodes, {_rf['stats']['edge_count']} edges, "
           f"{_rf['stats']['community_count']} communities")
 else:
@@ -401,29 +520,24 @@ else:
 
 # ── 4. install-data.js ──
 install_data = {
-    "core": "curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash",
-    "coreProfile": "AF_PROFILE=core curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash",
-    "fullProfile": "AF_PROFILE=full curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash",
-    "minimalProfile": "AF_PROFILE=minimal curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash",
-    "gitClone": "git clone https://github.com/youcisla/Agent-Foundry.git && cd Agent-Foundry && pip install -e . && node scripts/install.js --harness=claude-code",
+    "core": "npx --yes --package @youcisla/agent-foundry agent-foundry-install",
+    "gitClone": "git clone https://github.com/youcisla/Agent-Foundry.git && cd Agent-Foundry && node scripts/install.js --harness=claude-code",
     "claudeCode": "/plugin marketplace add youcisla/Agent-Foundry\n/plugin install agent-foundry",
     "npm": "npm install -g @youcisla/agent-foundry",
     "pypi": "pip install agent-foundry-runtime",
     "mcp": "uvx agent-foundry-runtime mcp",
     "mcpRegistry": "io.github.youcisla/agent-foundry",
 }
-(WEB / "install-data.js").write_text(
-    "const INSTALL_COMMANDS = " + json.dumps(install_data, indent=2) + ";\n",
-    encoding="utf-8",
-)
+write_out("install-data.js",
+    "const INSTALL_COMMANDS = " + json.dumps(install_data, indent=2) + ";\n")
 print("install-data.js: written")
 
 # ── 5. skill-deps.js ──
 deps_map = {}
 all_skill_ids = set()
-for sm in (REPO / "skills").rglob("SKILL.md"):
+for sm in SKILL_MDS:
     all_skill_ids.add(sm.parent.name)
-for sm in sorted((REPO / "skills").rglob("SKILL.md")):
+for sm in SKILL_MDS:
     text = sm.read_text(encoding="utf-8")
     body = text.split("---", 2)[-1] if text.count("---") >= 2 else text
     rid = sm.parent.name
@@ -432,24 +546,24 @@ for sm in sorted((REPO / "skills").rglob("SKILL.md")):
         if sid != rid and (f"`{sid}`" in body or f"see {sid}" in body or f"({sid})" in body)
     })
     deps_map[rid] = mentioned
-(WEB / "skill-deps.js").write_text(
+write_out("skill-deps.js",
     "// Skill dependency map.\n"
-    f"const SKILL_DEPS = {json.dumps(deps_map, indent=2)};\n",
-    encoding="utf-8",
-)
+    f"const SKILL_DEPS = {json.dumps(deps_map, indent=2)};\n")
 total_with_deps = sum(1 for v in deps_map.values() if v)
 print(f"skill-deps.js: {total_with_deps}/{len(all_skill_ids)} skills have cross-references")
 
 # ── 6. adapters-data.js — preserve if exists ──
 if not (WEB / "adapters-data.js").exists():
-    (WEB / "adapters-data.js").write_text("const ADAPTERS = [];\n", encoding="utf-8")
+    write_out("adapters-data.js", "const ADAPTERS = [];\n")
 print("adapters-data.js: preserved")
 
 # ── 7. data.json — single source polled by the reactive store (store.js) ──
 import time
 
 _gstats = {}
-_gs = WEB / "graph-stats.js"
+_gs = STAGE / "graph-stats.js"
+if not _gs.exists():
+    _gs = WEB / "graph-stats.js"
 if _gs.exists():
     _txt = _gs.read_text(encoding="utf-8")
     _i, _j = _txt.find("{"), _txt.rfind("}")
@@ -465,8 +579,11 @@ data_json = {
     "agent_count": len(agents),
     "graph_stats": _gstats,
 }
-(WEB / "data.json").write_text(json.dumps(data_json, separators=(",", ":")), encoding="utf-8")
+write_out("data.json", json.dumps(data_json, separators=(",", ":")))
 print("data.json: written (reactive store source)")
+
+publish_stage()
+print(f"published {len(list(STAGE.iterdir()))} generated files to {WEB}")
 
 subprocess.run(
     [sys.executable, str(REPO / "scripts" / "gen-catalog-static.py")],

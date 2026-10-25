@@ -78,6 +78,6 @@ Alert on:
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Five node types are explicit.
+- [ ] The workflow has one trigger.
+- [ ] Failure has a terminal path.

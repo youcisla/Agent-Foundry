@@ -6,6 +6,8 @@ description: 'Plan an end-to-end test pyramid: which flows to E2E, which to inte
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # E2E Test Strategy
@@ -78,8 +80,18 @@ Rules:
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Putting every flow in E2E because it is end-to-end.
+- Sharing one seeded user across parallel tests.
+- Relying on production data or saved dumps.
+- A test that passes only when run alone.
+
+## Verification Checklist
+
+- [ ] Each behavior sits at the cheapest layer that can catch it.
+- [ ] E2E set is limited to costly regressions.
+- [ ] Tests seed deterministic, unique data.
+- [ ] Auth state is created without manual steps.
+- [ ] The suite passes in parallel and in isolation.
 
 ## Test Integrity Rules
 

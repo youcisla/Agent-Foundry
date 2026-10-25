@@ -69,7 +69,7 @@ Trigger: "knowledge-extract — draft a skill from this pattern"
 
 Input: the capture from Step 3
 
-Output: skills/core/draft-<name>/SKILL.md
+Output: plans/skills/drafts/<name>/SKILL.md (gitignored; never in an active root)
 ```
 
 The skill draft follows the standard template (frontmatter, when to use, procedure, anti-patterns, verification checklist).
@@ -97,7 +97,7 @@ If the trigger doesn't fire, rewrite the description.
 - Anti-patterns section has real content
 - You've used it 3+ times successfully
 
-Move from `skills/core/draft-<name>/` to `skills/core/<name>/`. Add to CHANGELOG and `catalog/decisions.md`.
+Move from `plans/skills/drafts/<name>/` to `skills/core/<name>/` only after `./scripts/validate.sh` passes. Add to CHANGELOG and `catalog/decisions.md`.
 
 **Reject** if:
 - Trigger is too generic (fires too often)

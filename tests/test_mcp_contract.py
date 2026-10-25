@@ -1,6 +1,7 @@
 import unittest
 
-from agent_foundry.mcp_server import TOOLS
+from agent_foundry.config import Config
+from agent_foundry.mcp_server import TOOLS, McpServer
 
 
 class McpContractTests(unittest.TestCase):
@@ -30,3 +31,55 @@ class McpContractTests(unittest.TestCase):
             self.assertIn(key, props)
         self.assertIn("kind", props["verifier"]["properties"])
         self.assertIn("spec", props["verifier"]["properties"])
+
+
+class McpProtocolTests(unittest.TestCase):
+    def setUp(self):
+        self.server = McpServer(Config())
+
+    def test_non_object_message_is_invalid_request(self):
+        response = self.server.handle(["not", "an", "object"])
+        self.assertEqual(response["error"]["code"], -32600)
+
+    def test_notifications_get_no_response(self):
+        self.assertIsNone(self.server.handle(
+            {"jsonrpc": "2.0", "method": "tools/list"}))
+        self.assertIsNone(self.server.handle(
+            {"jsonrpc": "2.0", "method": "notifications/initialized"}))
+
+    def test_unknown_method_is_method_not_found(self):
+        response = self.server.handle(
+            {"jsonrpc": "2.0", "id": 1, "method": "nope"})
+        self.assertEqual(response["error"]["code"], -32601)
+
+    def test_unknown_tool_is_invalid_params(self):
+        response = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "nope", "arguments": {}},
+        })
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_extra_argument_key_rejected_by_schema(self):
+        response = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "plan", "arguments": {
+                "prompt": "x", "surprise": 1}},
+        })
+        self.assertTrue(response["result"]["isError"])
+        self.assertIn("surprise", response["result"]["content"][0]["text"])
+
+    def test_missing_required_argument_rejected(self):
+        response = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "plan", "arguments": {"max_results": 3}},
+        })
+        self.assertTrue(response["result"]["isError"])
+
+    def test_valid_arguments_reach_handler(self):
+        response = self.server.handle({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "plan", "arguments": {"prompt": "x"}},
+        })
+        # No index in the default config: validation passed, handler failed.
+        self.assertTrue(response["result"]["isError"])
+        self.assertIn("index", response["result"]["content"][0]["text"].lower())

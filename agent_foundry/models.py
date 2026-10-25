@@ -1,9 +1,34 @@
 """Pydantic data models for Agent Foundry."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+CostStatus = Literal["reported", "estimated", "unknown"]
+
+
+@dataclass
+class CallRecord:
+    """One provider attempt. Content-free: models, counts, timing and cost only.
+
+    `cost_status` is provenance, not a billing guarantee: "reported" means the
+    provider/library returned usage, "estimated" means a cost without usage,
+    and "unknown" means usage was absent (never treat it as free).
+    """
+    role: str = "primary"          # primary | fallback | repair | judge | rerank
+    requested_model: str = ""
+    model: str = ""                # actual model, when the provider reports it
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cached_tokens: int = 0
+    duration_seconds: float = 0.0
+    status: str = "ok"             # ok | error | judge status
+    attempt_index: int = 1         # chain/retry ordinal
+    repair_index: int = 0
+    cost_usd: float = 0.0
+    cost_status: CostStatus = "unknown"
 
 
 class TokenEstimate(BaseModel):
@@ -55,6 +80,9 @@ class SkillIndex(BaseModel):
     skills: list[SkillManifest]
     skill_paths: dict[str, str] = Field(default_factory=dict)
     skill_stats: dict[str, list[int]] = Field(default_factory=dict)  # path -> [size, mtime_ns]
+    root: str = ""
+    root_mtime_ns: int = 0
+    warnings: list[str] = Field(default_factory=list)
 
 
 # ===== Planner =====
@@ -112,14 +140,20 @@ class ExecuteResponse(BaseModel):
     model: str = ""
     structured_output: Any | None = None
     schema_valid: bool | None = None
+    schema_status: Literal["pass", "fail", "not_requested"] = "not_requested"
     verifier_verdict: Literal["pass", "fail", "unknown"] | None = None
+    verifier_status: Literal["pass", "fail", "unknown", "not_requested"] = "not_requested"
+    verifier_error: str | None = None
     trace_digest: str = ""
     phases: dict[str, float] | None = None
     attempts: int = 1
     repairs: int = 0
     output_ref: str | None = None
+    cost_status: CostStatus = "unknown"
+    full_output_available: bool = True
     failure_kind: Literal[
-        "provider", "schema", "policy", "attest", "budget", "internal"
+        "provider", "schema", "policy", "attest", "budget", "internal",
+        "unknown_skill"
     ] | None = None
 
 
@@ -151,15 +185,19 @@ class LoopResponse(BaseModel):
     judged: bool = False
     judge_status: str | None = None
     cost_usd: float = 0.0
+    model: str = ""
     session_id: int | None = None
     trace_digest: str = ""
     phases: dict[str, float] | None = None
     attempts: int = 1
     repairs: int = 0
     output_ref: str | None = None
+    cost_status: CostStatus = "unknown"
+    full_output_available: bool = True
     compacted_turns: int = 0
     failure_kind: Literal[
-        "provider", "schema", "policy", "attest", "budget", "internal"
+        "provider", "schema", "policy", "attest", "budget", "internal",
+        "unknown_skill", "session_conflict"
     ] | None = None
 
 
@@ -169,6 +207,7 @@ class LoopResumeRequest(BaseModel):
     model: str | None = None
     seed: int | None = None
     temperature: float | None = None
+    expected_revision: int | None = None  # optimistic concurrency; None = current
 
 
 # ===== Index =====

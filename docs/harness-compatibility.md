@@ -3,6 +3,13 @@
 Verified against vendor documentation on 2026-10-18. Agent Foundry ships one
 canonical skill set; adapters only translate discovery paths.
 
+The skill installer (`agent-foundry-install`, Node 22.14+) never installs the
+Python runtime. Install it separately with `pip install agent-foundry-runtime`;
+runtime commands use the distinct `agent-foundry-runtime` bin, so PATH order
+between the npm and PyPI packages does not matter. The bare `agent-foundry`
+name remains a compatibility alias from both packages until at least
+2027-06-30.
+
 ## Discovery matrix
 
 | Harness | Global skills root | Project skills root | Instructions | Other |
@@ -29,8 +36,8 @@ Some tools (Windsurf, Cline, Copilot, Aider, Continue) consume rules or
 point their native rule file at this repo's `AGENTS.md`, or copy the relevant
 block into `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`,
 or the tool's documented rule directory. Skills remain available through the
-CLI (`agent-foundry run`) and MCP, even when the harness cannot load them
-natively.
+CLI (`agent-foundry-runtime run`) and MCP, even when the harness cannot load
+them natively.
 
 ## Dos
 
@@ -83,7 +90,7 @@ natively.
 
 | Status | Meaning |
 | --- | --- |
-| `tested` | Installer and indexer smoke test pass; 41 skills land at the documented root |
+| `tested` | Installer and indexer smoke test pass; every catalog skill lands at the documented root |
 | `coming-soon` | No working adapter; target does not expose a stable discovery path |
 
 All 14 adapters are `tested` by `scripts/test-install.js`, which installs every

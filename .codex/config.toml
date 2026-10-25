@@ -21,11 +21,11 @@ web_search = "live"
 # Persistent instructions appended to every prompt (additive).
 persistent_instructions = "Follow the Agent Foundry AGENTS.md guidance. Use the orchestrator when available (curl http://127.0.0.1:8765/health to check) for plan-then-execute workflows."
 
-# MCP servers — Agent Foundry does not require MCP, but exposing the
-# daemon as MCP lets Codex route skill execution through it.
+# MCP servers — Agent Foundry does not require MCP. `agent-foundry mcp`
+# speaks MCP over stdio; `agent-foundry serve` starts the HTTP daemon instead.
 [mcp_servers.agent-foundry]
 command = "agent-foundry"
-args = ["serve", "--port", "8765"]
+args = ["mcp"]
 startup_timeout_sec = 10
 
 # Multi-agent roles — Agent Foundry ships two native agents

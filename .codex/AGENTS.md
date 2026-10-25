@@ -32,13 +32,14 @@ a shared parent folder.
 
 ## MCP Servers
 
-Agent Foundry does **not** require MCP servers. The orchestrator (`agent-foundry serve`)
-is the only external service the user might enable. Recommended baseline:
+Agent Foundry does **not** require MCP servers. `agent-foundry mcp` is the
+stdio MCP server; `agent-foundry serve` is the HTTP daemon. Recommended MCP
+baseline:
 
 ```toml
 [mcp_servers.agent-foundry]
 command = "agent-foundry"
-args = ["serve", "--port", "8765"]
+args = ["mcp"]
 startup_timeout_sec = 10
 ```
 

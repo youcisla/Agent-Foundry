@@ -1,73 +1,89 @@
 ---
 name: engram-routing
-description: "Route prompts via N-gram keyed lookup table (Engram-style conditional memory). Use when prompts are frequent and trigger patterns should match in O(1) instead of linear scan."
-version: 0.1.0
+description: "Use an approved, hash-keyed routing instinct to annotate a repeated prompt before the planner ranks skills. Use when a prompt pattern recurs and routing should reuse prior evidence."
+version: 0.2.0
+license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
-# engram-routing
+# Engram Routing
 
-Engram-style routing for skill selection. The matcher is inverted:
+The runtime includes an Engram-style lookup over approved routing instincts.
+It annotates the planner result, not replaces it, and is not a hard fast path.
 
-> **Conditional memory via scalable lookup.** We don't recompute the skill
-> match for every prompt — we hash the prompt's N-gram signature and look it
-> up in a precomputed table.
+## What ships
 
-## When to use
+- `agent_foundry/logging_db.py`: multi-head N-gram lookup, instinct storage
+- `agent_foundry/daemon.py`: `GET /engram` and `/plan` annotation
+- CLI: `learn`, `instincts`, `instinct-approve`
 
-- A prompt pattern repeats across sessions (same user, similar tasks)
-- Linear scan over 41 skills is wasteful for hot patterns
-- You want O(1) routing for the top 5% of prompts that drive 80% of usage
+An instinct is a trigger pattern learned from execution history. It becomes
+eligible only after it is approved and its confidence clears the caller's
+threshold.
 
-## Procedure
+## How lookup works
 
-### 1 - Build the lookup table
+1. Normalize the prompt and derive ordered N-gram heads.
+2. Look up approved instincts by their stored hashes.
+3. Require at least two heads to agree, except legacy single-head rows.
+4. Prefer a project-scoped row only after it has enough samples.
+5. Return the best match with a gate score from keyword overlap.
 
-Normalize the prompt to lowercase, strip punctuation, tokenize on
-whitespace. Generate 2-grams and 3-grams from the token sequence. For each
-N-gram, compute a stable hash (e.g. SHA-1 truncated to 16 hex chars).
+The daemon uses a higher confidence floor for `/plan` annotation than for a
+direct `/engram` query. Inspect the current constants in `daemon.py` rather
+than assuming a value.
 
-### 2 - Index by skill
+## Inspect and approve
 
-For each N-gram, record which skill(s) historically matched it and
-with what confidence. This is the Engram table.
+```bash
+agent-foundry learn
+agent-foundry instincts
+agent-foundry instincts --approved
+agent-foundry instincts --explain <id>
+agent-foundry instinct-approve <id>
+```
 
-### 3 - Route via lookup
+`learn` analyzes the execution log and updates instinct confidence. It prints
+new and updated counts plus the learned patterns.
 
-For an incoming prompt: extract its N-grams, hash them, look up each
-in the table. If a high-confidence match exists, dispatch directly.
-Otherwise, fall back to the standard `plan` flow.
+Direct lookup:
 
-### 4 - Update from feedback
+```bash
+curl "http://127.0.0.1:8765/engram?prompt=review%20the%20auth%20middleware"
+```
 
-When the standard plan flow matches a skill for a prompt, record the
-N-gram hash → skill mapping in the Engram table. Over time, hot prompts
-get O(1) routing.
+A hit includes the skill id, trigger pattern, confidence, sample count, scope,
+and gate score. A miss returns null; that is a normal cold-start result.
+
+## What `/plan` does with a hit
+
+`/plan` still runs the planner. When an Engram hit clears the confidence and
+gate-score checks, the response gains an `engram_cache_hit` field. Treat that
+field as evidence about routing, not as a substitute for the plan.
+
+## Limits
+
+- A hash hit alone is weak evidence; the gate score must also clear its floor.
+- Unapproved instincts never route.
+- New prompts usually miss. Falling back to the planner is expected.
+- Lookup is an indexed database query, not a guarantee of constant-time
+  behavior under every load.
+- The table learns from completed executions; a fresh install has no history.
 
 ## Anti-patterns
 
-- Do NOT use Engram routing as the only routing mechanism — fall back to
-  plan for cold/cold-warm prompts.
-- Do NOT let the Engram table grow unbounded — cap at 10k entries; evict
-  LRU when full.
-- Do NOT trust Engram matches above confidence 0.95 without a verification
-  pass — fast routing must not bypass quality.
+- Hard-routing on hash equality without the gate score.
+- Approving instincts from a handful of runs.
+- Treating `/engram` as a complete planner.
+- Letting unapproved or stale patterns accumulate without review.
+- Claiming a hit rate the repository has not measured.
 
-## Verification
+## Verification Checklist
 
-After implementing, run the smoke test:
-
-```python
-python scripts/smoke-test.py
-# Should report: Engram table size, hit rate, fallback rate
-```
-
-## Hash and Gate Contract
-
-- Normalize before hashing: NFKC, casefold, strip accents, collapse whitespace.
-- Tokenize with a Unicode-aware pattern. ASCII-only regexes silently break non-Latin prompts.
-- Hash ordered trigrams under three independent salts. A set-sorted single hash loses order and repetition.
-- Match when at least two heads agree. Legacy single-head rows match on head 0 until relearned.
-- Route only approved instincts whose sample count clears the project floor.
-- A hash hit returns a gate score from keyword overlap. Blend it with the planner score; never hard-route on hash equality alone.
-- Persist head 0, head 2, and head 3 in `instincts` and test a French or Arabic prompt plus a word-order pair.
+- [ ] `learn` runs against a populated execution log.
+- [ ] `instincts --approved` lists the pattern used for the test.
+- [ ] `/engram` returns a hit for the known prompt and null for an unrelated one.
+- [ ] `/plan` still returns a full plan when an Engram hit exists.
+- [ ] The response names the matched instinct and its confidence.

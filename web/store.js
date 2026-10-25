@@ -2,10 +2,9 @@
  * Agent Foundry — tiny framework-free reactive store.
  *
  * First paint uses the data embedded at build time (SKILLS / AGENTS / GRAPH_STATS),
- * so there is no loading flash. startLive() then keeps the UI in sync WITHOUT a
- * manual refresh:
- *   • Production (static hosting): polls data.json + refetches on window focus.
- *   • Local dev: instant push via Server-Sent Events from the FastAPI daemon.
+ * so there is no loading flash and no background traffic on static hosting.
+ * Local development may opt in to SSE by loading a page with ?live=1; the
+ * browser then fetches once on demand via refetch(). There is no polling.
  * Consumers call subscribe(fn) and re-render from get().
  */
 (function (global) {
@@ -21,11 +20,14 @@
     live: false,
   };
 
+  // Full-content signature: editing a description while keeping the same IDs
+  // and counts must still notify subscribers.
   function signature(s) {
     return JSON.stringify({
-      n: s.skillCount, a: s.agentCount,
-      sk: (s.skills || []).map((x) => x.id),
-      ag: (s.agents || []).map((x) => x.id),
+      sk: s.skills || [],
+      ag: s.agents || [],
+      n: s.skillCount,
+      a: s.agentCount,
       g: s.graphStats,
     });
   }
@@ -60,10 +62,11 @@
   function startLive(opts) {
     opts = opts || {};
     const dataUrl = opts.dataUrl || "data.json";
-    const pollMs = opts.pollMs || 15000;
     const sseUrl = opts.sseUrl || "http://127.0.0.1:8765/events";
 
-    // Local-dev instant updates via SSE. Opt-in: pass sseUrl or load with ?live=1.
+    // Local-dev instant updates via SSE, opt-in with ?live=1. The daemon
+    // requires a token for /events, so this fails closed in a browser; it is
+    // only useful with an explicitly enabled dev endpoint.
     const isLocal = ["localhost", "127.0.0.1", ""].includes(global.location.hostname);
     const wantSse = !!(opts.sseUrl || new URLSearchParams(global.location.search).has("live"));
     if ("EventSource" in global && wantSse && isLocal) {
@@ -82,12 +85,6 @@
         })
         .catch(() => { /* daemon not running */ });
     }
-
-    // Production-safe polling + refetch when the tab regains focus.
-    setInterval(() => { if (!document.hidden) refetch(dataUrl); }, pollMs);
-    global.addEventListener("focus", () => refetch(dataUrl));
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refetch(dataUrl); });
-    refetch(dataUrl); // catch anything changed between build and page load
   }
 
   global.AFStore = { get, subscribe, apply, refetch, startLive, signature };

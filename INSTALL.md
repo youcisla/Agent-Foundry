@@ -1,8 +1,17 @@
 # Install
 
-Agent Foundry is a Python package (`agent-foundry`) plus a cross-platform installer. It installs a local daemon that plans, dispatches, executes, and logs skill runs. Works on macOS, Linux, and Windows. Python 3.10-3.14, or Node 22.14+ for the installer-only path.
+Agent Foundry has two independent install lanes. Install one or both.
 
-## Quick install
+| Lane | Installs | Requires | Command |
+| --- | --- | --- | --- |
+| Skills | Skill folders for your harness plus the CLI index | Node 22.14+ | `agent-foundry-install` |
+| Runtime | CLI, local daemon, MCP stdio server | Python 3.10-3.14 | `agent-foundry-runtime` |
+
+A skills-only install never runs Python. A runtime-only install never needs
+Node. Both lanes can coexist because they expose different command names, so
+PATH order does not matter.
+
+## Skills install (Node 22.14+)
 
 macOS / Linux / Git Bash:
 
@@ -16,42 +25,51 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/scripts/install.ps1 | iex
 ```
 
-From npm (cross-platform, Node 22.14+):
+Or run the installer from npm without a global install (any OS). The explicit
+`--package` plus bin form selects the Node installer even when the Python
+package is also installed:
+
+```bash
+npx --yes --package @youcisla/agent-foundry agent-foundry-install
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --list
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --harness=codex --dry-run
+```
+
+A global install exposes the same bin:
 
 ```bash
 npm install -g @youcisla/agent-foundry
-agent-foundry            # auto-detect harness and install
-agent-foundry --list     # show all supported targets
+agent-foundry-install --list
 ```
 
-From PyPI (Python 3.10-3.14, includes the CLI and MCP runtime):
+Every harness gets each skill as a direct child of its real discovery root.
+See [docs/harness-compatibility.md](docs/harness-compatibility.md) for the
+path matrix and the dos and don'ts.
+
+## Runtime install (Python 3.10-3.14, no Node)
 
 ```bash
 pip install agent-foundry-runtime
-agent-foundry doctor
-uvx agent-foundry-runtime mcp
+agent-foundry-runtime init      # writes config.toml and the first skill index
+agent-foundry-runtime doctor
+uvx agent-foundry-runtime mcp   # MCP stdio server, no install needed
 ```
 
-Harness paths, quirks, and dos/don'ts:
-[docs/harness-compatibility.md](docs/harness-compatibility.md).
-
-Then set an API key:
+`agent-foundry-runtime serve` creates the daemon bearer token at
+`~/.config/agent-foundry/daemon.token`. Then set an API key:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-...   # macOS / Linux
 $env:ANTHROPIC_API_KEY="sk-..."   # Windows PowerShell
 ```
 
-The shell installer is idempotent (re-run to update). It:
+## Compatibility alias
 
-1. Checks for Python 3.10-3.14.
-2. Clones the repo to `~/.agent-foundry`.
-3. Creates a venv at `~/.config/agent-foundry/venv` and runs `pip install -e .`.
-4. Links each skill into `~/.claude/skills/<skill>` and the plugin into
-   `~/.claude/plugins/agent-foundry` (plugin optional; skills do not need it).
-5. Runs `agent-foundry init` (writes `~/.config/agent-foundry/config.toml` + the first skill index).
-
-On Windows the `.ps1` and `.bat` scripts delegate to the same `scripts/install.js` Node entry point, which handles directory junctions with hard-link and copy fallbacks.
+`agent-foundry` still works as a compatibility alias from either package, so
+existing commands keep running. Because two packages can install the same
+name, do not rely on it in scripts: use `agent-foundry-install` for the Node
+installer and `agent-foundry-runtime` for the Python CLI. The alias is kept
+until at least 2027-06-30.
 
 ## Harness install
 
@@ -60,10 +78,10 @@ documented discovery root. It records what it installed in
 `.agent-foundry-installed.json` and never deletes user-authored skills.
 
 ```bash
-node scripts/install.js --list
-node scripts/install.js --harness=codex --dry-run
-node scripts/install.js --harness=codex
-node scripts/install.js --harness=cursor --copy   # portable copy
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --list
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --harness=codex --dry-run
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --harness=codex
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --harness=cursor --copy
 ```
 
 | Target | Skill root |
@@ -84,32 +102,38 @@ node scripts/install.js --harness=cursor --copy   # portable copy
 | `zed` | `~/.agents/skills/` |
 
 Every run also refreshes `~/.config/agent-foundry/skills/`, the dedicated root
-the CLI indexer ranks. Keeping it separate prevents `agent-foundry plan` from
-matching unrelated skills installed by other packages.
-
-## Install profiles
-
-```bash
-AF_PROFILE=minimal curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash   # skills only, no daemon
-AF_PROFILE=core    curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash   # skills + daemon (default)
-AF_PROFILE=full    curl -fsSL https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/install.sh | bash   # skills + daemon + hooks
-```
+the CLI indexer ranks. Keeping it separate prevents `agent-foundry-runtime plan`
+from matching unrelated skills installed by other packages.
 
 ## Manual install
+
+Runtime only (no Node):
+
+```bash
+pip install agent-foundry-runtime
+agent-foundry-runtime init
+```
+
+Skills only (no Python), from a checkout:
 
 ```bash
 git clone https://github.com/youcisla/Agent-Foundry.git ~/.agent-foundry
 cd ~/.agent-foundry
-pip install -e .
-agent-foundry init
+node scripts/install.js --harness=claude-code
+```
 
-# Claude Code: one link per skill, directly under the skills root
+Claude Code: one link per skill, directly under the skills root:
+
+```bash
 mkdir -p ~/.claude/skills
 for d in "$PWD"/skills/*/*; do
   [ -f "$d/SKILL.md" ] && ln -s "$d" "$HOME/.claude/skills/$(basename "$d")"
 done
+```
 
-# Cross-tool root read by Codex, Zed, Gemini, Kimi, and others
+Cross-tool root read by Codex, Zed, Gemini, Kimi, and others:
+
+```bash
 mkdir -p ~/.agents/skills
 for d in "$PWD"/skills/*/*; do
   [ -f "$d/SKILL.md" ] && ln -s "$d" "$HOME/.agents/skills/$(basename "$d")"
@@ -120,41 +144,44 @@ done
 
 In Claude Code:
 
-```
+```text
 /plan "audit this API"          # rank the skills that match
 /af   "build a react component" # plan + execute the top skill
 ```
 
-Or from the CLI:
+Or from the CLI (Python runtime):
 
 ```bash
-agent-foundry plan "kill generic AI slop"
-agent-foundry run  "refactor the API design"
-agent-foundry doctor            # health-check config, index, daemon, API key
-agent-foundry --help
+agent-foundry-runtime plan "kill generic AI slop"
+agent-foundry-runtime run  "refactor the API design"
+agent-foundry-runtime doctor            # health-check config, index, daemon, API key
+agent-foundry-runtime --help
 ```
 
 ## Verify the install
 
 ```bash
-agent-foundry doctor            # config / index / daemon / API key
-python3 scripts/foundry-eval.py # quality gate: 44 passed, 0 failed
-./scripts/validate.sh           # skill lint: 41 skills, 0 failed
+agent-foundry-runtime doctor        # config / index / daemon / API key
+python3 scripts/foundry-eval.py     # skill quality gate
+./scripts/validate.sh               # skill lint
 ```
 
 ## Uninstall
 
 ```bash
-rm ~/.claude/plugins/agent-foundry   # remove the plugin symlink (macOS/Linux)
+npm uninstall -g @youcisla/agent-foundry        # global Node installer, if installed
+pip uninstall agent-foundry-runtime             # Python runtime, if installed
+rm ~/.claude/plugins/agent-foundry              # plugin symlink (macOS/Linux)
 find ~/.claude/skills ~/.agents/skills -maxdepth 1 -type l -lname '*Agent-Foundry*' -delete
-rm -rf ~/.agent-foundry              # remove the repo
-rm -rf ~/.config/agent-foundry       # remove config, venv, and logs
+rm -rf ~/.config/agent-foundry                  # config, index, logs, daemon token
+rm -rf ~/.agent-foundry                         # manual clone, if you made one
 ```
 
 On Windows, remove the equivalent paths under `%USERPROFILE%` and `%APPDATA%\agent-foundry`.
 
 ## Requirements
 
-- Python 3.10-3.14 (for the daemon) or Node 22.14+ (for the installer-only path)
+- Node 22.14+ for the skill installer (skills-only installs need no Python)
+- Python 3.10-3.14 for the runtime, daemon, and MCP server (no Node required)
 - macOS, Linux, or Windows
 - An Anthropic or OpenAI API key (the daemon uses LiteLLM, so any supported model works)

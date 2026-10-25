@@ -16,14 +16,12 @@ After applying: confirm each of the 7 steps appears in the response in order, an
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- Running every discipline on a one-line change.
+- Claiming a constraint passed without evidence.
+- Re-asking for approval the user already gave.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] One entry discipline is named.
+- [ ] Each binding constraint has pass, fail, or unverified.
+- [ ] The report separates changes from checks.

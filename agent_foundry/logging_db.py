@@ -7,14 +7,17 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import stat
 import re
 from collections import Counter, defaultdict
+from dataclasses import asdict, is_dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 import hashlib
 import math
 import unicodedata
+from contextlib import closing
 
 # Engram-style N-gram constants
 ENGRAM_STOPWORDS = frozenset({
@@ -118,7 +121,7 @@ def engram_lookup(db_path: Path, prompt: str, min_confidence: float = 0.25,
     legacy = _legacy_hash(prompt)
     if not heads[0]:
         return None
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         rows = conn.execute(
             """SELECT id, source_skill_id, trigger_pattern, confidence, samples,
@@ -169,7 +172,7 @@ def engram_lookup(db_path: Path, prompt: str, min_confidence: float = 0.25,
         "matched_via": "engram",
     }
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_meta (
@@ -206,7 +209,9 @@ CREATE TABLE IF NOT EXISTS executions (
     completion_tokens INTEGER NOT NULL DEFAULT 0,
     cached_tokens INTEGER NOT NULL DEFAULT 0,
     request_meta_json TEXT,
-    run_config_json TEXT
+    run_config_json TEXT,
+    cost_status TEXT,
+    calls_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_executions_ts ON executions(timestamp);
 CREATE INDEX IF NOT EXISTS idx_executions_skill ON executions(skill_id);
@@ -226,6 +231,9 @@ CREATE TABLE IF NOT EXISTS loop_sessions (
     turns INTEGER NOT NULL DEFAULT 0,
     output TEXT,
     history_json TEXT,
+    revision INTEGER NOT NULL DEFAULT 0,
+    claim_id TEXT,
+    claim_expires TEXT,
     created DATETIME NOT NULL,
     updated DATETIME NOT NULL
 );
@@ -367,7 +375,23 @@ MIGRATIONS: list[tuple[int, str]] = [
         "round_idx INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending',"
         "created DATETIME NOT NULL, updated DATETIME NOT NULL)"),
     (7, "CREATE INDEX IF NOT EXISTS idx_attempts_dedupe ON attempts(dedupe_hash)"),
+    (8, "ALTER TABLE loop_sessions ADD COLUMN revision INTEGER NOT NULL DEFAULT 0"),
+    (8, "ALTER TABLE loop_sessions ADD COLUMN claim_id TEXT"),
+    (8, "ALTER TABLE loop_sessions ADD COLUMN claim_expires TEXT"),
+    (9, "ALTER TABLE executions ADD COLUMN cost_status TEXT"),
+    (9, "ALTER TABLE executions ADD COLUMN calls_json TEXT"),
+    # Historical rows predate provenance tracking; mark them rather than
+    # leaving a NULL that could be mistaken for a reported zero.
+    (9, "UPDATE executions SET cost_status = 'unknown' WHERE cost_status IS NULL"),
 ]
+
+
+def _connect(db_path: Path, *, isolation_level: str | None = None) -> sqlite3.Connection:
+    """One connection policy: bounded lock wait for local files."""
+    conn = sqlite3.connect(str(db_path), isolation_level=isolation_level,
+                           timeout=5.0)
+    conn.execute("PRAGMA busy_timeout = 5000")
+    return conn
 
 
 def _stored_version(conn: sqlite3.Connection) -> int:
@@ -386,34 +410,56 @@ def _set_version(conn: sqlite3.Connection, version: int) -> None:
 
 
 def init_db(db_path: Path) -> None:
-    """Create or migrate the database. Additive only; refuses future versions."""
+    """Create or migrate the database. Additive only; refuses future versions.
+
+    A current database is accepted after one SELECT: ordinary reads never
+    rewrite schema metadata. WAL is enabled when this call creates the file;
+    existing databases keep their journal mode.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
-        conn.executescript(SCHEMA)
-        stored = _stored_version(conn)
+        has_meta = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_meta'"
+        ).fetchone()
+        stored = _stored_version(conn) if has_meta else 0
         if stored > SCHEMA_VERSION:
             raise RuntimeError(
                 f"database schema version {stored} is newer than supported "
                 f"{SCHEMA_VERSION}; upgrade agent-foundry"
             )
-        if stored == 0:
-            # No version marker: either a fresh DB (SCHEMA already complete) or
-            # an old DB. Run every migration; duplicate-column errors are the
-            # expected no-op for the fresh case.
-            pass
-        latest = stored
-        for version, sql in MIGRATIONS:
-            try:
-                conn.execute(sql)
-            except sqlite3.OperationalError as exc:
-                message = str(exc).lower()
-                if "duplicate column name" not in message and "already exists" not in message:
-                    raise
-            latest = version
-            _set_version(conn, latest)
-        if latest != SCHEMA_VERSION:
-            _set_version(conn, SCHEMA_VERSION)
+        if stored == SCHEMA_VERSION:
+            return
+        fresh = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='executions'"
+        ).fetchone() is None
+
+        conn.executescript(SCHEMA)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            if fresh:
+                _set_version(conn, SCHEMA_VERSION)
+            else:
+                for version, sql in MIGRATIONS:
+                    if version <= stored:
+                        continue
+                    try:
+                        conn.execute(sql)
+                    except sqlite3.OperationalError as exc:
+                        message = str(exc).lower()
+                        if ("duplicate column name" not in message
+                                and "already exists" not in message):
+                            raise
+                _set_version(conn, SCHEMA_VERSION)
+            conn.execute("COMMIT")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+        if fresh:
+            try:  # Local files benefit; network filesystems may not support WAL.
+                conn.execute("PRAGMA journal_mode=WAL")
+            except sqlite3.DatabaseError:
+                pass
     finally:
         conn.close()
 
@@ -437,9 +483,11 @@ def log_execution(db_path: Path, *, skill_id: str, prompt: str, output: str,
                   completion_tokens: int = 0,
                   cached_tokens: int = 0,
                   request_meta: dict | None = None,
-                  run_config: dict | None = None) -> int:
+                  run_config: dict | None = None,
+                  cost_status: str | None = None,
+                  calls: list | None = None) -> int:
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """INSERT INTO executions
@@ -448,8 +496,8 @@ def log_execution(db_path: Path, *, skill_id: str, prompt: str, output: str,
              judge_corr, judge_slop, judge_scope, judge_verdict, cost_usd,
              model, trace_digest, phases_json, repairs, output_ref, judge_status,
              failure_kind, prompt_tokens, completion_tokens, cached_tokens,
-             request_meta_json, run_config_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+             request_meta_json, run_config_json, cost_status, calls_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 datetime.now(timezone.utc).isoformat(),
                 skill_id, prompt, output, int(tokens_used), float(duration_seconds),
@@ -463,6 +511,8 @@ def log_execution(db_path: Path, *, skill_id: str, prompt: str, output: str,
                 int(prompt_tokens), int(completion_tokens), int(cached_tokens),
                 json.dumps(_jsonable(request_meta), sort_keys=True) if request_meta is not None else None,
                 json.dumps(_jsonable(run_config), sort_keys=True) if run_config is not None else None,
+                cost_status,
+                json.dumps(_jsonable(calls), sort_keys=True) if calls is not None else None,
             ),
         )
         return int(cur.lastrowid)
@@ -488,7 +538,7 @@ def list_executions(db_path: Path, skill_id: str | None = None,
         params.append(skill_id)
     sql += " ORDER BY id DESC LIMIT ? OFFSET ?"
     params.extend([limit, offset])
-    conn = sqlite3.connect(str(db_path))
+    conn = _connect(db_path)
     try:
         rows = conn.execute(sql, params).fetchall()
     finally:
@@ -512,9 +562,11 @@ def current_project_id(explicit: str | None = None) -> str:
 
 
 def _jsonable(value: Any) -> Any:
-    """Convert Pydantic models and containers into JSON-safe values."""
+    """Convert Pydantic models, dataclasses and containers into JSON-safe values."""
     if hasattr(value, "model_dump"):
         return value.model_dump()
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
     if isinstance(value, dict):
         return {k: _jsonable(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
@@ -531,7 +583,7 @@ def log_observation(db_path: Path, *, project_id: str, skill_id: str,
     init_db(db_path)
     prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
     judge = judge or {}
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """INSERT INTO observations
@@ -559,7 +611,7 @@ def log_policy_decision(db_path: Path, *, action_kind: str, decision: str,
                         binding_info: dict | None = None) -> int:
     """Record one policy decision for later audit."""
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """INSERT INTO policy_decisions
@@ -579,7 +631,7 @@ def get_skill_weights(db_path: Path) -> dict[str, float]:
     if not db_path.exists():
         return {}
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path))
+    conn = _connect(db_path)
     try:
         rows = conn.execute("SELECT skill_id, weight FROM skill_weights").fetchall()
     finally:
@@ -591,7 +643,7 @@ def create_loop_session(db_path: Path, prompt: str, skill_id: str,
                         history: list | None = None) -> int:
     init_db(db_path)
     now = datetime.now(timezone.utc).isoformat()
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """INSERT INTO loop_sessions
@@ -611,7 +663,7 @@ def update_loop_session(db_path: Path, session_id: int, *, status: str | None = 
                         history: list | None = None) -> None:
     init_db(db_path)
     now = datetime.now(timezone.utc).isoformat()
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         if status is not None:
             conn.execute("UPDATE loop_sessions SET status = ?, updated = ? WHERE id = ?",
@@ -633,11 +685,11 @@ def get_loop_session(db_path: Path, session_id: int) -> dict | None:
     if not db_path.exists():
         return None
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path))
+    conn = _connect(db_path)
     try:
         row = conn.execute(
             """SELECT id, prompt, skill_id, status, turns, output, history_json,
-                      created, updated
+                      created, updated, revision, claim_id, claim_expires
                FROM loop_sessions WHERE id = ?""",
             (session_id,),
         ).fetchone()
@@ -651,13 +703,97 @@ def get_loop_session(db_path: Path, session_id: int) -> dict | None:
         history = []
     return {"id": row[0], "prompt": row[1], "skill_id": row[2], "status": row[3],
             "turns": row[4], "output": row[5], "history": history,
-            "created": row[7], "updated": row[8]}
+            "created": row[7], "updated": row[8], "revision": row[9],
+            "claim_id": row[10], "claim_expires": row[11]}
+
+
+def claim_loop_session(db_path: Path, session_id: int, expected_revision: int,
+                       claim_id: str, *, ttl_seconds: int = 300) -> bool:
+    """Atomically claim one turn at `expected_revision`.
+
+    Returns False when another turn holds a live claim or the revision moved.
+    Claims are a local coordination guarantee, not remote exactly-once.
+    """
+    init_db(db_path)
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    expires = (now + timedelta(seconds=max(30, ttl_seconds))).isoformat()
+    conn = _connect(db_path, isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            """UPDATE loop_sessions
+                  SET claim_id = ?, claim_expires = ?, updated = ?
+                WHERE id = ? AND revision = ?
+                  AND (claim_id IS NULL OR claim_expires IS NULL
+                       OR claim_expires < ?)""",
+            (claim_id, expires, now_iso, session_id, expected_revision, now_iso),
+        )
+        conn.execute("COMMIT")
+        return cur.rowcount == 1
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
+
+
+def commit_loop_turn(db_path: Path, session_id: int, claim_id: str, *,
+                     status: str, output: str | None = None,
+                     history: list | None = None,
+                     increment_turn: bool = False) -> bool:
+    """Commit turn state in one transaction; only the claim holder may write."""
+    init_db(db_path)
+    now = datetime.now(timezone.utc).isoformat()
+    sets = ["status = ?", "updated = ?", "revision = revision + 1",
+            "claim_id = NULL", "claim_expires = NULL"]
+    params: list[Any] = [status, now]
+    if output is not None:
+        sets.append("output = ?")
+        params.append(output)
+    if history is not None:
+        sets.append("history_json = ?")
+        params.append(json.dumps(history, ensure_ascii=False))
+    if increment_turn:
+        sets.append("turns = turns + 1")
+    params.extend([session_id, claim_id])
+    conn = _connect(db_path, isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            f"UPDATE loop_sessions SET {', '.join(sets)} "
+            "WHERE id = ? AND claim_id = ?",
+            params,
+        )
+        conn.execute("COMMIT")
+        return cur.rowcount == 1
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
+
+
+def release_loop_claim(db_path: Path, session_id: int, claim_id: str) -> bool:
+    """Release a claim without committing a turn (crash/abort path)."""
+    init_db(db_path)
+    conn = _connect(db_path, isolation_level=None)
+    try:
+        cur = conn.execute(
+            """UPDATE loop_sessions
+                  SET claim_id = NULL, claim_expires = NULL, updated = ?
+                WHERE id = ? AND claim_id = ?""",
+            (datetime.now(timezone.utc).isoformat(), session_id, claim_id),
+        )
+        return cur.rowcount == 1
+    finally:
+        conn.close()
 
 
 def get_execution(db_path: Path, execution_id: int) -> dict | None:
     """Full execution row, including output_ref and request metadata."""
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path))
+    conn = _connect(db_path)
     try:
         conn.row_factory = sqlite3.Row
         row = conn.execute("SELECT * FROM executions WHERE id = ?", (execution_id,)).fetchone()
@@ -666,12 +802,38 @@ def get_execution(db_path: Path, execution_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def get_execution_accounting(db_path: Path, execution_id: int) -> dict | None:
+    """Cost evidence for one execution, including per-call provenance.
+
+    Rows written before schema v9 have no stored status or call records; they
+    report "unknown" instead of being silently treated as free.
+    """
+    init_db(db_path)
+    conn = _connect(db_path)
+    try:
+        row = conn.execute(
+            "SELECT id, cost_usd, cost_status, calls_json FROM executions WHERE id = ?",
+            (execution_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return None
+    try:
+        calls = json.loads(row[3]) if row[3] else []
+    except (TypeError, ValueError):
+        calls = []
+    status = row[2] or ("reported" if calls else "unknown")
+    return {"execution_id": row[0], "cost_usd": float(row[1] or 0.0),
+            "cost_status": status, "calls": calls}
+
+
 def update_execution_judge(db_path: Path, execution_id: int, *,
                            scores: dict | None, status: str,
                            model: str = "") -> bool:
     scores = scores or {}
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """UPDATE executions
@@ -696,7 +858,7 @@ def get_model_success_counts(db_path: Path, skill_id: str | None = None) -> list
         sql += " AND skill_id = ?"
         params.append(skill_id)
     sql += " GROUP BY skill_id, model"
-    conn = sqlite3.connect(str(db_path))
+    conn = _connect(db_path)
     try:
         rows = conn.execute(sql, params).fetchall()
     finally:
@@ -714,7 +876,7 @@ def repair_stale_sessions(db_path: Path, older_than_hours: int = 24) -> int:
         return 0
     init_db(db_path)
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=max(1, older_than_hours))).isoformat()
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """UPDATE loop_sessions SET status = 'failed', updated = ?
@@ -726,42 +888,105 @@ def repair_stale_sessions(db_path: Path, older_than_hours: int = 24) -> int:
         conn.close()
 
 
-def prune_db(db_path: Path, *, older_than_days: int, dry_run: bool = False,
-             class_days: dict[str, int] | None = None) -> dict:
-    """Delete rows older than the cutoff from append-only tables.
+def _prune_spill(root: Path, cutoff_ts: float, dry_run: bool) -> int:
+    """Count/remove regular spill files older than the cutoff.
 
-    `class_days` overrides the default cutoff per table, mirroring retention
-    classes: executions, observations, policy_decisions, perf_stats.
+    Only the owned spill root is touched: symlinked directories and files are
+    skipped, so cleanup can never escape it.
+    """
+    if root.is_symlink() or not root.is_dir():
+        return 0
+    removed = 0
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = [
+            d for d in dirnames if not os.path.islink(os.path.join(dirpath, d))
+        ]
+        for name in filenames:
+            path = Path(dirpath) / name
+            try:
+                st = path.lstat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(st.st_mode) or st.st_mtime >= cutoff_ts:
+                continue
+            removed += 1
+            if not dry_run:
+                try:
+                    path.unlink()
+                except OSError:
+                    removed -= 1
+    return removed
+
+
+def prune_db(db_path: Path, *, older_than_days: int, dry_run: bool = False,
+             class_days: dict[str, int] | None = None,
+             spill_root: Path | None = None) -> dict:
+    """Delete content-bearing rows and spill files older than the cutoff.
+
+    Retention classes: executions, observations, policy_decisions, perf_stats,
+    loop_sessions, attempts, instincts (unapproved only; approved rows are
+    user-curated learning and are never pruned), proposals (when that table
+    exists) and spill_artifacts (only when `spill_root` is supplied). Counts
+    are reported per class in dry-run and delete modes alike. This is local
+    retention, not encryption: content already copied elsewhere is out of
+    scope. Pruning is never automatic.
     """
     if older_than_days <= 0:
         raise ValueError("older_than_days must be > 0")
-    if not db_path.exists():
-        return {"executions": 0, "observations": 0, "policy_decisions": 0, "perf_stats": 0}
-    init_db(db_path)
-    tables = {
-        "executions": ("timestamp", "executions"),
-        "observations": ("timestamp", "observations"),
-        "policy_decisions": ("timestamp", "policy_decisions"),
-        "perf_stats": ("updated", "perf_stats"),
-    }
     overrides = class_days or {}
-    counts: dict[str, int] = {}
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    try:
-        for name, (column, table) in tables.items():
-            days = int(overrides.get(name, older_than_days))
-            if days <= 0:
-                counts[name] = 0
-                continue
-            cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-            count = conn.execute(
-                f"SELECT COUNT(*) FROM {table} WHERE {column} < ?", (cutoff,)
-            ).fetchone()[0]
-            counts[name] = int(count or 0)
-            if not dry_run and count:
-                conn.execute(f"DELETE FROM {table} WHERE {column} < ?", (cutoff,))
-    finally:
-        conn.close()
+    counts: dict[str, int] = {
+        "executions": 0, "observations": 0, "policy_decisions": 0,
+        "perf_stats": 0, "loop_sessions": 0, "attempts": 0, "instincts": 0,
+        "proposals": 0, "spill_artifacts": 0,
+    }
+    if db_path.exists():
+        init_db(db_path)
+        tables = {
+            "executions": ("timestamp", "executions"),
+            "observations": ("timestamp", "observations"),
+            "policy_decisions": ("timestamp", "policy_decisions"),
+            "perf_stats": ("updated", "perf_stats"),
+            "loop_sessions": ("updated", "loop_sessions"),
+            "attempts": ("updated", "attempts"),
+            "instincts": ("last_seen", "instincts"),
+        }
+        conn = _connect(db_path, isolation_level=None)
+        try:
+            # Future proposal tables are pruned only when they carry an age column.
+            if conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='proposals'"
+            ).fetchone():
+                columns = {
+                    r[1] for r in conn.execute("PRAGMA table_info(proposals)")
+                }
+                for candidate in ("updated", "created", "timestamp"):
+                    if candidate in columns:
+                        tables["proposals"] = (candidate, "proposals")
+                        break
+            for name, (column, table) in tables.items():
+                days = int(overrides.get(name, older_than_days))
+                if days <= 0:
+                    continue
+                cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+                where = f"{column} < ?"
+                if name == "instincts":
+                    where += " AND approved = 0"
+                count = conn.execute(
+                    f"SELECT COUNT(*) FROM {table} WHERE {where}", (cutoff,)
+                ).fetchone()[0]
+                counts[name] = int(count or 0)
+                if not dry_run and count:
+                    conn.execute(f"DELETE FROM {table} WHERE {where}", (cutoff,))
+        finally:
+            conn.close()
+    if spill_root is not None:
+        days = int(overrides.get("spill_artifacts", older_than_days))
+        if days > 0:
+            cutoff_ts = (
+                datetime.now(timezone.utc) - timedelta(days=days)
+            ).timestamp()
+            counts["spill_artifacts"] = _prune_spill(
+                Path(spill_root), cutoff_ts, dry_run)
     return counts
 
 
@@ -770,7 +995,7 @@ def start_attempt(db_path: Path, *, skill_id: str, model: str,
                   parent_id: int | None = None, round_idx: int = 0) -> int:
     init_db(db_path)
     now = datetime.now(timezone.utc).isoformat()
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             """INSERT INTO attempts
@@ -788,7 +1013,7 @@ def finish_attempt(db_path: Path, attempt_id: int, status: str) -> bool:
     if status not in ("ok", "failed", "skipped"):
         raise ValueError("status must be ok, failed, or skipped")
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute(
             "UPDATE attempts SET status = ?, updated = ? WHERE id = ?",
@@ -809,7 +1034,7 @@ def update_skill_weights(db_path: Path) -> int:
     init_db(db_path)
     now = datetime.now(timezone.utc).isoformat()
     updated = 0
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         rows = conn.execute(
             """SELECT skill_id,
@@ -854,7 +1079,7 @@ def set_feedback(db_path: Path, execution_id: int, feedback: int) -> bool:
     if feedback not in (1, -1):
         return False
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute("UPDATE executions SET feedback = ? WHERE id = ?", (feedback, execution_id))
         return cur.rowcount > 0
@@ -864,7 +1089,7 @@ def set_feedback(db_path: Path, execution_id: int, feedback: int) -> bool:
 def count_executions(db_path: Path) -> int:
     if not db_path.exists():
         return 0
-    with sqlite3.connect(str(db_path)) as conn:
+    with closing(_connect(db_path)) as conn:
         cur = conn.execute("SELECT COUNT(*) FROM executions")
         return int(cur.fetchone()[0])
 
@@ -874,7 +1099,7 @@ def get_stats(db_path: Path) -> dict:
              "fallback_count": 0, "avg_tokens": 0, "avg_duration": 0,
              "thumbs_up": 0, "thumbs_down": 0, "instincts_count": 0}
     try:
-        with sqlite3.connect(str(db_path)) as conn:
+        with closing(_connect(db_path)) as conn:
             row = conn.execute("SELECT COUNT(*) FROM executions").fetchone()
             stats["total_executions"] = row[0] if row else 0
             row = conn.execute("SELECT COUNT(*) FROM executions WHERE success = 1").fetchone()
@@ -908,7 +1133,7 @@ def learn(db_path: Path) -> dict:
     results = {"new_instincts": 0, "updated_instincts": 0, "patterns_found": [],
                "weights_updated": update_skill_weights(db_path)}
 
-    with sqlite3.connect(str(db_path)) as conn:
+    with closing(_connect(db_path)) as conn:
         rows = conn.execute(
             """SELECT skill_id, prompt, feedback, id FROM executions
                WHERE feedback IS NOT NULL AND success = 1
@@ -946,7 +1171,7 @@ def learn(db_path: Path) -> dict:
                 hashes = candidate
                 break
 
-        with sqlite3.connect(str(db_path)) as conn:
+        with closing(_connect(db_path)) as conn:
             existing = conn.execute(
                 "SELECT id, confidence, samples FROM instincts WHERE source_skill_id = ? AND trigger_pattern = ?",
                 (skill_id, pattern)
@@ -997,7 +1222,7 @@ def learn_scoped(db_path: Path, *, scope: str = "project",
     results = {"new_instincts": 0, "updated_instincts": 0, "patterns_found": [],
                "scope": scope, "project_id": pid}
 
-    conn = sqlite3.connect(str(db_path))
+    conn = _connect(db_path)
     try:
         if scope == "project":
             rows = conn.execute(
@@ -1056,7 +1281,7 @@ def learn_scoped(db_path: Path, *, scope: str = "project",
         confidence = (successes + 1.0) / (successes + failures + 2.0)
         evidence = max(1, successes + failures)
 
-        conn = sqlite3.connect(str(db_path), isolation_level=None)
+        conn = _connect(db_path, isolation_level=None)
         try:
             if scope == "project":
                 existing = conn.execute(
@@ -1112,7 +1337,7 @@ def learn_scoped(db_path: Path, *, scope: str = "project",
 def explain_instinct(db_path: Path, instinct_id: int) -> dict | None:
     """Return one instinct plus the observations that support it."""
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         row = conn.execute(
             """SELECT id, source_skill_id, trigger_pattern, confidence, samples,
@@ -1154,7 +1379,7 @@ def cluster_instincts(db_path: Path, *, min_overlap: float = 0.5,
                       min_shared: int = 2) -> list[dict]:
     """Group instincts whose trigger keywords overlap enough to suggest a skill."""
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         rows = conn.execute(
             """SELECT id, source_skill_id, trigger_pattern, confidence, samples,
@@ -1243,7 +1468,7 @@ def write_proposals(groups: list[dict], out_dir: Path) -> list[str]:
 def list_instincts(db_path: Path, approved_only: bool = False) -> list[dict]:
     """Return instincts as dicts."""
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cols = ("id, source_skill_id, trigger_pattern, confidence, samples, "
                 "approved, scope, project_id, successes, failures, evidence_count")
@@ -1260,7 +1485,7 @@ def list_instincts(db_path: Path, approved_only: bool = False) -> list[dict]:
 
 def approve_instinct(db_path: Path, instinct_id: int) -> bool:
     init_db(db_path)
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
+    conn = _connect(db_path, isolation_level=None)
     try:
         cur = conn.execute("UPDATE instincts SET approved = 1 WHERE id = ?", (instinct_id,))
         return cur.rowcount > 0

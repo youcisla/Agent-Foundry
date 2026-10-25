@@ -2,7 +2,10 @@
 name: cache-identity
 description: "Use when caching model results, latency, or artifacts: build a versioned key, bound the store, publish atomically, and never trust an unvalidated cache path."
 version: 0.1.0
+license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # cache-identity

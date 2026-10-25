@@ -11,6 +11,6 @@ Deep material that was moved out of the main skill body to keep it under the 150
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] Funnel step is named in the PR.
+- [ ] Events contain IDs and names only.
+- [ ] A rollback flag exists.

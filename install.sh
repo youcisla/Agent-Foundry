@@ -1,149 +1,70 @@
 #!/usr/bin/env bash
-# install.sh: install Agent Foundry (macOS / Linux / Git Bash on Windows)
+# install.sh: install Agent Foundry skills into a harness (macOS / Linux / Git Bash).
+#
+# Skills only: this requires Node.js 22.14+ and never installs Python.
+# The runtime is a separate, explicit step:
+#   pip install agent-foundry-runtime && agent-foundry-runtime init
 #
 # Idempotent: re-run to update.
 
-set -e
+set -euo pipefail
 
-REPO_URL="${AGENT_FOUNDRY_REPO:-https://github.com/youcisla/Agent-Foundry.git}"
-INSTALL_DIR="${AGENT_FOUNDRY_DIR:-$HOME/.agent-foundry}"
-PLUGIN_DIR="$HOME/.claude/plugins/agent-foundry"
-CONFIG_DIR="$HOME/.config/agent-foundry"
+if ! command -v node >/dev/null 2>&1; then
+  echo "ERROR: Node.js 22.14+ is required for the skill installer." >&2
+  echo "       Runtime-only installs need no Node: pip install agent-foundry-runtime" >&2
+  exit 1
+fi
+if ! node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=14)?0:1)'; then
+  echo "ERROR: Node.js 22.14+ is required (found $(node --version))." >&2
+  exit 1
+fi
 
-echo "Agent Foundry install"
-echo "  repo:    $REPO_URL"
-echo "  install: $INSTALL_DIR"
-echo "  plugin:  $PLUGIN_DIR"
-echo
-
-# Profile selection: minimal, core (default), full
-AF_PROFILE="${AF_PROFILE:-core}"
-echo "  profile: $AF_PROFILE"
-
-OS="$(uname -s)"
-case "$OS" in
-  Linux)  PLATFORM=linux ;;
-  Darwin) PLATFORM=mac ;;
-  MINGW*|MSYS*|CYGWIN*)
-    # Git Bash / MSYS / Cygwin on Windows. The native shell installer below
-    # relies on macOS/Linux idioms, so delegate to the cross-platform Node
-    # installer instead. First clone (if needed), then hand off.
-    if ! command -v node >/dev/null 2>&1; then
-      echo "ERROR: Node.js 22.14+ is required to install on Windows under Git Bash." >&2
-      echo "       Install from https://nodejs.org, or use scripts/install.ps1 / install.bat." >&2
-      exit 1
-    fi
-    if [ ! -d "$INSTALL_DIR/.git" ]; then
-      echo "Cloning repo to $INSTALL_DIR ..."
-      mkdir -p "$(dirname "$INSTALL_DIR")"
-      git clone --depth=1 "$REPO_URL" "$INSTALL_DIR"
-    else
-      (cd "$INSTALL_DIR" && git pull --depth=1 --ff-only) || true
-    fi
-    echo "Windows detected (Git Bash). Launching the Node installer..."
-    exec node "$INSTALL_DIR/scripts/install.js" "$@"
+# Profiles were retired in favor of two independent lanes. Keep the old variable
+# as a deprecation notice instead of silently changing its meaning.
+case "${AF_PROFILE:-}" in
+  "")
     ;;
-  *) echo "ERROR: unsupported OS '$OS'. supports macOS/Linux/Windows." >&2; exit 1 ;;
-esac
-
-# 1) Python 3.10-3.14
-PY="${PYTHON:-python3}"
-if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)'; then
-  echo "ERROR: Python 3.10-3.14 required (have $($PY --version))." >&2; exit 1
-fi
-
-# 2) Clone or pull
-if [ -d "$INSTALL_DIR/.git" ]; then
-  echo "Updating existing repo at $INSTALL_DIR ..."
-  (cd "$INSTALL_DIR" && git pull --depth=1 --ff-only) || true
-else
-  echo "Cloning repo to $INSTALL_DIR ..."
-  mkdir -p "$(dirname "$INSTALL_DIR")"
-  git clone --depth=1 "$REPO_URL" "$INSTALL_DIR"
-fi
-
-cd "$INSTALL_DIR"
-
-# 3) venv + editable install
-VENV_DIR="$CONFIG_DIR/venv"
-if [ ! -d "$VENV_DIR" ]; then
-  echo "Creating venv at $VENV_DIR ..."
-  "$PY" -m venv "$VENV_DIR"
-fi
-# shellcheck disable=SC1091
-source "$VENV_DIR/bin/activate"
-pip install --upgrade pip >/dev/null
-pip install -e . >/dev/null
-
-# 4) Install skills at Claude Code's discovery root.
-# Claude scans direct children of ~/.claude/skills only, so link each skill
-# individually instead of the grouped skills/ tree.
-SKILLS_DIR="$HOME/.claude/skills"
-mkdir -p "$SKILLS_DIR"
-for skill_dir in "$INSTALL_DIR"/skills/*/*; do
-  [ -f "$skill_dir/SKILL.md" ] || continue
-  skill_name="$(basename "$skill_dir")"
-  if [ ! -e "$SKILLS_DIR/$skill_name" ]; then
-    ln -s "$skill_dir" "$SKILLS_DIR/$skill_name"
-  fi
-done
-linked=0
-for link in "$SKILLS_DIR"/*; do
-  [ -L "$link" ] || continue
-  case "$(readlink "$link")" in
-    "$INSTALL_DIR"/*) linked=$((linked + 1)) ;;
-  esac
-done
-echo "Linked $linked Agent Foundry skills into $SKILLS_DIR"
-
-# Dedicated CLI index root: only Agent Foundry skills, not every harness skill.
-INDEX_SKILLS_DIR="$CONFIG_DIR/skills"
-mkdir -p "$INDEX_SKILLS_DIR"
-for skill_dir in "$INSTALL_DIR"/skills/*/*; do
-  [ -f "$skill_dir/SKILL.md" ] || continue
-  skill_name="$(basename "$skill_dir")"
-  if [ ! -e "$INDEX_SKILLS_DIR/$skill_name" ]; then
-    ln -s "$skill_dir" "$INDEX_SKILLS_DIR/$skill_name"
-  fi
-done
-
-# Optional: Claude plugin install for agents/commands. Not required for skills.
-if [ ! -e "$PLUGIN_DIR" ]; then
-  echo "Symlinking plugin to $PLUGIN_DIR ..."
-  mkdir -p "$(dirname "$PLUGIN_DIR")"
-  ln -s "$INSTALL_DIR" "$PLUGIN_DIR"
-fi
-
-# 5) Initialize (writes config + first index)
-if agent-foundry init --force 2>&1 | tail -1; then :; else
-  echo "WARN: agent-foundry init failed; you can retry later." >&2
-fi
-
-# 6) Profile-specific component selection
-case "$AF_PROFILE" in
-  full)
-    # Make hooks executable
-    if [ -d "hooks" ]; then
-      chmod +x hooks/*.sh 2>/dev/null || true
-    fi
+  minimal|core|full)
+    echo "NOTE: AF_PROFILE is retired; skills install by default and the runtime is separate:" >&2
+    echo "      pip install agent-foundry-runtime && agent-foundry-runtime init" >&2
     ;;
-  minimal)
-    # Remove daemon support (skills only)
-    echo "  (minimal: daemon not installed; use agent-foundry commands directly)"
-    ;;
-  core|*)
-    # Everything installed (default)
+  *)
+    echo "ERROR: unknown AF_PROFILE '$AF_PROFILE' (profiles are retired)." >&2
+    echo "       Skills install by default; install the runtime with pip install agent-foundry-runtime." >&2
+    exit 1
     ;;
 esac
 
+# Prefer the installer shipped beside this script when run from a checkout.
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+
+run_installer() {
+  if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/scripts/install.js" ]; then
+    local install_js="$SCRIPT_DIR/scripts/install.js"
+    case "$(uname -s 2>/dev/null || echo Windows)" in
+      MINGW*|CYGWIN*|MSYS*)
+        if command -v cygpath >/dev/null 2>&1; then
+          install_js="$(cygpath -w "$install_js")"
+        fi
+        ;;
+    esac
+    node "$install_js" "$@"
+    return
+  fi
+  if ! command -v npx >/dev/null 2>&1; then
+    echo "ERROR: npx not found; install Node.js 22.14+ (includes npm/npx)." >&2
+    exit 1
+  fi
+  npx --yes --package @youcisla/agent-foundry agent-foundry-install "$@"
+}
+
+run_installer "$@" || exit $?
+
 echo
-echo "Installed."
-echo "Next steps:"
-echo "  1) Set your API key:"
-echo "       export ANTHROPIC_API_KEY=sk-..."
-echo "     (or OPENAI_API_KEY)"
-echo "  2) Use slash commands in Claude Code:"
-echo "       /plan \"build a react component\""
-echo "       /af   \"build a react component\""
-echo "  3) CLI options:"
-echo "       agent-foundry --help"
+echo "Skills installed."
+echo "Runtime (CLI, daemon, MCP) is a separate, optional step:"
+echo "  pip install agent-foundry-runtime"
+echo "  agent-foundry-runtime init"

@@ -6,6 +6,8 @@ description: 'Decompose any workflow into a DAG: trigger → conditions → acti
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Workflow Decompose
@@ -71,5 +73,15 @@ if eligible_users.empty:
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- A workflow with several triggers and no separation.
+- Retry without a max attempt or dead-letter path.
+- A condition with no observable skip reason.
+- Success with no metric or alert.
+
+## Verification Checklist
+
+- [ ] Trigger, conditions, actions, retry, and observe are explicit.
+- [ ] The workflow has one trigger.
+- [ ] Every branch has a skip or failure outcome.
+- [ ] Retry limits and dead-letter handling are defined.
+- [ ] Success emits a metric or log that can alert.

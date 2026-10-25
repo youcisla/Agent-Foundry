@@ -11,6 +11,7 @@ from pathlib import Path
 import click
 
 from .config import Config, init_config, LOG_DB_PATH
+from .local_auth import config_fingerprint, ensure_token, host_allowed
 from .indexer import (
     build_index,
     get_index_cached,
@@ -25,15 +26,25 @@ from .models import (
 )
 
 
-def _ensure_daemon(cfg: Config) -> bool:
-    """Best-effort daemon health check (lazy start is run elsewhere)."""
+def _daemon_identity(cfg: Config) -> dict | None:
+    """Return the /health body when an Agent Foundry daemon answers."""
     try:
         import httpx
         url = f"http://127.0.0.1:{cfg.core.daemon_port}/health"
         r = httpx.get(url, timeout=0.5)
-        return r.status_code == 200
+        if r.status_code != 200:
+            return None
+        body = r.json()
+        if body.get("service") != "agent-foundry":
+            return None
+        return body
     except Exception:
-        return False
+        return None
+
+
+def _ensure_daemon(cfg: Config) -> bool:
+    """Best-effort daemon health check (lazy start is run elsewhere)."""
+    return _daemon_identity(cfg) is not None
 
 
 def _start_daemon(cfg: Config) -> bool:
@@ -44,9 +55,11 @@ def _start_daemon(cfg: Config) -> bool:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_file = log_path.open("ab")
     pid_file = Path.home() / ".config" / "agent-foundry" / "daemon.pid"
+    ensure_token(cfg)
     try:
         proc = subprocess.Popen(
             [sys.executable, "-m", "agent_foundry.cli", "serve",
+             "--config", str(cfg.config_path),
              "--port", str(cfg.core.daemon_port), "--detach"],
             stdout=log_file, stderr=log_file, start_new_session=True,
         )
@@ -54,38 +67,63 @@ def _start_daemon(cfg: Config) -> bool:
     except Exception:
         return False
 
-    import httpx
-    url = f"http://127.0.0.1:{cfg.core.daemon_port}/health"
     for _ in range(50):
-        try:
-            r = httpx.get(url, timeout=0.5)
-            if r.status_code == 200:
-                return True
-        except Exception:
-            pass
+        if _ensure_daemon(cfg):
+            return True
         _t.sleep(0.1)
     return False
 
 
+def _client_timeout(cfg: Config) -> float:
+    """Bound the wait by the provider's worst case plus margin.
+
+    A timeout does not cancel remote inference; the message says so rather
+    than inviting a blind paid retry.
+    """
+    attempts = max(1, cfg.core.executor_retries + 1)
+    return float(max(30.0, cfg.core.executor_timeout_seconds * attempts + 15))
+
+
 def _call_or_daemon(cfg: Config, method: str, path: str, payload: dict,
-                     timeout: float = 30.0) -> dict:
+                     timeout: float | None = None) -> dict:
     """POST/GET via daemon (lazy-start if needed)."""
     import httpx
     base = f"http://127.0.0.1:{cfg.core.daemon_port}"
-    if not _ensure_daemon(cfg):
+    identity = _daemon_identity(cfg)
+    if identity is None:
         if not _start_daemon(cfg):
             raise click.ClickException(
                 f"Could not start daemon on port {cfg.core.daemon_port}"
             )
+        identity = _daemon_identity(cfg) or {}
+    if identity.get("config_id") and \
+            identity["config_id"] != config_fingerprint(cfg):
+        raise click.ClickException(
+            "A daemon is running with a different configuration. Stop it and "
+            "run `agent-foundry serve` again so the client and daemon agree."
+        )
 
     url = f"{base}{path}"
+    headers = {"Authorization": f"Bearer {ensure_token(cfg)}"}
+    limit = timeout if timeout is not None else _client_timeout(cfg)
     try:
         if method == "GET":
-            r = httpx.get(url, timeout=timeout)
+            r = httpx.get(url, headers=headers, timeout=limit)
         else:
-            r = httpx.post(url, json=payload, timeout=timeout)
+            r = httpx.post(url, json=payload, headers=headers, timeout=limit)
+    except httpx.TimeoutException:
+        raise click.ClickException(
+            f"Daemon did not answer within {limit:.0f}s. The request may still "
+            "be running remotely; check `agent-foundry status` before retrying, "
+            "because a retry can spend provider tokens again."
+        )
     except Exception as e:
         raise click.ClickException(f"HTTP error: {e}")
+    if r.status_code == 401:
+        raise click.ClickException(
+            "Daemon rejected the local token. Delete "
+            f"{cfg.core.daemon_token_path} and run `agent-foundry serve` again."
+        )
     if r.status_code not in (200, 400):
         raise click.ClickException(f"Daemon returned {r.status_code}: {r.text[:200]}")
     try:
@@ -138,14 +176,21 @@ def cmd_init(ctx, force, skills_dir):
 
 
 @cli.command("index")
+@click.option("--strict", is_flag=True,
+              help="Fail on malformed, unreadable, or duplicate skills")
 @click.pass_context
-def cmd_index(ctx):
+def cmd_index(ctx, strict):
     """Rebuild the skill index from disk."""
     cfg = ctx.obj["cfg"]
     skills_dir = Path(cfg.core.skills_dir).expanduser()
     if not skills_dir.exists():
         raise click.ClickException(f"skills_dir does not exist: {skills_dir}")
-    idx = build_index(skills_dir)
+    try:
+        idx = build_index(skills_dir, strict=strict)
+    except ValueError as exc:
+        raise click.ClickException(str(exc))
+    for warning in idx.warnings:
+        click.echo(f"WARN: {warning}", err=True)
     out = Path(cfg.core.index_path).expanduser()
     write_index(idx, out)
     invalidate_cache(out)
@@ -197,14 +242,17 @@ def cmd_cost_report(ctx, cheapest, only_core, only_optional):
 
 @cli.command("plan")
 @click.argument("prompt")
-@click.option("--max", "max_results", type=int, default=None, help="Top N")
+@click.option("--max", "max_results", type=click.IntRange(1, 1000),
+              default=None, help="Top N")
 @click.pass_context
 def cmd_plan(ctx, prompt, max_results):
     """Rank skills for a prompt."""
     cfg = ctx.obj["cfg"]
-    if max_results:
-        cfg.planner.max_results = max_results
-    payload = {"prompt": prompt, "max_results": cfg.planner.max_results}
+    payload = {
+        "prompt": prompt,
+        "max_results": (max_results if max_results is not None
+                        else cfg.planner.max_results),
+    }
     data = _call_or_daemon(cfg, "POST", "/plan", payload)
     results = data.get("results", [])
     if not results:
@@ -378,11 +426,11 @@ def cmd_doctor(ctx):
     else:
         click.echo(f"[FAIL] Config not found: {cfg.config_path}")
         ok = False
-    idx_path = cfg.core.index_path
-    if os.path.exists(str(idx_path)):
+    idx_path = Path(cfg.core.index_path).expanduser()
+    if idx_path.exists():
         click.echo(f"[PASS] Index: {idx_path}")
         from .indexer import read_index
-        idx = read_index(Path(idx_path).expanduser())
+        idx = read_index(idx_path)
         if idx:
             real = [s for s in idx.skills if not s.is_fallback]
             click.echo(f"[PASS] Skills indexed: {len(real)}")
@@ -395,21 +443,18 @@ def cmd_doctor(ctx):
     weights = get_skill_weights(LOG_DB_PATH)
     if weights:
         click.echo(f"[PASS] Learned skill weights: {len(weights)}")
-    graph = Path(__file__).resolve().parent.parent / "web" / "graph-stats.js"
-    if graph.exists():
-        click.echo(f"[PASS] Knowledge graph stats: {graph.name}")
+    identity = _daemon_identity(cfg)
+    if identity:
+        click.echo(
+            f"[PASS] Daemon reachable at port {cfg.core.daemon_port} "
+            f"({identity.get('skills_indexed', 0)} skills indexed)"
+        )
     else:
-        click.echo("[WARN] Knowledge graph stats missing (run graphify)")
-    import httpx
-    try:
-        r = httpx.get(f"http://127.0.0.1:{cfg.core.daemon_port}/health", timeout=2)
-        click.echo(f"[PASS] Daemon reachable at port {cfg.core.daemon_port}")
-    except Exception:
         click.echo(f"[WARN] Daemon not reachable (lazy-start on next command)")
     import os as _os
     ak = _os.environ.get("ANTHROPIC_API_KEY", _os.environ.get("OPENAI_API_KEY", ""))
     if ak:
-        click.echo(f"[PASS] API key set ({ak[:8]}...)")
+        click.echo("[PASS] API key set (value redacted)")
     else:
         click.echo(f"[FAIL] No API key set (ANTHROPIC_API_KEY or OPENAI_API_KEY)")
         ok = False
@@ -464,7 +509,11 @@ def cmd_consult(ctx, need):
     for r in resp.results[:5]:
         click.echo(f"  {r.skill_id}  (score {r.score})")
         click.echo(f"    {r.description[:100]}")
-    click.echo(f"\nTo install: agent-foundry install {r.skill_id} (TODO)")
+    click.echo(f"\nSelected: {r.skill_id}")
+    click.echo(
+        "Execute it with: agent-foundry execute --skill "
+        f"{r.skill_id} \"<prompt>\"  (skills must be installed first; "
+        "see INSTALL.md)")
 
 
 @cli.command("serve")
@@ -485,6 +534,17 @@ def cmd_serve(ctx, port, host, detach):
         cfg = dataclasses.replace(
             cfg, core=dataclasses.replace(cfg.core, daemon_port=port)
         )
+
+    if not host_allowed(host, cfg):
+        raise click.ClickException(
+            f"Refusing to bind non-loopback host {host!r}. Set "
+            "daemon_allow_remote = true in config.toml only if you have "
+            "verified the surrounding network protections."
+        )
+    if not cfg.config_path.exists():
+        Path(cfg.config_path).parent.mkdir(parents=True, exist_ok=True)
+        cfg.save()
+    ensure_token(cfg)
 
     from .daemon import create_app
     app = create_app(cfg)
@@ -551,12 +611,16 @@ def cmd_rejudge(ctx, execution_id, model):
 @click.option("--observations-days", type=int, default=None)
 @click.option("--policy-days", type=int, default=None)
 @click.option("--perf-days", type=int, default=None)
+@click.option("--sessions-days", type=int, default=None)
+@click.option("--attempts-days", type=int, default=None)
+@click.option("--instincts-days", type=int, default=None)
 @click.option("--dry-run", is_flag=True, help="Report counts without deleting")
 @click.option("--yes", is_flag=True, help="Skip the confirmation prompt")
 @click.pass_context
 def cmd_prune(ctx, older_than_days, executions_days, observations_days,
-              policy_days, perf_days, dry_run, yes):
-    """Delete old executions, observations, policy decisions, and perf stats."""
+              policy_days, perf_days, sessions_days, attempts_days,
+              instincts_days, dry_run, yes):
+    """Delete old execution, session, learning, and artifact content."""
     from .logging_db import prune_db
     if older_than_days <= 0:
         raise click.ClickException("--older-than-days must be > 0")
@@ -566,6 +630,9 @@ def cmd_prune(ctx, older_than_days, executions_days, observations_days,
             "observations": observations_days,
             "policy_decisions": policy_days,
             "perf_stats": perf_days,
+            "loop_sessions": sessions_days,
+            "attempts": attempts_days,
+            "instincts": instincts_days,
         }.items() if value is not None
     }
     if not dry_run and not yes:
@@ -578,7 +645,9 @@ def cmd_prune(ctx, older_than_days, executions_days, observations_days,
             click.echo("Aborted — nothing deleted.")
             return
     counts = prune_db(LOG_DB_PATH, older_than_days=older_than_days,
-                      dry_run=dry_run, class_days=class_days)
+                      dry_run=dry_run, class_days=class_days,
+                      spill_root=(Path(ctx.obj["cfg"].core.spill_root).expanduser()
+                                  if ctx.obj["cfg"].core.spill_root else None))
     click.echo(json.dumps({"dry_run": dry_run, "counts": counts}, indent=2))
 
 

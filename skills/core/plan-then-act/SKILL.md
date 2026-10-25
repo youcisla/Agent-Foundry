@@ -1,88 +1,85 @@
 ---
 name: plan-then-act
-description: Plan first, then act. State the plan in one sentence BEFORE any tool
-  call. Every Bash call must include a description field explaining WHY. Use on every
-  non-trivial task. Use when a task has multiple steps and the order matters.
-version: 0.1.0
+description: Plan first, then act. State the plan in one sentence before making the
+  first tool call, then keep each step bounded. Use when a task has multiple steps
+  and the order matters.
+version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Plan Then Act
 
-State the plan in one sentence before any tool call. Every Bash call must include a `description` field explaining WHY.
+State the plan once, execute it in bounded steps, and verify each step. This
+skill owns execution cadence; `plan-before-code` owns the spec gate.
 
-## Core Patterns
+## Procedure
 
-### 1. Plan-First with Tool-Description
+### 1 - State the plan
 
-Every complex task starts with a plan BEFORE any tool call. Every Bash tool call includes a `description` field explaining WHY.
+One sentence: goal, ordered phases, and the first action.
 
 ```
-ASSISTANT: "Big task. Plan: build [system] — [architecture]. [features]. Then [verification]. First — [step]."
-ASSISTANT: Bash(command=..., description="Why this command is needed")
+Plan: build [X] by [A], then [B], then verify with [C]. First: [action].
 ```
 
-The `description` field is mandatory. It structures the agent's own reasoning about what the tool call achieves.
+Do not narrate every tool call. A short plan prevents drift; constant
+commentary adds noise.
 
-### 2. create-Then-Verify Loop
+### 2 - Execute one bounded step at a time
 
-Every write is immediately followed by verification:
-1. create file(s)
-2. Start the runtime
-3. Take screenshot / check console / run typecheck
-4. examine back the output, inspect for errors
-5. Iterate based on evidence
+Each step should produce an observable result. After a change, run the narrowest
+check that can fail: a targeted test, a typecheck, a request, a screenshot.
 
-Anti-pattern: write files then move on without testing them.
+### 3 - Batch independent inspections
 
-### 3. Batching Independent Calls
+Group reads and searches that do not depend on each other. Serialize changes
+that touch the same file or depend on a previous result.
 
-Batch parallel reads and writes that don't depend on each other:
-- Multiple examine calls in one turn for initial codebase understanding
-- Multiple create calls for independent subsystems
-- Bash + examine in parallel when read doesn't depend on bash output
+### 4 - Keep coherent code together
 
-### 4. Massive Single-File Outputs (Coherent Subsystems)
+Co-locate tightly coupled logic in one module when that makes the behavior
+easier to follow. Split when responsibilities are independently testable,
+several consumers need only part of the module, or the file becomes hard to
+navigate. File length alone is not a reason to split.
 
-When generating code, co-locate tightly-coupled logic in single files. Extract only when:
-- The file exceeds 500 lines
-- A file has multiple responsibilities that are independently testable
-- A module has multiple consumers that don't need the full file
+### 5 - Verify behavior, not just compilation
 
-Works because: 1M context window holds the full codebase; single-file coherence avoids cross-file import inconsistencies.
+For UI work, exercise the real page and inspect the rendered result. For API
+work, call the endpoint. For data changes, query the row. A successful build is
+not a behavior check.
 
-### 5. Headless Playtesting with Real Browser Tools
+### 6 - Stop on the defined condition
 
-When building UI, run a real browser. Take screenshots. Click through flows. Compare to design. Don't trust "it compiled."
+Name the stop condition in the plan: tests pass, the requested behavior is
+observed, or a checkpoint is reached. Do not keep expanding scope after it.
 
 ## When to Use
 
-- Any task beyond a single known-command execution
+- Multi-step tasks where order matters
 - Multi-file changes
 - UI work where visual correctness matters
-- Code generation across multiple subsystems
+- Work that can drift from the stated goal
 
-## When NOT to Use
+## When Not to Use
 
-- Trivial single-tool operations
-- Pure read-only queries
-
-## Verification
-
-After applying: confirm every Bash call has a `description` field, every write is followed by a verify step, and independent calls are batched.
-
+- A single known-command execution
+- A pure read-only query
 
 ## Anti-patterns
 
-- Skipping verification when the change "feels small"
-- Reasoning by analogy without a real example
-- Acting on a claim you have not verified this session
-- Choosing speed over accuracy when accuracy is what the task requires
-
+- A plan that is restated after every tool call.
+- Writing files and moving on without a check.
+- Batching dependent calls and guessing the result.
+- Continuing past the stop condition into unrequested work.
+- Claiming success from a compile or a diff alone.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] The plan and first action were stated before execution.
+- [ ] Steps ran in the planned order, or a deviation was explained.
+- [ ] Each change was followed by a targeted check.
+- [ ] The final check exercises the requested behavior.
+- [ ] The stop condition was met without scope creep.

@@ -7,6 +7,8 @@ description: Before planning any change, query live data (DB, API, analytics, lo
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Measure First
@@ -70,8 +72,9 @@ Sources: [DB query / API / logs]
 
 Planning based on the order things were requested. The user asked for feature X but the data says Y is the bottleneck — fix Y first.
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Planning from the requested order instead of measured impact.
+- Citing a dashboard number without its date and query.
+- Optimizing a path only a handful of users reach.
 ## Composes With
 
 - `verify-first` — uses live data as one triangle source
@@ -81,9 +84,11 @@ Planning based on the order things were requested. The user asked for feature X 
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] The decisive metric and its time window are named.
+- [ ] The number came from a query or live source.
+- [ ] The bottleneck finding records what, implication, and source.
+- [ ] The plan order matches the measured bottleneck.
+- [ ] Confounders and missing data are stated.
 
 ## Benchmark Gate
 

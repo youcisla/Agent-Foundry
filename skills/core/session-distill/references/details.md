@@ -12,27 +12,21 @@ Deep material that was moved out of the main skill body to keep it under the 150
 | Before handoff | Other agent/person needs the context |
 | Weekly (Friday) | Distill the week into one doc |
 
-## Auto-trigger Option
+## Optional Helper
 
-Add to your hooks config:
+`hooks/session-end.sh` is a manual helper, not a registered hook. It writes the
+artifact only when invoked:
 
-```json
-{
-  "hooks": {
-    "SessionEnd": [
-      {
-        "matcher": "*",
-        "hooks": [{
-          "type": "command",
-          "command": "bash ~/.agent-foundry/hooks/session-distill.sh"
-        }]
-      }
-    ]
-  }
-}
+```bash
+bash hooks/session-end.sh --transcript ./transcript.json
 ```
 
-The hook reads the current transcript and writes the structured artifact.
+Raw transcript persistence and model distillation are separate environment
+opt-ins (`AGENT_FOUNDRY_SESSION_PERSIST=1`,
+`AGENT_FOUNDRY_SESSION_DISTILL=1`). Without them the helper stores no
+transcript and calls no model. Do not add a `SessionEnd` hook unless the
+harness is known to pass a transcript; hook payload shapes are harness-specific
+and are not tested by this repository.
 
 ## Anti-patterns
 

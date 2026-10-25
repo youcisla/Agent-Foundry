@@ -1,63 +1,70 @@
 ---
 name: persistent-memory
-description: Persistent context across sessions for any agent — captures tool calls,
-  file edits, and decisions; compresses the transcript with AI; injects relevant past
-  context into future sessions. Works with Claude Code, Codex, Gemini, Hermes, OpenCode.0).
-  Use when persisting context across sessions or threading memory across agents.
-version: 0.1.0
+description: "Decide when a cross-session memory backend is worth adopting, then set capture, retention, redaction, and injection limits before enabling it. Use when an agent must recall decisions across sessions and the harness has no built-in memory."
+version: 0.2.0
 license: Apache-2.0
 author: Agent Foundry Contributors
+status: active
+source: local
 ---
 
 # Persistent Memory
 
-A cross-session persistent memory system for AI agents. Captures every tool call, file edit, and decision; compresses the transcript; injects relevant past context into future sessions.
+Instruction-only guidance for adopting a cross-session memory backend. No
+memory service, hook, or database ships with this skill.
 
-## When to Use
+The license field records Apache-2.0 for this skill's text. Any backend you
+choose carries its own license and terms; check them separately.
 
-- Long-running projects where context compounds across sessions
-- You want every agent action logged, compressed, and retrievable
-- Repeated question: "what did we do about X last week?"
-- Multiple agents working on the same repo (shared memory)
+## The decision
 
-## How It Works
+Adopt a backend only when all three are true:
 
-1. **Capture**: every tool call and file edit is recorded via hooks
-2. **Compress**: an AI model summarizes the session into observations
-3. **Store**: observations are persisted to a knowledge graph
-4. **Inject**: relevant past observations are injected into future sessions
+1. The harness loses context that the next session genuinely needs.
+2. Project docs and a short handoff note cannot carry that context.
+3. You can name what is captured, where it is stored, and how it is deleted.
 
-## Platform Support
+If any answer is missing, write a handoff note instead.
 
-| Platform | Status |
-|----------|--------|
-| Claude Code | ✅ Full support |
-| Codex | ✅ Full support |
-| Cursor | ✅ Full support |
-| Gemini CLI | ✅ Full support |
-| Hermes | ✅ Full support |
-| OpenCode | ✅ Full support |
+## What a backend must specify
 
-## Installation
+| Question | Required answer |
+|---|---|
+| Capture scope | Which events: prompts, tool calls, file paths, outputs? |
+| Redaction | Which patterns are removed before storage, and when? |
+| Storage | Local file, local database, or remote service? Encryption at rest? |
+| Retention | How long, and what triggers deletion? |
+| Injection | Maximum characters or tokens added to a future prompt? |
+| Failure mode | What happens when the backend is unavailable? |
+| Exit | How does a user disable capture and delete existing records? |
 
-Refer to the upstream repository for the latest install instructions.
+## Adoption procedure
 
-## Key Concepts
+1. Record the answers above in the project's docs, not only in chat.
+2. Start in a scratch project with a canary secret in the transcript.
+3. Verify the canary never appears in stored records or injected context.
+4. Cap injection to the smallest useful window; review what was injected.
+5. Run one session with the backend disabled to confirm work continues.
+6. Enable it project-wide only after steps 1-5 pass.
 
-- **Entity**: a thing being tracked (user, codebase, decision, file)
-- **Observation**: a fact about an entity (the decision made, the file changed)
-- **Relation**: a link between two entities (this depends on that)
-- **Cross-session injection**: before each session starts, relevant past observations are pulled and injected into the prompt
+## Platform scope
+
+Harness integrations differ and change. This repository does not certify
+Claude Code, Codex, Cursor, Gemini, Hermes, or OpenCode support. Check the
+backend's own documentation for the current adapter and test it in your
+environment before relying on it.
 
 ## Anti-patterns
 
-- Using this as a substitute for project docs (it captures state, not design rationale)
-- Expecting it to work without configuring the platform adapter
-- Relying on it for first session (no history to inject yet)
-
+- Capturing transcripts before redaction is configured.
+- Using memory as a substitute for project docs or design rationale.
+- Enabling injection with no size cap or review step.
+- Keeping records with no deletion path.
+- Assuming a first session has history to inject.
 
 ## Verification Checklist
 
-- [ ] The claim or action has been verified against a live source
-- [ ] The output matches the request's scope (no scope creep)
-- [ ] Slop markers are absent (filler, hedging, emoji headers)
+- [ ] A canary secret was absent from storage and from injected context.
+- [ ] The injection cap is configured and visibly enforced.
+- [ ] Deleting records removes them from every configured store.
+- [ ] A session with the backend disabled still completes.

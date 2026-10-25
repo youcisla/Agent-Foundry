@@ -281,7 +281,7 @@ class ExecutorRoutingTests(unittest.TestCase):
             return ("ok", 5, 0.01)
 
         with patch("agent_foundry.executor.complete", fake):
-            resp = execute(ExecuteRequest(skill_id="x", prompt="p"),
+            resp = execute(ExecuteRequest(skill_id="generic-reasoning", prompt="p"),
                            model="primary-model", skill_paths={},
                            fallback_models=["backup-model"])
         self.assertTrue(resp.success)
@@ -301,7 +301,7 @@ class ExecutorRoutingTests(unittest.TestCase):
             raise AuthError("invalid api key")
 
         with patch("agent_foundry.executor.complete", fake):
-            resp = execute(ExecuteRequest(skill_id="x", prompt="p"),
+            resp = execute(ExecuteRequest(skill_id="generic-reasoning", prompt="p"),
                            model="primary-model", skill_paths={},
                            fallback_models=["backup-model"])
         self.assertFalse(resp.success)
@@ -320,7 +320,7 @@ class StructuredOutputTests(unittest.TestCase):
         with patch("agent_foundry.executor.complete",
                    lambda messages, **kw: ('{"answer": "yes"}', 5, 0.0)):
             resp = execute(
-                ExecuteRequest(skill_id="x", prompt="p",
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p",
                                output_schema=self.SCHEMA),
                 model="m", skill_paths={},
             )
@@ -334,7 +334,7 @@ class StructuredOutputTests(unittest.TestCase):
         with patch("agent_foundry.executor.complete",
                    lambda messages, **kw: (fenced, 5, 0.0)):
             resp = execute(
-                ExecuteRequest(skill_id="x", prompt="p",
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p",
                                output_schema=self.SCHEMA),
                 model="m", skill_paths={},
             )
@@ -350,7 +350,7 @@ class StructuredOutputTests(unittest.TestCase):
 
         with patch("agent_foundry.executor.complete", fake):
             resp = execute(
-                ExecuteRequest(skill_id="x", prompt="p",
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p",
                                output_schema=self.SCHEMA),
                 model="m", skill_paths={},
             )
@@ -363,7 +363,7 @@ class StructuredOutputTests(unittest.TestCase):
         with patch("agent_foundry.executor.complete",
                    lambda messages, **kw: ("still not json", 5, 0.0)):
             resp = execute(
-                ExecuteRequest(skill_id="x", prompt="p",
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p",
                                output_schema=self.SCHEMA),
                 model="m", skill_paths={},
             )
@@ -559,13 +559,48 @@ class DaemonTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             index_path = Path(d) / "index.json"
             write_index(build_index(ROOT / "skills"), index_path)
-            cfg = dataclasses.replace(
-                Config(), core=dataclasses.replace(Config().core, index_path=str(index_path))
+            token_file = Path(d) / "daemon.token"
+            token_file.write_text("test-token\n", encoding="utf-8")
+            core = dataclasses.replace(
+                Config().core, index_path=str(index_path),
+                daemon_trusted_hosts=["testserver"],
+                daemon_token_path=str(token_file),
             )
+            cfg = dataclasses.replace(Config(), core=core)
             client = TestClient(create_app(cfg))
-            r = client.post("/plan", json={"prompt": "design a REST API for payments"})
+            r = client.post("/plan", json={"prompt": "design a REST API for payments"},
+                            headers={"Authorization": "Bearer test-token"})
             self.assertEqual(r.status_code, 200)
             self.assertGreaterEqual(len(r.json()["results"]), 1)
+
+    def test_sensitive_route_requires_token(self):
+        from fastapi.testclient import TestClient
+        import dataclasses
+        from agent_foundry.daemon import create_app
+        from agent_foundry.local_auth import config_fingerprint
+
+        with tempfile.TemporaryDirectory() as d:
+            index_path = Path(d) / "index.json"
+            write_index(build_index(ROOT / "skills"), index_path)
+            token_file = Path(d) / "daemon.token"
+            token_file.write_text("test-token\n", encoding="utf-8")
+            core = dataclasses.replace(
+                Config().core, index_path=str(index_path),
+                daemon_trusted_hosts=["testserver"],
+                daemon_token_path=str(token_file),
+            )
+            client = TestClient(create_app(dataclasses.replace(Config(), core=core)))
+            test_cfg = dataclasses.replace(Config(), core=core)
+            self.assertEqual(client.get("/stats").status_code, 401)
+            self.assertEqual(client.get(
+                "/stats", headers={"Authorization": "Bearer wrong"}).status_code, 401)
+            self.assertEqual(client.get(
+                "/stats", headers={"Authorization": "Bearer test-token"}).status_code, 200)
+            # /health stays open and reports the real service identity.
+            health = client.get("/health").json()
+            self.assertEqual(health["service"], "agent-foundry")
+            self.assertIn("config_id", health)
+            self.assertEqual(health["config_id"], config_fingerprint(test_cfg))
 
     def test_execute_propagates_strict_attestation(self):
         from fastapi.testclient import TestClient
@@ -576,15 +611,19 @@ class DaemonTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             index_path = Path(d) / "index.json"
             write_index(build_index(ROOT / "skills"), index_path)
+            token_file = Path(d) / "daemon.token"
+            token_file.write_text("test-token\n", encoding="utf-8")
             core = dataclasses.replace(
                 Config().core, index_path=str(index_path), skills_dir=d,
-                attest_strict=True,
+                attest_strict=True, daemon_trusted_hosts=["testserver"],
+                daemon_token_path=str(token_file),
             )
             cfg = dataclasses.replace(Config(), core=core)
             with patch("agent_foundry.daemon.LOG_DB_PATH", Path(d) / "log.db"):
                 client = TestClient(create_app(cfg))
             r = client.post("/execute", json={"skill_id": "api-design",
-                                             "prompt": "x"})
+                                             "prompt": "x"},
+                            headers={"Authorization": "Bearer test-token"})
             self.assertEqual(r.status_code, 200)
             body = r.json()
             self.assertFalse(body["success"])

@@ -7,6 +7,8 @@ description: Every PR that touches the front door must state which funnel step i
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Funnel PR Guard
@@ -79,5 +81,14 @@ Before merging, confirm:
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- A front-door PR with no funnel step in the body.
+- `meta` carrying user text, PII, or proprietary data.
+- A conversion change with no rollback path.
+
+## Verification Checklist
+
+- [ ] Affected funnel step and expected direction are in the PR.
+- [ ] `funnel_events` exists or its migration ships.
+- [ ] Event meta contains only IDs and event names.
+- [ ] A flag or toggle can roll back the change.
+- [ ] Post-merge data is compared with the expected direction.

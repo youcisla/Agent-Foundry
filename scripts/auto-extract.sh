@@ -11,13 +11,18 @@
 #   ./scripts/auto-extract.sh --list           # list available sessions
 #
 # Output:
-#   skills/core/draft-<name>/SKILL.md (requires manual review before promotion)
+#   plans/skills/drafts/<name>/SKILL.md (private, gitignored; requires manual review)
+#
+# Drafts never enter skills/core. Promotion is a deliberate human step:
+#   1. Edit the draft, then run ./scripts/foundry-eval.py --target <draft>/SKILL.md
+#   2. Move the folder to skills/core/<name> and change status: draft to active
+#   3. Run ./scripts/validate.sh and regenerate hooks/skill-index.txt
 
 set -e
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SESSIONS_DIR="$REPO_ROOT/plans/sessions"
-DRAFTS_DIR="$REPO_ROOT/skills/core"
+DRAFTS_DIR="$REPO_ROOT/plans/skills/drafts"
 
 LIST_ONLY=false
 USE_LATEST=false
@@ -78,7 +83,13 @@ echo ""
 NAME=$(echo "$PATTERNS" | \
   grep -oE '`[a-z-]+`' | head -1 | tr -d '`' | sed 's/ /-/g')
 [[ -z "$NAME" ]] && NAME="draft-skill"
-DRAFT_DIR="$DRAFTS_DIR/draft-$NAME"
+DRAFT_DIR="$DRAFTS_DIR/$NAME"
+
+# Safety: drafts must stay under the ignored plans/ tree.
+case "$DRAFT_DIR" in
+  "$REPO_ROOT"/plans/*) ;;
+  *) echo "refusing to write draft outside plans/: $DRAFT_DIR" >&2; exit 1 ;;
+esac
 
 echo "Drafting to: $DRAFT_DIR/"
 mkdir -p "$DRAFT_DIR"
@@ -91,6 +102,8 @@ description: "<!-- TODO: trigger phrase here -->. Use when <!-- specific situati
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+status: draft
+source: local
 ---
 
 # $NAME
@@ -123,7 +136,7 @@ echo "Drafted: $DRAFT_DIR/SKILL.md"
 echo ""
 echo "Next steps:"
 echo "1. Edit the draft (fill in trigger phrase, procedure, anti-patterns)"
-echo "2. Run: ./scripts/validate.sh"
-echo "3. Test the trigger by asking the agent 'What skills do you know?'"
-echo "4. If trigger fires correctly, move to skills/core/<name>/ (rename from draft-)"
-echo "5. Add to CHANGELOG and catalog/decisions.md"
+echo "2. Run: ./.venv/Scripts/python.exe scripts/foundry-eval.py --target $DRAFT_DIR/SKILL.md"
+echo "3. Run: bash scripts/validate.sh"
+echo "4. Promote by moving $DRAFT_DIR to skills/core/$NAME and changing status: draft to active"
+echo "5. Regenerate hooks/skill-index.txt and add a CHANGELOG entry"

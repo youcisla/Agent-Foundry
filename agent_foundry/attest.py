@@ -80,6 +80,30 @@ def load_or_create_key(path: Path) -> bytes:
     return key
 
 
+def load_key(path: Path) -> bytes:
+    """Read an existing attestation key. Never creates or repairs one."""
+    path = path.expanduser()
+    if not path.exists():
+        raise FileNotFoundError(f"attestation key not found: {path}")
+    key = path.read_bytes()
+    if len(key) < MIN_KEY_BYTES:
+        raise ValueError(f"attestation key too short: {path}")
+    return key
+
+
+def _key_permission_error(path: Path) -> str | None:
+    """POSIX only: a group/world-accessible key weakens the guarantee."""
+    if os.name == "nt":
+        return None
+    try:
+        mode = os.stat(path.expanduser()).st_mode & 0o777
+    except OSError:
+        return None
+    if mode & 0o077:
+        return f"attestation key permissions too open: {oct(mode)}"
+    return None
+
+
 def sign_manifest(manifest: dict[str, Any], key: bytes) -> str:
     """HMAC-SHA256 over the manifest with any existing signature removed."""
     body = {k: v for k, v in manifest.items() if k != "signature"}
@@ -193,10 +217,13 @@ def verify_manifest(
         return result
 
     try:
-        key = load_or_create_key(key_path)
+        key = load_key(key_path)
     except (OSError, ValueError) as exc:
         result.errors.append(f"cannot load attestation key: {exc}")
         return result
+    permission_error = _key_permission_error(key_path)
+    if permission_error:
+        result.errors.append(permission_error)
 
     expected = sign_manifest(manifest, key)
     if not hmac.compare_digest(signature, expected):
@@ -208,6 +235,7 @@ def verify_manifest(
         result.errors.append("manifest has no entries")
         return result
 
+    root_resolved = root.resolve() if root.exists() else root
     seen: set[str] = set()
     for entry in entries:
         if not isinstance(entry, dict):
@@ -217,8 +245,21 @@ def verify_manifest(
         if not name:
             result.errors.append("manifest entry missing name")
             continue
+        if name in seen:
+            result.errors.append(f"duplicate manifest entry: {name!r}")
+            continue
+        if name != Path(name).name or name in (".", "..") \
+                or "/" in name or "\\" in name:
+            result.errors.append(f"invalid manifest entry name: {name!r}")
+            continue
         seen.add(name)
-        skill_md = root / name / "SKILL.md"
+        skill_md = (root / name / "SKILL.md")
+        try:
+            skill_md.resolve().relative_to(root_resolved)
+        except (OSError, ValueError):
+            result.errors.append(
+                f"manifest entry escapes the skill root: {name!r}")
+            continue
         if not skill_md.is_file():
             result.missing.append(name)
             continue

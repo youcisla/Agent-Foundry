@@ -52,6 +52,10 @@ you can `pip install` or run from source.
 
 ### 1. Install
 
+Two independent lanes. Install one or both.
+
+**Skills** (Node 22.14+, no Python):
+
 macOS / Linux / Git Bash:
 
 ```bash
@@ -64,25 +68,40 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/scripts/install.ps1 | iex
 ```
 
-Or from npm (cross-platform, Node 22.14+):
+Or run the installer from npm without a global install (any OS). The explicit
+package plus bin form selects the Node installer even when the Python package
+is also installed:
+
+```bash
+npx --yes --package @youcisla/agent-foundry agent-foundry-install
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --list
+```
+
+A global install exposes the same bin:
 
 ```bash
 npm install -g @youcisla/agent-foundry
-agent-foundry            # auto-detect harness and install
+agent-foundry-install --list
 ```
 
 The same package is mirrored on GitHub Packages:
 `https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry`.
 
-Or from PyPI (Python 3.10-3.14, includes the MCP runtime):
+**Runtime** (Python 3.10-3.14, no Node):
 
 ```bash
 pip install agent-foundry-runtime
-agent-foundry doctor
+agent-foundry-runtime init
+agent-foundry-runtime doctor
 uvx agent-foundry-runtime mcp   # MCP stdio server, no install needed
 ```
 
 Registry name: `io.github.youcisla/agent-foundry`.
+
+`agent-foundry` still works as a compatibility alias from either package, but
+two packages can install the same name. Scripts should use
+`agent-foundry-install` (Node) and `agent-foundry-runtime` (Python). The alias
+is kept until at least 2027-06-30.
 
 Every harness gets each skill as a direct child of its real discovery root.
 See [docs/harness-compatibility.md](docs/harness-compatibility.md) for the
@@ -106,9 +125,9 @@ In Claude Code (or any harness that accepts slash commands):
 Without a harness:
 
 ```bash
-agent-foundry plan  "kill generic AI slop"
-agent-foundry run   "refactor the API design"
-agent-foundry doctor
+agent-foundry-runtime plan  "kill generic AI slop"
+agent-foundry-runtime run   "refactor the API design"
+agent-foundry-runtime doctor
 ```
 
 ### 3. Or browse first
@@ -119,7 +138,7 @@ full catalog, an interactive knowledge graph, and one-click install.
 ### 4. Or connect over MCP
 
 ```bash
-agent-foundry mcp   # stdio MCP server: plan, execute, list_skills, search_skills, get_skill, verify_skills, check_action, runtime_status, execution_history, list_models
+agent-foundry-runtime mcp   # stdio MCP server: plan, execute, list_skills, search_skills, get_skill, verify_skills, check_action, runtime_status, execution_history, list_models
 ```
 
 Or run the published package directly:
@@ -133,7 +152,7 @@ Registered name: `io.github.youcisla/agent-foundry`.
 ### 5. Measure a skill instead of trusting it
 
 ```bash
-agent-foundry eval --tasks tasks.json
+agent-foundry-runtime eval --tasks tasks.json
 ```
 
 Each task runs twice, with and without the skill, and reports the pass-rate
@@ -271,31 +290,31 @@ Everything runs locally. Your data stays in `~/.config/agent-foundry/executions.
 
 | Command | What it does |
 |---|---|
-| `agent-foundry init [--force]` | Write config and the first skill index |
-| `agent-foundry index` | Rebuild the skill index from disk |
-| `agent-foundry plan "<prompt>"` | Rank skills for a prompt |
-| `agent-foundry run "<prompt>"` | Plan + execute the top-ranked skill |
-| `agent-foundry resume <session_id> "<prompt>"` | Continue a loop session with a follow-up |
-| `agent-foundry session <session_id>` | Inspect a stored loop session |
-| `agent-foundry execute <skill_id> "<prompt>"` | Run a specific skill |
-| `agent-foundry doctor` | Health-check: config, index, daemon, API key |
-| `agent-foundry status` | Routing accuracy, fallback rate, average cost |
-| `agent-foundry consult "<need>"` | Recommend skills for a need |
-| `agent-foundry cost-report` | Token and time estimates per skill |
-| `agent-foundry feedback <id> <score>` | Attach a human score to an execution |
-| `agent-foundry rejudge <id> [--model]` | Re-score stored output without re-running the completion |
-| `agent-foundry calibrate [--bins N]` | Compare judge scores with human feedback |
-| `agent-foundry prune --older-than-days N [--dry-run]` | Delete old executions, observations, policy decisions, and perf stats |
-| `agent-foundry learn [--scope project\|global]` | Learn trigger weights from judged executions |
-| `agent-foundry instincts [--explain <id>] [--proposals]` | List instincts, explain evidence, or write review-only proposals |
-| `agent-foundry instinct-approve <id>` | Approve an instinct and persist it |
-| `agent-foundry attest` | Sign a manifest of skill file hashes and frontmatter digests |
-| `agent-foundry verify [--strict]` | Verify the installed manifest and signature |
-| `agent-foundry gate --kind <kind> --value <value>` | Classify an action as allow, confirm, or deny |
-| `agent-foundry browse` | Browse/search the catalog, or `--read <id>` |
-| `agent-foundry mcp` | Start the MCP stdio server (plan/execute/list_skills/search_skills/get_skill/verify_skills/check_action/runtime_status/execution_history/list_models) |
-| `agent-foundry eval --tasks <file>` | Paired skill eval: with vs without, reports lift |
-| `agent-foundry serve` | Start the daemon (lazy-started on first command) |
+| `agent-foundry-runtime init [--force]` | Write config and the first skill index |
+| `agent-foundry-runtime index` | Rebuild the skill index from disk |
+| `agent-foundry-runtime plan "<prompt>"` | Rank skills for a prompt |
+| `agent-foundry-runtime run "<prompt>"` | Plan + execute the top-ranked skill |
+| `agent-foundry-runtime resume <session_id> "<prompt>"` | Continue a loop session with a follow-up |
+| `agent-foundry-runtime session <session_id>` | Inspect a stored loop session |
+| `agent-foundry-runtime execute <skill_id> "<prompt>"` | Run a specific skill |
+| `agent-foundry-runtime doctor` | Health-check: config, index, daemon, API key |
+| `agent-foundry-runtime status` | Routing accuracy, fallback rate, average cost |
+| `agent-foundry-runtime consult "<need>"` | Recommend skills for a need |
+| `agent-foundry-runtime cost-report` | Token and time estimates per skill |
+| `agent-foundry-runtime feedback <id> <score>` | Attach a human score to an execution |
+| `agent-foundry-runtime rejudge <id> [--model]` | Re-score stored output without re-running the completion |
+| `agent-foundry-runtime calibrate [--bins N]` | Compare judge scores with human feedback |
+| `agent-foundry-runtime prune --older-than-days N [--dry-run]` | Delete old executions, observations, policy decisions, and perf stats |
+| `agent-foundry-runtime learn [--scope project\|global]` | Learn trigger weights from judged executions |
+| `agent-foundry-runtime instincts [--explain <id>] [--proposals]` | List instincts, explain evidence, or write review-only proposals |
+| `agent-foundry-runtime instinct-approve <id>` | Approve an instinct and persist it |
+| `agent-foundry-runtime attest` | Sign a manifest of skill file hashes and frontmatter digests |
+| `agent-foundry-runtime verify [--strict]` | Verify the installed manifest and signature |
+| `agent-foundry-runtime gate --kind <kind> --value <value>` | Classify an action as allow, confirm, or deny |
+| `agent-foundry-runtime browse` | Browse/search the catalog, or `--read <id>` |
+| `agent-foundry-runtime mcp` | Start the MCP stdio server (plan/execute/list_skills/search_skills/get_skill/verify_skills/check_action/runtime_status/execution_history/list_models) |
+| `agent-foundry-runtime eval --tasks <file>` | Paired skill eval: with vs without, reports lift |
+| `agent-foundry-runtime serve` | Start the daemon (lazy-started on first command) |
 
 Every command also has an HTTP endpoint on the daemon for programmatic use:
 `/health`, `/site-data`, `/events`, `/index`, `/plan`, `/engram`, `/execute`,
@@ -314,30 +333,33 @@ What the runtime does not provide, stated so you do not discover it in productio
 - No cross-provider load balancing. Routing is per-call chain order with optional historical attempt allocation.
 - No semantic determinism guarantee from providers. The determinism contract covers the trace digest, not model sampling.
 
-## Install profiles
+## Install lanes
 
-The shell installer takes a profile:
+Skills and runtime are separate, explicit steps:
 
 ```bash
-AF_PROFILE=minimal ./install.sh    # Skills only (no daemon)
-AF_PROFILE=core    ./install.sh    # Skills + daemon (default)
-AF_PROFILE=full    ./install.sh    # Skills + daemon + hooks
+# Skills only: Node 22.14+, no Python
+npx --yes --package @youcisla/agent-foundry agent-foundry-install --harness=codex
+
+# Runtime only: Python 3.10-3.14, no Node
+pip install agent-foundry-runtime && agent-foundry-runtime init
 ```
 
-Run from source (any OS):
+Run the runtime from source (any OS):
 
 ```bash
 git clone https://github.com/youcisla/Agent-Foundry.git ~/.agent-foundry
 cd ~/.agent-foundry && pip install -e .
 ```
 
-See [INSTALL.md](INSTALL.md) for the full matrix of harnesses, profiles, and platforms.
+See [INSTALL.md](INSTALL.md) for the full matrix of harnesses, install lanes, and platforms.
 
 ---
 
 ## Requirements
 
-- **Python 3.10-3.14** (for the daemon) or **Node 22.14+** (for the cross-platform installer)
+- **Node 22.14+** for the skill installer (skills-only installs need no Python)
+- **Python 3.10-3.14** for the CLI, daemon, and MCP runtime (no Node required)
 - macOS, Linux, or Windows
 - A supported harness: Claude Code, Codex, Cursor, Gemini/Antigravity, OpenCode, Hermes, Zed, or any of the 14 adapters
 - An API key (Anthropic, OpenAI, or any provider LiteLLM supports)

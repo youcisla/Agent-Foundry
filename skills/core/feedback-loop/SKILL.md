@@ -6,6 +6,8 @@ description: 'After shipping, set up the loop: instrument → measure → review
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # Feedback Loop
@@ -70,8 +72,18 @@ Don't skip weeks. Skipping = loop is dead.
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- Launching without a pre-declared success metric.
+- Averaging per-row ratios instead of summing.
+- Pooling results across model or runtime versions.
+- Reviewing only when someone remembers.
+
+## Verification Checklist
+
+- [ ] Business, product, and system metrics are defined before launch.
+- [ ] The expected direction is stated.
+- [ ] Ratio aggregation uses sums.
+- [ ] Review has an owner, time, and template.
+- [ ] Results are segmented by config and version.
 
 ## Aggregation Rules
 

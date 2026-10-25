@@ -24,7 +24,8 @@ Deep material that was moved out of the main skill body to keep it under the 150
 ## Step 4 — Validate
 
 ```bash
-./scripts/validate.sh
+./.venv/Scripts/python.exe scripts/foundry-eval.py --target plans/skills/drafts/<name>/SKILL.md
+bash scripts/validate.sh
 ```
 
 Test the trigger:
@@ -36,9 +37,10 @@ Look for: <name> in the list with the right description
 
 If the trigger doesn't fire, rewrite the description.
 
-## Step 5 — Adopt
+## Step 5 - Adopt
 
-Once validated, move from `skills/core/draft-<name>/` to `skills/core/<name>/`. Add to CHANGELOG and catalog/decisions.md.
+Once validated, move from `plans/skills/drafts/<name>/` to `skills/core/<name>/`.
+Add to CHANGELOG and catalog/decisions.md.
 
 ## What Makes a Good Skill
 

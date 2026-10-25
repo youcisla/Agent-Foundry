@@ -161,7 +161,7 @@ def main():
     actions = [
         "Review top 1 trending cluster from last30days",
         "Check new HF datasets in your tracked categories",
-        "Run goal-loop on the highest-priority action",
+        "Act on the highest-priority item from the briefing",
     ]
 
     output = render_briefing(today, l30, hf, memory_delta, actions)

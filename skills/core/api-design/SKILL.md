@@ -6,6 +6,8 @@ description: 'Design REST or GraphQL APIs: resource modeling, URL conventions, e
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
+source: local
+status: active
 ---
 
 # API Design
@@ -66,5 +68,15 @@ Every error uses the same shape:
 
 ## Anti-patterns
 
-- Skipping verification when the change 'feels small'
-- Reasoning by analogy without a real example
+- An action encoded as a GET with side effects.
+- A new error shape for one endpoint.
+- A breaking response change without a version.
+- Pagination or idempotency left implicit.
+
+## Verification Checklist
+
+- [ ] Methods match side effects and idempotency.
+- [ ] Status codes follow the table.
+- [ ] Errors use the shared object shape.
+- [ ] Collection endpoints state pagination.
+- [ ] Breaking changes have a version path.

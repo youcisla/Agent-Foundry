@@ -12,10 +12,10 @@ from typing import Any
 
 from . import __version__
 from .config import Config, LOG_DB_PATH
-from .executor import execute as execute_skill
+from .executor import execute as execute_skill, invocation_options
 from .indexer import get_index_cached
 from .models import ExecuteRequest
-from .planner import rank_skills
+from .planner import _bounded_limit, rank_skills
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_VERSION = __version__
@@ -115,7 +115,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "root": {"type": "string"},
-                "strict": {"type": "boolean", "default": False},
+                "strict": {"type": "boolean", "default": True},
             },
             "additionalProperties": False,
         },
@@ -186,10 +186,11 @@ class McpServer:
             ranked = rank_skills(prompt, idx, self.cfg.planner,
                                  weights=_weights(self.db_path),
                                  rerank_model=(self.cfg.core.default_llm
-                                               if self.cfg.planner.rerank_enabled else None))
+                                               if self.cfg.planner.rerank_enabled else None),
+                                 limit=_bounded_limit(max_results))
             result = {
                 "prompt": prompt,
-                "results": [r.model_dump() for r in ranked[:max_results]],
+                "results": [r.model_dump() for r in ranked],
                 "total_available": len(idx.skills),
             }
             return _text(result)
@@ -220,14 +221,7 @@ class McpServer:
                 / ".agent-foundry-installed.json",
                 attest_key_path=Path(self.cfg.core.attest_key_path).expanduser(),
                 attest_strict=self.cfg.core.attest_strict,
-                options={
-                    "prompt_contract_enabled": self.cfg.core.prompt_contract_enabled,
-                    "perf_cache_enabled": self.cfg.core.perf_cache_enabled,
-                    "spill_enabled": self.cfg.core.spill_enabled,
-                    "spill_root": self.cfg.core.spill_root or None,
-                    "output_preview_chars": self.cfg.core.output_preview_chars,
-                    "error_max_chars": self.cfg.core.error_max_chars,
-                },
+                options=invocation_options(self.cfg),
             )
             return _text(resp.model_dump())
 
@@ -271,12 +265,18 @@ class McpServer:
         if name == "verify_skills":
             from .attest import MANIFEST_NAME, verify_manifest
             root = Path(arguments.get("root") or self.cfg.core.skills_dir).expanduser()
+            strict = bool(arguments.get("strict", True))
             result = verify_manifest(
                 root / MANIFEST_NAME,
                 Path(self.cfg.core.attest_key_path).expanduser(),
                 root=root,
             )
-            return _text(result.to_dict())
+            payload = result.to_dict()
+            if not strict:
+                # Non-strict: extra unmanaged skills do not fail verification.
+                payload["ok"] = not (result.missing or result.mismatched
+                                     or result.errors)
+            return _text(payload)
 
         if name == "check_action":
             from .policy import PolicyAction, evaluate
@@ -332,10 +332,20 @@ class McpServer:
         raise RuntimeError(f"unknown tool: {name}")
 
     def handle(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        if not isinstance(msg, dict):
+            return _error(None, -32600,
+                          "invalid request: expected a JSON object")
         method = msg.get("method")
+        if not isinstance(method, str) or not method:
+            return _error(msg.get("id") if isinstance(msg.get("id"), (str, int, type(None)))
+                          else None, -32600,
+                          "invalid request: method must be a string")
         msg_id = msg.get("id")
+        is_notification = "id" not in msg
 
         if method == "initialize":
+            if is_notification:
+                return None
             return _result(msg_id, {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
@@ -344,22 +354,49 @@ class McpServer:
         if method in ("notifications/initialized", "initialized"):
             return None
         if method == "ping":
-            return _result(msg_id, {})
+            return None if is_notification else _result(msg_id, {})
         if method == "tools/list":
-            return _result(msg_id, {"tools": TOOLS})
+            return None if is_notification else _result(msg_id, {"tools": TOOLS})
         if method == "tools/call":
-            params = msg.get("params") or {}
+            if is_notification:
+                return None
+            params = msg.get("params")
+            if not isinstance(params, dict):
+                return _error(msg_id, -32602,
+                              "invalid params: expected an object")
+            name = params.get("name")
+            arguments = params.get("arguments") or {}
+            if not isinstance(name, str) or not name:
+                return _error(msg_id, -32602,
+                              "invalid params: tool name is required")
+            if not isinstance(arguments, dict):
+                return _error(msg_id, -32602,
+                              "invalid params: arguments must be an object")
+            schema = _tool_schema(name)
+            if schema is None:
+                return _error(msg_id, -32602, f"unknown tool: {name}")
+            from .executor import schema_errors
+            errors = schema_errors(arguments, schema)
+            if errors:
+                return _result(msg_id, {
+                    "content": [{"type": "text",
+                                 "text": "; ".join(errors[:5])}],
+                    "isError": True,
+                })
             try:
-                payload = self.call_tool(params.get("name", ""), params.get("arguments") or {})
+                payload = self.call_tool(name, arguments)
                 return _result(msg_id, payload)
             except Exception as exc:
                 return _result(msg_id, {"content": [{"type": "text", "text": str(exc)}],
                                         "isError": True})
-        return {
-            "jsonrpc": "2.0",
-            "id": msg_id,
-            "error": {"code": -32601, "message": f"method not found: {method}"},
-        }
+        return _error(msg_id, -32601, f"method not found: {method}")
+
+
+def _tool_schema(name: str) -> dict[str, Any] | None:
+    for tool in TOOLS:
+        if tool["name"] == name:
+            return tool["inputSchema"]
+    return None
 
 
 def _weights(db_path: Path) -> dict[str, float]:
@@ -378,6 +415,11 @@ def _result(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
 
+def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": msg_id,
+            "error": {"code": code, "message": message}}
+
+
 def run_stdio(cfg: Config | None = None) -> None:
     """Serve MCP over stdin/stdout until EOF."""
     server = McpServer(cfg)
@@ -388,6 +430,9 @@ def run_stdio(cfg: Config | None = None) -> None:
         try:
             msg = json.loads(line)
         except json.JSONDecodeError:
+            sys.stdout.write(json.dumps(
+                _error(None, -32700, "parse error: invalid JSON")) + "\n")
+            sys.stdout.flush()
             continue
         response = server.handle(msg)
         if response is not None:

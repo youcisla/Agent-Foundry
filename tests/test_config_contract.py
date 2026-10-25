@@ -1,5 +1,9 @@
-import tomllib
 import unittest
+
+try:  # Python 3.11+
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 (tomli is a conditional dependency)
+    import tomli as tomllib
 
 from agent_foundry.config import DEFAULT_CONFIG, CoreConfig, PlannerConfig
 

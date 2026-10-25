@@ -1,82 +1,82 @@
 ---
 name: autonomous-briefing
-description: Run a fully autonomous morning briefing: research the day's trending topics with last30days, scan HuggingFace model/dataset changes, check GitHub for new releases, then write a structured briefing to agent-memory-vault and deliver to the user. Use when the user asks for a daily/weekly briefing, autonomous news scan, or wants to orchestrate all installed skills into a single output.
+description: "Assemble a dated briefing from external research and dataset scripts, labeling unavailable sections instead of inventing content. Use when you want a repeatable morning scan rather than an open-ended research session."
 version: 1.0.0
 license: MIT
 author: Agent Foundry Contributors
+status: active
+source: local
 category: optional
-tags: [agent-foundry, autonomous, briefing, orchestration, cron, daily, agent-loop]
+tags: [agent-foundry, briefing, orchestration, cron, daily, scaffold]
 platforms: [linux, macos, windows]
 ---
 
 # Autonomous Briefing
 
-The end-to-end autonomous agentic workflow. Combines:
+A scaffold that runs two external scripts, renders a dated Markdown briefing,
+and labels what it could not get. It is not a self-directed agent and it does
+not synthesize new analysis.
 
-- `last30days` for trending research
-- `hf-trending-monitor` for ML/HF ecosystem changes
-- `hf-papers-tracker` for new papers
-- `github` skill for release notifications
-- `agent-memory-vault` for persistent context
-- `effective-agent-skills` for output quality
+## What ships
 
-## Cron invocation
+`skills/optional/autonomous-briefing/scripts/autonomous_briefing.py`.
 
-```bash
-# Daily 8 AM: full briefing
-0 8 * * * pi run "use --autonomous-briefing"
-# Or manually:
-python scripts/autonomous_briefing.py --memory-home=~/.agent-memory --emit=md
-```
+The script calls two external programs through `HERMES_SKILLS_ROOT`:
+
+- `research/last30days/scripts/last30days.py` for trending research
+- `huggingface-dataset-intel/scripts/hf-top-datasets.py` for dataset changes
+
+Those skills are not shipped here. If either is absent, the corresponding
+section is marked unavailable.
 
 ## What it produces
 
-1. **Trending research** (last30days output, condensed)
-2. **AI/ML ecosystem shifts** (HF top movers, new datasets, papers)
-3. **Codebase signal** (recent GitHub activity if monitoring a project)
-4. **Memory delta** (what changed since yesterday's run)
-5. **Actionable items** (top 3 things you should look at today)
+1. Trending research (condensed from last30days clusters, up to five)
+2. Dataset movement (from hf-top-datasets, up to the requested limit)
+3. Memory delta (a placeholder: previous briefing found or not found)
+4. A fixed list of three suggested actions
 
-Saved to:
-- `~/.agent-memory/topics/briefing/YYYY-MM-DD.md`
-- `agent-memory-vault put --topic=briefing --key=YYYY-MM-DD --value=$(cat briefing.md)`
+The action list is hardcoded. Modify the script or write your own actions; do not
+present them as model-derived recommendations.
 
-## Companion skills (all installed)
+## Usage
 
-- last30days (research)
-- hf-trending-monitor, hf-papers-tracker (HF ecosystem)
-- agent-memory-vault (persistent context)
-- effective-agent-skills (output format standards)
-- goal-loop / agent-self-scheduling (run scheduling)
-
-## Output format
-
-See `scripts/autonomous_briefing.py --help` for full options.
-
-Sample:
-
+```bash
+python skills/optional/autonomous-briefing/scripts/autonomous_briefing.py \
+  --topic="AI news" --sources=reddit,hackernews --days=1 --output=briefing.md
 ```
-# Autonomous Briefing - 2026-08-14
 
-## Today's research (last30days)
-- Trending: ...
+Without `--output`, the briefing prints to stdout. The `--save-to-memory`
+argument exists but the current script does not persist the briefing.
 
-## ML/AI ecosystem (HF)
-- New top datasets: ...
-- New papers: ...
+## Cron example
 
-## Memory delta
-- Decisions made: 2
-- Errors logged: 0
-
-## Today's top 3 actions
-1. ...
-2. ...
-3. ...
+```bash
+0 8 * * * cd "$HOME/agent" && \
+  python skills/optional/autonomous-briefing/scripts/autonomous_briefing.py \
+    --topic="AI news" --output="$HOME/briefings/$(date +%F).md"
 ```
+
+Set a timeout and a log destination in your scheduler. Network calls are made
+by the external scripts, not by this one.
+
+## Prerequisites and limits
+
+- `HERMES_SKILLS_ROOT` must point at a tree containing the two scripts above.
+- The external scripts need their own dependencies and network access.
+- Subprocess timeouts are 180 seconds for research and 60 seconds for datasets.
+- An unavailable source produces a labeled empty section, not fabricated items.
 
 ## Anti-patterns
 
 - Summarizing stale feeds without a timestamp.
 - Reporting more than three actions; the list stops being actionable.
-- Running without a cost budget or a stop condition.
+- Presenting the fixed action list as personalized analysis.
+- Running without a cost budget, timeout, or stop condition.
+
+## Verification Checklist
+
+- [ ] The briefing carries today's date and a timestamp for each source.
+- [ ] A missing external script produces an "unavailable" line, not invented data.
+- [ ] The output names the source skill beside each section.
+- [ ] The run stops within the configured timeouts.

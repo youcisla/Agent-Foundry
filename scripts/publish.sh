@@ -1,45 +1,57 @@
 #!/usr/bin/env bash
-# publish.sh — Agent Foundry
+# publish.sh — Agent Foundry emergency local publish path.
 #
-# Wraps the npm publish flow. Runs gates first, then dry-run, then publish.
-# Handles the 2FA prompt automatically (npm will prompt for the TOTP code).
+# The release workflow (.github/workflows/release.yml) is the supported path.
+# This script exists for recovery and is split into two explicit phases:
+#
+#   validation/preview (default) — gates + npm dry-run; mutates nothing
+#   publish            (--publish) — bump, commit version surfaces, publish,
+#                                    tag, and push
 #
 # Usage:
-#   bash scripts/publish.sh                 # patch bump + publish
-#   bash scripts/publish.sh --no-bump        # publish current version as-is
-#   bash scripts/publish.sh --dry-run        # just run gates + dry-run
-#   bash scripts/publish.sh --version=minor # explicit bump
+#   bash scripts/publish.sh                     # gates + preview only
+#   bash scripts/publish.sh --publish           # patch bump + publish + tag
+#   bash scripts/publish.sh --publish --no-bump
+#   bash scripts/publish.sh --publish --version=minor
+#   bash scripts/publish.sh --dry-run           # alias for the default preview
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
+DO_PUBLISH=0
 DO_BUMP=1
-DO_DRY_RUN=0
 BUMP_TYPE="patch"
+
+usage() {
+  cat <<'EOF'
+Usage: bash scripts/publish.sh [--publish] [--no-bump] [--dry-run] [--version=patch|minor|major]
+
+  Default:      run quality gates and npm dry-run only; change nothing
+  --publish     after the gates pass, bump, commit, publish to npm, tag, push
+  --no-bump     with --publish: publish the current package.json version
+  --version=X   with --publish: bump type patch (default), minor, or major
+  --dry-run     same as the default (validation and preview only)
+EOF
+}
 
 for arg in "$@"; do
   case "$arg" in
+    --publish)    DO_PUBLISH=1 ;;
+    --dry-run|--validate|--preview) DO_PUBLISH=0 ;;
     --no-bump)    DO_BUMP=0 ;;
-    --dry-run)    DO_DRY_RUN=1 ;;
     --version=*)  BUMP_TYPE="${arg#--version=}" ;;
-    --help|-h)
-      echo "Usage: bash scripts/publish.sh [--no-bump] [--dry-run] [--version=patch|minor|major]"
-      echo ""
-      echo "  Default: bump patch version, run gates + dry-run, then publish"
-      echo "  --no-bump    publish current package.json version without bumping"
-      echo "  --dry-run    stop after gates + dry-run (don't actually publish)"
-      echo "  --version=X  bump type: patch (default), minor, or major"
-      exit 0
-      ;;
-    *)
-      echo "Unknown arg: $arg" >&2
-      exit 2
-      ;;
+    --help|-h)    usage; exit 0 ;;
+    *) echo "Unknown arg: $arg" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+case "$BUMP_TYPE" in
+  patch|minor|major) ;;
+  *) echo "Invalid --version=$BUMP_TYPE (expected patch, minor, or major)" >&2; exit 2 ;;
+esac
 
 # 1. Pre-flight
 echo "=== Pre-flight ==="
@@ -51,102 +63,148 @@ if ! command -v npm >/dev/null 2>&1; then
   echo "  ✗ npm not found" >&2
   exit 1
 fi
+echo "  ✓ node $(node --version), npm $(npm --version)"
 
-# 2. Auth check
-echo ""
-echo "=== Auth ==="
-if ! npm whoami >/dev/null 2>&1; then
-  echo "  ✗ not logged in. Run: npm login" >&2
-  echo "    If 2FA is enabled, you'll need your authenticator app ready." >&2
-  exit 1
-fi
-NPM_USER=$(npm whoami)
-echo "  ✓ logged in as: $NPM_USER"
-
-# 3. Working tree check
-echo ""
-echo "=== Working tree ==="
-if [[ -n "$(git status --short)" ]]; then
-  echo "  ⚠ working tree is dirty:"
-  git status --short | head -5
-  echo ""
-  echo "  Commit or stash before publishing."
-  exit 1
-fi
-echo "  ✓ clean"
-
-# 4. Quality gates
+# 2. Quality gates. Run directly: piping into tail would hide failures.
 echo ""
 echo "=== Quality gates ==="
-bash scripts/validate.sh 2>&1 | tail -1
-python scripts/foundry-eval.py 2>&1 | tail -1
-bash scripts/nox.sh 2>&1 | tail -1
+bash scripts/validate.sh
+python scripts/foundry-eval.py
+bash scripts/nox.sh
 
-# 5. Bump version
+# 3. Version preview (read-only).
 LOCAL_VER=$(node -p "require('./package.json').version")
-PUBLISHED_VER=$(npm view @youcisla/agent-foundry version 2>/dev/null || echo "0.0.0")
+PUBLISHED_VER=$(npm view @youcisla/agent-foundry version 2>/dev/null || echo "unpublished")
+TARGET_VER="$LOCAL_VER"
+
 echo ""
 echo "=== Version ==="
 echo "  local:     $LOCAL_VER"
 echo "  published: $PUBLISHED_VER"
 
-if [[ $DO_BUMP -eq 1 ]]; then
+if [[ "$PUBLISHED_VER" != "unpublished" ]]; then
   if [[ "$LOCAL_VER" == "$PUBLISHED_VER" ]]; then
-    echo ""
-    echo "  Bumping $BUMP_TYPE version..."
-    npm version "$BUMP_TYPE" --no-git-tag-version
-    python scripts/sync-version.py
-    NEW_VER=$(node -p "require('./package.json').version")
-    echo "  new:       $NEW_VER"
-    # Commit every version surface, not just package.json.
-    git add -u
-    git commit -m "chore: bump v$LOCAL_VER -> v$NEW_VER for npm publish"
+    if [[ $DO_BUMP -eq 1 ]]; then
+      TARGET_VER=$(node -e '
+        const [major, minor, patch] = require("./package.json").version.split(".").map(Number);
+        const type = process.argv[1];
+        const next = type === "major" ? [major + 1, 0, 0]
+          : type === "minor" ? [major, minor + 1, 0]
+          : [major, minor, patch + 1];
+        console.log(next.join("."));
+      ' "$BUMP_TYPE")
+      echo "  next:      $TARGET_VER (would bump $BUMP_TYPE)"
+    elif [[ $DO_PUBLISH -eq 1 ]]; then
+      echo "  ERROR: $LOCAL_VER is already published; omit --no-bump to bump" >&2
+      exit 1
+    fi
   elif [[ "$(printf '%s\n%s\n' "$PUBLISHED_VER" "$LOCAL_VER" | sort -V | tail -1)" == "$LOCAL_VER" ]]; then
     echo "  local is ahead of published; no bump needed"
   else
     echo "  ERROR: local $LOCAL_VER is behind published $PUBLISHED_VER" >&2
-    echo "         Pull the published version before bumping." >&2
+    echo "         Pull the published version before publishing." >&2
     exit 1
   fi
 fi
 
-# 6. Dry-run
+# 4. Dry-run preview. This performs no registry or repository write.
 echo ""
 echo "=== Dry-run ==="
-npm publish --dry-run 2>&1 | tail -10
+npm publish --dry-run
 
-if [[ $DO_DRY_RUN -eq 1 ]]; then
+if [[ $DO_PUBLISH -eq 0 ]]; then
   echo ""
-  echo "Dry-run only — not publishing."
+  echo "Validation and preview only. Re-run with --publish to publish."
   exit 0
 fi
 
-# 7. Publish
-NEW_VER=$(node -p "require('./package.json').version")
+# 5. Publish-mode checks, before anything mutates the repository.
+echo ""
+echo "=== Publish checks ==="
+if ! npm whoami >/dev/null 2>&1; then
+  echo "  ✗ not logged in. Run: npm login" >&2
+  exit 1
+fi
+echo "  ✓ logged in as: $(npm whoami)"
+if [[ -n "$(git status --short)" ]]; then
+  echo "  ✗ working tree is dirty:" >&2
+  git status --short | head -10 >&2
+  echo "  Commit or stash before publishing." >&2
+  exit 1
+fi
+echo "  ✓ clean"
+
+# 6. Bump and commit only the version surfaces. Never `git add -u`: that
+#    would sweep unrelated tracked changes into the release commit.
+NEW_VER="$LOCAL_VER"
+if [[ "$TARGET_VER" != "$LOCAL_VER" ]]; then
+  npm version "$BUMP_TYPE" --no-git-tag-version
+  python scripts/sync-version.py
+  NEW_VER=$(node -p "require('./package.json').version")
+  if [[ "$NEW_VER" != "$TARGET_VER" ]]; then
+    echo "  ✗ expected $TARGET_VER after bump, found $NEW_VER" >&2
+    exit 1
+  fi
+fi
+
+VERSION_SURFACES=(
+  package.json
+  agent_foundry/__init__.py
+  pyproject.toml
+  .claude-plugin/plugin.json
+  claude_code_plugin.json
+  .codex-plugin/plugin.json
+  .cursor-plugin/plugin.json
+  README.md
+  web/index.html
+  web/demo/af-demo/index.html
+  server.json
+)
+for path in "${VERSION_SURFACES[@]}"; do
+  if [[ -f "$path" ]]; then
+    git add -- "$path"
+  fi
+done
+if ! git diff --cached --quiet; then
+  git commit -m "chore: bump v$LOCAL_VER -> v$NEW_VER for npm publish"
+fi
+
+# 7. Publish.
 echo ""
 echo "=== Publishing @youcisla/agent-foundry@$NEW_VER ==="
 echo "  (npm will prompt for 2FA OTP if enabled)"
 echo ""
-
-# Use --otp=$(2fa) if NPM_CONFIG_OTP env var is set (for CI), else interactive
 if [[ -n "${NPM_CONFIG_OTP:-}" ]]; then
   npm publish --access public --otp="$NPM_CONFIG_OTP"
 else
   npm publish --access public
 fi
 
-# 8. Tag + verify
+# 8. Tag + push.
 echo ""
-echo "=== Tag + verify ==="
-git tag -a "v$NEW_VER" -m "Release v$NEW_VER"
-git push origin main --tags
+echo "=== Tag + push ==="
+TAG="v$NEW_VER"
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  if [[ "$(git rev-list -n 1 "$TAG")" != "$(git rev-parse HEAD)" ]]; then
+    echo "  ✗ tag $TAG exists at a different commit" >&2
+    exit 1
+  fi
+else
+  git tag -a "$TAG" -m "Release $TAG"
+fi
+git push origin HEAD:main
+git push origin "$TAG"
 
-# Install fresh and verify
+# 9. Verify.
+echo ""
 if command -v agent-foundry >/dev/null 2>&1; then
-  INSTALLED_VER=$(agent-foundry --list >/dev/null 2>&1 && echo "ok" || echo "FAIL")
-  echo "  agent-foundry bin: $INSTALLED_VER"
+  if agent-foundry --list >/dev/null 2>&1; then
+    echo "  agent-foundry bin: ok"
+  else
+    echo "  agent-foundry bin: FAIL" >&2
+    exit 1
+  fi
 fi
 
-echo ""
 echo "  ✓ @youcisla/agent-foundry@$NEW_VER is live on npm"
 echo "    https://www.npmjs.com/package/@youcisla/agent-foundry"
