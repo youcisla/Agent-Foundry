@@ -63,7 +63,12 @@ Changelog = "https://github.com/youcisla/Agent-Foundry/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 semantic = ["sentence-transformers>=2.7"]
-dev = ["pytest==8.4.2"]
+dev = [
+    "pytest==8.4.2",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.2",
+    "mypy==2.4.0",
+]
 
 [project.scripts]
 agent-foundry = "agent_foundry.cli:main"
@@ -74,10 +79,70 @@ testpaths = ["tests"]
 markers = [
     "live: needs a real provider or network; opt in with AGENT_FOUNDRY_RUN_LIVE=1",
     "paid: spends provider tokens or money; opt in with AGENT_FOUNDRY_RUN_PAID=1",
+    "slow: takes more than a few seconds; excluded from the fast profile",
 ]
 
 [tool.setuptools]
-packages = ["agent_foundry"]
+packages = ["agent_foundry", "agent_foundry.logging_db"]
 
 [tool.setuptools.package-data]
-agent_foundry = ["fallback_prompts/*.md", "judge_rubric.md"]
+agent_foundry = ["judge_rubric.md", "py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = [
+    ".venv", "build", "dist", "node_modules", "graphify-out",
+    "web", "skills", "catalog", "evals",
+]
+
+[tool.ruff.lint]
+# Deliberately scoped rule set: correctness (E/F), imports (I), modernisation
+# (UP), bugbear (B), simplifications (SIM) and Ruff-specific checks (RUF).
+# BLE001/S110 are not selected: best-effort cleanup paths intentionally swallow
+# broad exceptions and are reviewed by hand rather than silenced per line.
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# E501: line length is owned by the formatter. SIM105: best-effort cleanup uses
+# try/except/pass deliberately. E402: scripts/tests insert sys.path before
+# importing repository modules.
+ignore = ["E501", "SIM105", "E402"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["agent_foundry"]
+# Ratchet profile: the package is annotated but predates strict checking.
+# New code should be typed; these knobs may tighten as modules are cleaned up.
+ignore_missing_imports = true
+check_untyped_defs = false
+disallow_untyped_defs = false
+no_implicit_optional = true
+warn_unused_configs = true
+show_error_codes = true
+
+# Ratchet: these legacy modules are being restructured in Round 2 (N07/N09/N10/
+# N11/N08/N13). They stay out of the strict profile until their refactor lands;
+# remove each override as the module becomes clean.
+[[tool.mypy.overrides]]
+module = [
+    "agent_foundry.config",
+    "agent_foundry.executor",
+    "agent_foundry.indexer",
+    "agent_foundry.logging_db",
+    "agent_foundry.logging_db.*",
+    "agent_foundry.loop",
+    "agent_foundry.mcp_server",
+]
+ignore_errors = true
+
+[tool.coverage.run]
+source = ["agent_foundry"]
+branch = false
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

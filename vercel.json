@@ -6,6 +6,39 @@
   "framework": null,
   "cleanUrls": true,
   "trailingSlash": false,
+  "installCommand": "echo skipping npm install",
+  "redirects": [
+    {
+      "source": "/graph",
+      "destination": "/architecture",
+      "permanent": true
+    },
+    {
+      "source": "/graph.html",
+      "destination": "/architecture",
+      "permanent": true
+    },
+    {
+      "source": "/audit",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/audit.html",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/skills/:id/",
+      "destination": "/skills/:id",
+      "permanent": true
+    },
+    {
+      "source": "/agents/:id/",
+      "destination": "/agents/:id",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
@@ -16,15 +49,18 @@
       "destination": "/catalog.html"
     },
     {
-      "source": "/graph",
-      "destination": "/graph.html"
+      "source": "/why",
+      "destination": "/why.html"
     },
     {
-      "source": "/audit",
-      "destination": "/audit.html"
+      "source": "/architecture",
+      "destination": "/architecture.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/docs.html"
     }
   ],
-  "installCommand": "echo skipping npm install",
   "headers": [
     {
       "source": "/(.*)",
@@ -44,6 +80,24 @@
         {
           "key": "X-Frame-Options",
           "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
+      "source": "/(.*).html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(styles.css|site.js|metrics.js|data.json|site-manifest.json|favicon.svg|favicon.png|apple-touch-icon.png|social-preview.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
         }
       ]
     }

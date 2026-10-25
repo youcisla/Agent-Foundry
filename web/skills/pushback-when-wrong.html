@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pushback-when-wrong - Agent Foundry</title>
+<meta name="description" content="When the brief contradicts verified reality, push back with evidence. Identify what the user is wrong about AND what they haven&#x27;t thought of. Every plan must include a pushback section — silent execution of wrong premises wastes weeks. Use when reviewing an assertion that smells off, or an action you suspect is wrong.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/pushback-when-wrong">
+<meta property="og:type" content="website">
+<meta property="og:title" content="pushback-when-wrong - Agent Foundry">
+<meta property="og:description" content="When the brief contradicts verified reality, push back with evidence. Identify what the user is wrong about AND what they haven&#x27;t thought of. Every plan must include a pushback section — silent execution of wrong premises wastes weeks. Use when reviewing an assertion that smells off, or an action you suspect is wrong.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/pushback-when-wrong">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>pushback-when-wrong</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>pushback-when-wrong</h1><p class="lead">When the brief contradicts verified reality, push back with evidence. Identify what the user is wrong about AND what they haven&#x27;t thought of. Every plan must include a pushback section — silent execution of wrong premises wastes weeks. Use when reviewing an assertion that smells off, or an action you suspect is wrong.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>91 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/pushback-when-wrong/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/measure-first">measure-first</a> <a href="/skills/show-your-work">show-your-work</a> <a href="/skills/verify-first">verify-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>pushback-when-wrong</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Pushback When Wrong</h2>
+<p>Silent execution of wrong premises is the #1 cause of wasted engineering weeks.</p>
+<h3>When to Use</h3>
+<p>Activates on any planning, strategy, or audit task where the user has expressed firm opinions about what's needed.</p>
+<ul><li>User gives a brief with specific claims about what's wrong</li><li>User asks for feature X (you suspect Y matters more)</li><li>User says "do this in this order" (data suggests different order)</li><li>User assumes something about their own codebase that may be wrong</li><li>Before building anything expensive</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Verify every claim in the brief</h4>
+<p>Before designing the plan, treat each claim as a hypothesis:</p>
+<pre><code>| Claim | Verification | Result |
+|-------|--------------|--------|
+| &quot;45 migrations&quot; | COUNT(supabase/migrations/*.sql) | Actual: 24 |
+| &quot;13 tables&quot; | COUNT(tables in public) | Actual: 14 |
+| &quot;iOS missing&quot; | ls ios/ | Exists |</code></pre>
+<p>Tag them: ✅ confirmed / 🔧 fixed / ❌ wrong / 🆕 new finding.</p>
+<h4>2 — Pushback section in the plan output</h4>
+<p>Every plan must end with two subsections:</p>
+<p><strong>What you're wrong about (with evidence):</strong></p>
+<ul><li>Claim 1: Reality — Why it matters</li><li>Claim 2: Reality — Why it matters</li></ul>
+<p><strong>What you haven't thought of (top 5-10):</strong></p>
+<ol><li>[Surprising gap]: [why it matters + what to do]</li><li>[Something they'd miss]: [same]</li></ol>
+<h4>3 — Be specific, not diplomatic</h4>
+<p>Vague pushback ("this might be wrong") is noise. Specific pushback ("you said 45 migrations, I counted 24") is useful. Always include the original claim, the evidence (query result, file count, screenshot), and why the gap matters.</p>
+<h4>4 — Propose the alternative</h4>
+<p>Pushback without an alternative is just complaining. Always end with: "instead, do X because Y."</p>
+<h3>Tone</h3>
+<p>Direct, evidence-based, not aggressive. The user knows they're fallible; they hired you to check, not to agree.</p>
+<h3>Composes With</h3>
+<ul><li><code>verify-first</code> — provides the evidence base</li><li><code>measure-first</code> — provides the data for "your order is wrong"</li><li><code>show-your-work</code> — documents the pushback in the final report</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Agreeing with a wrong premise to avoid friction.</li><li>Vague disagreement without a count, query, or screenshot.</li><li>Pushback with no proposed alternative.</li><li>Burying one valid correction in ten speculative ones.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Each challenged claim has evidence.</li><li>[ ] The response names what the user missed.</li><li>[ ] Each pushback ends with a concrete alternative.</li><li>[ ] Tone is direct and non-aggressive.</li><li>[ ] New findings are separated from corrections.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/pushback-when-wrong/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

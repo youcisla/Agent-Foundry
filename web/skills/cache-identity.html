@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cache-identity - Agent Foundry</title>
+<meta name="description" content="Use when caching model results, latency, or artifacts: build a versioned key, bound the store, publish atomically, and never trust an unvalidated cache path.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/cache-identity">
+<meta property="og:type" content="website">
+<meta property="og:title" content="cache-identity - Agent Foundry">
+<meta property="og:description" content="Use when caching model results, latency, or artifacts: build a versioned key, bound the store, publish atomically, and never trust an unvalidated cache path.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/cache-identity">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>cache-identity</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>cache-identity</h1><p class="lead">Use when caching model results, latency, or artifacts: build a versioned key, bound the store, publish atomically, and never trust an unvalidated cache path.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>68 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/cache-identity/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/context-optimization">context-optimization</a> <a href="/skills/execution-observability">execution-observability</a> <a href="/skills/measure-first">measure-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>cache-identity</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>cache-identity</h2>
+<p>A cache is a claim about identity. If the key is wrong, every hit is a bug.</p>
+<h3>Contract</h3>
+<ul><li>Key fields: runtime version, git SHA (dirty marker), model revision, effective parameters, prompt or skill hash, load bucket.</li><li>Length-prefix each field before hashing so concatenation cannot collide.</li><li>Store numbers and references only. Never deserialize executable content from a cache path.</li><li>Enforce a TTL and a row or byte cap; evict oldest first.</li><li>Publish atomically: temp file, flush, fsync, rename, marker. A losing concurrent publish is success.</li><li>A cache read failure returns a miss, never an exception to the caller.</li><li>Success and failure latency are separate fields.</li></ul>
+<h3>Procedure</h3>
+<ol><li>Compute the key from resolved values, not raw user input.</li><li>Look up; return a miss when the row is absent, expired, malformed, or version-mismatched.</li><li>On write, update running means and the timestamp in one statement.</li><li>Prune on a schedule or at write time; never let the store grow unbounded.</li><li>On release, record the format version so a shape change cannot mix generations.</li></ol>
+<h3>Worked example</h3>
+<p>A key built from resolved values, with a version-mismatch miss.</p>
+<pre><code class="language-text">key = f&quot;summary:v3:{tenant_id}:{doc_id}:{content_hash}&quot;
+hit  -&gt; {&quot;key&quot;: key, &quot;value&quot;: &quot;...&quot;, &quot;version&quot;: 3}
+miss -&gt; {&quot;key&quot;: key, &quot;value&quot;: null, &quot;reason&quot;: &quot;version_mismatch&quot;}</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Keying on model name alone while parameters change.</li><li>A cache directory trusted as a code or binary source.</li><li>Unbounded grammar or prompt caches; they are denial-of-service vectors.</li><li>Deleting a file a reader may still have open; expire first, delete after a slack window.</li></ul>
+<h3>References</h3>
+<ul><li>key</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Changing any key field produces a miss. (step 1)</li><li>[ ] Expired rows are invisible. (step 2)</li><li>[ ] Concurrent publish loses safely. (step 3)</li><li>[ ] Corrupt entries are ignored. (step 2)</li><li>[ ] The store stays under its cap. (step 4)</li><li>[ ] Success and failure latencies stay separate. (step 5)</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>measure-first</code> — benchmark baselines are a separate artifact</li><li><code>execution-observability</code> — cache identity appears in request metadata</li><li><code>context-optimization</code> — artifact spill uses the same publish rules</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/cache-identity/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

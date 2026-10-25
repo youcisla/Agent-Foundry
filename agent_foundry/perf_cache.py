@@ -4,6 +4,7 @@ One writer (SQLite) avoids the cross-process file-cache race. Keys carry a
 load bucket and a format version, so a changed schema or concurrency regime
 never mixes with old rows.
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -71,12 +72,19 @@ def record_sample(
               avg_cost_usd = (avg_cost_usd * samples + excluded.avg_cost_usd) / (samples + 1),
               updated = excluded.updated""",
             (
-                model, skill_id, bucket, FORMAT_VERSION,
-                ok, 1 - ok,
+                model,
+                skill_id,
+                bucket,
+                FORMAT_VERSION,
+                ok,
+                1 - ok,
                 float(duration_ms) if ok else 0.0,
                 float(duration_ms) if not ok else 0.0,
-                float(prompt_tokens), float(completion_tokens),
-                float(cached_tokens), float(cost_usd), now,
+                float(prompt_tokens),
+                float(completion_tokens),
+                float(cached_tokens),
+                float(cost_usd),
+                now,
             ),
         )
     finally:
@@ -119,11 +127,15 @@ def estimate(
     if age > ttl_seconds:
         return None
     return {
-        "samples": row[0], "samples_ok": row[1], "samples_fail": row[2],
-        "avg_ms_ok": round(row[3], 3), "avg_ms_fail": round(row[4], 3),
+        "samples": row[0],
+        "samples_ok": row[1],
+        "samples_fail": row[2],
+        "avg_ms_ok": round(row[3], 3),
+        "avg_ms_fail": round(row[4], 3),
         "avg_prompt_tokens": round(row[5], 1),
         "avg_completion_tokens": round(row[6], 1),
         "avg_cached_tokens": round(row[7], 1),
         "avg_cost_usd": round(row[8], 6),
-        "load_bucket": bucket, "age_seconds": round(age, 1),
+        "load_bucket": bucket,
+        "age_seconds": round(age, 1),
     }

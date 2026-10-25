@@ -22,15 +22,13 @@ class TimingTests(unittest.TestCase):
 class SpillTests(unittest.TestCase):
     def test_round_trip(self):
         with tempfile.TemporaryDirectory() as d:
-            ref = save_output(Path(d), session_id=7, execution_id=1,
-                              text="full output")
+            ref = save_output(Path(d), session_id=7, execution_id=1, text="full output")
             self.assertIsNotNone(ref)
             self.assertEqual(read_output(ref), "full output")
 
     def test_empty_text_skips(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertIsNone(save_output(Path(d), session_id=1,
-                                          execution_id=1, text=""))
+            self.assertIsNone(save_output(Path(d), session_id=1, execution_id=1, text=""))
 
     def test_missing_ref_returns_none(self):
         self.assertIsNone(read_output(None))

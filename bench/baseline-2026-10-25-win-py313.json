@@ -1,0 +1,44 @@
+{
+  "environment": {
+    "machine": "AMD64",
+    "node_used": false,
+    "platform": "win32",
+    "processor": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+    "python": "3.13.14"
+  },
+  "generated_at": "2026-10-25T19:08:30.080732+00:00",
+  "iterations": 5,
+  "metrics": {
+    "cli_help": {
+      "cold_ms": 469.28,
+      "mean_ms": 434.13,
+      "p50_ms": 436.59,
+      "p95_ms": 500.11,
+      "samples": 5
+    },
+    "db_growth": {
+      "bytes_per_row": 143.4,
+      "db_bytes": 131072,
+      "rows": 200
+    },
+    "index_build": {
+      "mean_ms": 43.18,
+      "p50_ms": 45.15,
+      "p95_ms": 52.63,
+      "samples": 5
+    },
+    "mcp_roundtrip": {
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "samples": 20
+    },
+    "plan": {
+      "mean_ms": 3.59,
+      "p50_ms": 2.39,
+      "p95_ms": 15.09,
+      "samples": 10
+    }
+  },
+  "report_version": 1
+}

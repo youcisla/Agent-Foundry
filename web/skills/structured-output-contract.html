@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>structured-output-contract - Agent Foundry</title>
+<meta name="description" content="When output feeds a program, define the schema before calling the model. Parse strictly, validate required fields and types, allow one repair attempt, then fail closed instead of guessing. Use when JSON, tool arguments, or any machine-read value is required.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/structured-output-contract">
+<meta property="og:type" content="website">
+<meta property="og:title" content="structured-output-contract - Agent Foundry">
+<meta property="og:description" content="When output feeds a program, define the schema before calling the model. Parse strictly, validate required fields and types, allow one repair attempt, then fail closed instead of guessing. Use when JSON, tool arguments, or any machine-read value is required.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/structured-output-contract">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>structured-output-contract</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>structured-output-contract</h1><p class="lead">When output feeds a program, define the schema before calling the model. Parse strictly, validate required fields and types, allow one repair attempt, then fail closed instead of guessing. Use when JSON, tool arguments, or any machine-read value is required.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>101 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/structured-output-contract/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>structured-output-contract</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Structured Output Contract</h2>
+<p>A program will read this output. Treat the schema as the contract, not a hint.</p>
+<h3>When to Use</h3>
+<ul><li>The caller passes a JSON Schema or names required fields.</li><li>Output is parsed by code, stored in a database, or passed to another tool.</li><li>A workflow branches on a field the model must emit.</li><li>The model answers with prose around what should be a single value.</li></ul>
+<ul><li>Tool arguments, function-call payloads, extraction tasks.</li><li>Classification where the label set is closed.</li><li>Reports consumed by a dashboard or evaluator.</li><li>Any retry loop where malformed output would waste a paid call.</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Define the schema first</h4>
+<p>State the exact shape before prompting:</p>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [&quot;decision&quot;, &quot;reasons&quot;],
+  &quot;properties&quot;: {
+    &quot;decision&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;allow&quot;, &quot;deny&quot;]},
+    &quot;reasons&quot;: {&quot;type&quot;: &quot;array&quot;, &quot;items&quot;: {&quot;type&quot;: &quot;string&quot;}}
+  }
+}</code></pre>
+<p>Rules:</p>
+<ul><li><code>required</code> lists every field the consumer reads.</li><li>Closed choices use <code>enum</code>, not prose instructions.</li><li>No optional fields unless the consumer handles absence.</li><li>Numbers state integer versus number. Booleans never arrive as strings.</li></ul>
+<h4>2 — Constrain the prompt to one value</h4>
+<p>Ask for exactly one JSON value. Forbid fences, preamble, and trailing notes. Keep the schema in the final user turn where it is closest to generation.</p>
+<h4>3 — Parse tolerantly, validate strictly</h4>
+<p>Extraction may unwrap a fenced block or surrounding prose. Validation does not soften: missing required field, wrong type, or out-of-enum value is a failure.</p>
+<h4>4 — One repair, then stop</h4>
+<p>On failure, send the invalid reply back with the exact validation errors and ask for corrected JSON. One repair. A second failure returns an error; it does not silently coerce, drop fields, or substitute a default.</p>
+<h4>5 — Surface validity separately</h4>
+<p>Return the parsed value and a validity flag. A caller must be able to tell "valid structured output" from "best-effort text" without re-parsing.</p>
+<h3>Anti-patterns</h3>
+<ul><li>Accepting <code>"true"</code> where a boolean is required.</li><li>Filling missing fields with guesses.</li><li>Looping repairs until the budget disappears.</li><li>Letting markdown fences reach the parser as data.</li><li>Declaring success when validation only warned.</li></ul>
+<h3>References</h3>
+<ul><li>precedence</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Every field the consumer reads is in <code>required</code></li><li>[ ] Invalid output produces an error, not a default value</li><li>[ ] One repair attempt is enforced</li><li>[ ] Validity is reported to the caller</li><li>[ ] Tests cover missing field, wrong type, and fenced JSON</li></ul>
+<h3>Constraint Precedence</h3>
+<ul><li>Allow exactly one output constraint per request. Precedence: tool-call block, then JSON Schema, then regex.</li><li>Record whether the backend enforced the constraint or only the prompt did. <code>prompt_only</code> is weaker and must be visible in request metadata.</li><li>On parse failure, keep the raw output and report <code>failure_kind="schema"</code>. Never discard the text or return a silent default.</li><li>Parse balanced braces, not a <code>\{[^{}]*\}</code> regex; nested objects and arrays are normal.</li><li>When a response contains several sections, wrap the machine-readable block in explicit sentinels and parse only that block.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/structured-output-contract/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

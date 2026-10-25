@@ -17,7 +17,9 @@ Extracts a long document into chapter references, a glossary skeleton, and a
 minimal `SKILL.md`. The output is a draft. A human writes the procedure and
 passes the quality gates.
 
-## What ships
+## Procedure
+
+### What ships
 
 `skills/optional/book-to-skill/scripts/book_to_skill.py`.
 

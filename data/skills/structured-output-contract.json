@@ -1,0 +1,63 @@
+{
+  "body_sha256": "0b036a55418e1eabd92007d404003710c907406b8b7760b31b0a5555bdf6056f",
+  "category": "core",
+  "caveats": [
+    "Routing evidence proves skill selection only; it is not task efficacy.",
+    "L4 field evidence is never auto-assigned; it requires a human reviewer."
+  ],
+  "evidence": {
+    "behavioural": {
+      "artifact": null,
+      "passed": 0,
+      "provider_stub": false,
+      "revision": null,
+      "run_id": null,
+      "status": "insufficient",
+      "tasks": 0
+    },
+    "field": {
+      "sample": 0,
+      "status": "none"
+    },
+    "metadata": {
+      "errors": [],
+      "valid": true
+    },
+    "routing": {
+      "cases": 3,
+      "corpus_path": "evals/routing/prompts.jsonl",
+      "corpus_sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+      "flagged_for_review": false,
+      "hard_negatives": [
+        "api-design"
+      ],
+      "neighbours": [
+        "api-design"
+      ],
+      "note": "top-1 evidence present",
+      "top1": 3,
+      "top1_rate": 1.0,
+      "top3": 3,
+      "top3_rate": 1.0
+    },
+    "static": {
+      "errors": [],
+      "failed_checks": [],
+      "lint_pass": true
+    }
+  },
+  "exceptions": [],
+  "last_verified": {
+    "date": "",
+    "reviewer": "",
+    "revision": ""
+  },
+  "max_auto_tier": 3,
+  "needs_review": false,
+  "path": "skills/core/structured-output-contract/SKILL.md",
+  "reviewer": "",
+  "schema_version": 1,
+  "skill": "structured-output-contract",
+  "tier": 2,
+  "tier_name": "Routing evidence"
+}

@@ -1,15 +1,23 @@
 # Install
 
-Agent Foundry has two independent install lanes. Install one or both.
+Agent Foundry has two independent installs. Install one or both, in any order:
+the **runtime** (Python CLI, daemon, MCP server) and the **skill content**
+(the skill folders and the index the runtime routes over). Installing one does
+not install the other.
 
-| Lane | Installs | Requires | Command |
+| Install | Provides | Requires | Command |
 | --- | --- | --- | --- |
-| Skills | Skill folders for your harness plus the CLI index | Node 22.14+ | `agent-foundry-install` |
-| Runtime | CLI, local daemon, MCP stdio server | Python 3.10-3.14 | `agent-foundry-runtime` |
+| Runtime | CLI, local daemon, MCP stdio server | Python 3.10-3.14 | `pip install agent-foundry-runtime` |
+| Content | 41 skill folders for your harness plus the CLI index | Node 22.14+ | `agent-foundry-install` |
 
-A skills-only install never runs Python. A runtime-only install never needs
-Node. Both lanes can coexist because they expose different command names, so
-PATH order does not matter.
+A content-only install never runs Python. The Python package is deliberately
+content-free: after a bare `pip install`, `init` writes config and an index
+whose only entry is the virtual fallback and says so, `doctor` reports the
+content check as failed, and `plan` refuses with exit code 5 naming the
+installer command. Both installs can coexist because they expose different
+command names, so PATH order does not matter.
+
+Last verified: 2026-10-25 against the repository gates (`python scripts/check.py --fast`).
 
 ## Skills install (Node 22.14+)
 
@@ -43,8 +51,11 @@ agent-foundry-install --list
 ```
 
 Every harness gets each skill as a direct child of its real discovery root.
-See [docs/harness-compatibility.md](docs/harness-compatibility.md) for the
-path matrix and the dos and don'ts.
+Hermes and OpenClaw are the two documented exceptions: those harnesses define
+category folders themselves, so the installer groups their skills under
+`agent-foundry/` inside their own root (see the table above). See
+[docs/harness-compatibility.md](docs/harness-compatibility.md) for the path
+matrix and the dos and don'ts.
 
 ## Runtime install (Python 3.10-3.14, no Node)
 
@@ -53,6 +64,17 @@ pip install agent-foundry-runtime
 agent-foundry-runtime init      # writes config.toml and the first skill index
 agent-foundry-runtime doctor
 uvx agent-foundry-runtime mcp   # MCP stdio server, no install needed
+```
+
+This install is runtime only; it ships no skill content. The first `init`
+therefore reports `0 real skills` and `plan` refuses (exit code 5) until
+content is installed. Add the content with the Node lane above, then rebuild
+the runtime index:
+
+```bash
+agent-foundry-install
+agent-foundry-runtime index      # now indexes the installed skills
+agent-foundry-runtime doctor     # content check passes
 ```
 
 `agent-foundry-runtime serve` creates the daemon bearer token at
@@ -162,22 +184,33 @@ agent-foundry-runtime --help
 
 ```bash
 agent-foundry-runtime doctor        # config / index / daemon / API key
-python3 scripts/foundry-eval.py     # skill quality gate
-./scripts/validate.sh               # skill lint
+python scripts/check.py --fast      # docs, catalog, content and version gates
 ```
 
 ## Uninstall
 
+The installer does not delete skills for you. Each installed root contains
+`.agent-foundry-installed.json`; that manifest lists exactly the entries the
+installer owns, so remove those and nothing else.
+
 ```bash
-npm uninstall -g @youcisla/agent-foundry        # global Node installer, if installed
-pip uninstall agent-foundry-runtime             # Python runtime, if installed
-rm ~/.claude/plugins/agent-foundry              # plugin symlink (macOS/Linux)
-find ~/.claude/skills ~/.agents/skills -maxdepth 1 -type l -lname '*Agent-Foundry*' -delete
-rm -rf ~/.config/agent-foundry                  # config, index, logs, daemon token
-rm -rf ~/.agent-foundry                         # manual clone, if you made one
+# Remove the managed skills for one harness root (bash/Git Bash).
+root="$HOME/.claude/skills"
+python -c "import json,os,shutil,sys; m=json.load(open(os.path.join(sys.argv[1],'.agent-foundry-installed.json'))); [shutil.rmtree(os.path.join(sys.argv[1],s)) for s in m['skills']]; os.remove(os.path.join(sys.argv[1],'.agent-foundry-installed.json'))" "$root"
 ```
 
-On Windows, remove the equivalent paths under `%USERPROFILE%` and `%APPDATA%\agent-foundry`.
+Repeat with the other roots you installed (the table above lists them), then:
+
+```bash
+npm uninstall -g @youcisla/agent-foundry  # or uninstall the npx cache entry
+pip uninstall agent-foundry-runtime       # if the runtime was installed
+rm -rf ~/.config/agent-foundry            # config, index, logs, daemon token
+rm -rf ~/.agent-foundry                   # manual clone, if you made one
+```
+
+On Windows, the same paths live under `%USERPROFILE%` and
+`%APPDATA%<sep>agent-foundry`; delete the managed entries named in each
+root's manifest file rather than the whole skills directory.
 
 ## Requirements
 

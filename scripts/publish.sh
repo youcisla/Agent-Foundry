@@ -65,11 +65,12 @@ if ! command -v npm >/dev/null 2>&1; then
 fi
 echo "  ✓ node $(node --version), npm $(npm --version)"
 
-# 2. Quality gates. Run directly: piping into tail would hide failures.
+# 2. Quality gates. One entry point, the same list CI and release run; piping
+#    into tail would hide failures.
 echo ""
 echo "=== Quality gates ==="
-bash scripts/validate.sh
-python scripts/foundry-eval.py
+python scripts/check.py --all
+python scripts/check_artifacts.py
 bash scripts/nox.sh
 
 # 3. Version preview (read-only).
@@ -169,9 +170,28 @@ if ! git diff --cached --quiet; then
   git commit -m "chore: bump v$LOCAL_VER -> v$NEW_VER for npm publish"
 fi
 
-# 7. Publish.
+# 7. Create the tag locally before publishing. It is pushed only after the
+#    publish succeeds, so a published version is never untagged and a failed
+#    publish leaves no remote tag behind.
+echo ""
+echo "=== Tag ==="
+TAG="v$NEW_VER"
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  if [[ "$(git rev-list -n 1 "$TAG")" != "$(git rev-parse HEAD)" ]]; then
+    echo "  ✗ tag $TAG exists at a different commit" >&2
+    exit 1
+  fi
+  echo "  tag $TAG already exists at HEAD"
+else
+  git tag -a "$TAG" -m "Release $TAG"
+  echo "  created $TAG (not pushed yet)"
+fi
+
+# 8. Publish npm. Recovery path is npm-only: PyPI, GitHub Packages, MCP and
+#    the GitHub release are completed by the tag-triggered release workflow.
 echo ""
 echo "=== Publishing @youcisla/agent-foundry@$NEW_VER ==="
+echo "  NOTE: npm-only recovery; the release workflow completes other channels."
 echo "  (npm will prompt for 2FA OTP if enabled)"
 echo ""
 if [[ -n "${NPM_CONFIG_OTP:-}" ]]; then
@@ -180,22 +200,13 @@ else
   npm publish --access public
 fi
 
-# 8. Tag + push.
+# 9. Push the commit and the tag after a successful publish.
 echo ""
-echo "=== Tag + push ==="
-TAG="v$NEW_VER"
-if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-  if [[ "$(git rev-list -n 1 "$TAG")" != "$(git rev-parse HEAD)" ]]; then
-    echo "  ✗ tag $TAG exists at a different commit" >&2
-    exit 1
-  fi
-else
-  git tag -a "$TAG" -m "Release $TAG"
-fi
+echo "=== Push ==="
 git push origin HEAD:main
 git push origin "$TAG"
 
-# 9. Verify.
+# 10. Verify.
 echo ""
 if command -v agent-foundry >/dev/null 2>&1; then
   if agent-foundry --list >/dev/null 2>&1; then

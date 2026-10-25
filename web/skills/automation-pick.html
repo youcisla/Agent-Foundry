@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>automation-pick - Agent Foundry</title>
+<meta name="description" content="Before automating a task, decide whether to automate. Decision tree based on volume, frequency, error cost, and reversibility. Use when someone says &#x27;we should automate this&#x27; or &#x27;let&#x27;s build a script for that&#x27;.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/automation-pick">
+<meta property="og:type" content="website">
+<meta property="og:title" content="automation-pick - Agent Foundry">
+<meta property="og:description" content="Before automating a task, decide whether to automate. Decision tree based on volume, frequency, error cost, and reversibility. Use when someone says &#x27;we should automate this&#x27; or &#x27;let&#x27;s build a script for that&#x27;.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/automation-pick">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>automation-pick</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>automation-pick</h1><p class="lead">Before automating a task, decide whether to automate. Decision tree based on volume, frequency, error cost, and reversibility. Use when someone says &#x27;we should automate this&#x27; or &#x27;let&#x27;s build a script for that&#x27;.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>93 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/automation-pick/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>automation-pick</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Automation Pick</h2>
+<p>A framework for deciding which tasks are worth automating. Most tasks aren't.</p>
+<h3>When to Use</h3>
+<ul><li>Someone says "we should automate this"</li><li>You're tempted to write a script for a one-off task</li><li>Reviewing a backlog of "automate X" requests</li><li>Building automation that turned out to be wrong</li></ul>
+<h3>Procedure</h3>
+<h4>The Decision Tree</h4>
+<p>Answer in order. Stop at the first "no".</p>
+<h4>1. Has this been done manually at least 3 times?</h4>
+<p>If no → <strong>don't automate yet</strong>. Do it manually 3 times. Patterns only emerge with repetition.</p>
+<h4>2. Will it be done ≥10 more times in the next year?</h4>
+<p>If no → <strong>don't automate</strong>. Even a 2-hour script doesn't pay back.</p>
+<h4>3. Does manual execution have a real error cost?</h4>
+<table><thead><tr><th>Cost</th><th>Examples</th><th>Automate?</th></tr></thead><tbody><tr><td>Catastrophic</td><td>Billing, security, data loss</td><td>✅ Yes, urgently</td></tr><tr><td>Annoying</td><td>Wrong formatting, missed deadlines</td><td>✅ Yes, eventually</td></tr><tr><td>Cosmetic</td><td>Looks bad</td><td>❌ Probably not</td></tr><tr><td>Zero</td><td>"It would be nice"</td><td>❌ No</td></tr></tbody></table>
+<h4>4. Is the task fully understood and deterministic?</h4>
+<p>If the rules keep changing, or humans make judgement calls → <strong>don't automate</strong> (yet). Standardize first, automate second.</p>
+<h4>5. Is the task reversible?</h4>
+<p>If the automation runs and gets the wrong answer:</p>
+<ul><li>Easy to detect and revert → automate</li><li>Hard to detect, propagates → <strong>don't automate</strong> without safeguards</li></ul>
+<h3>The 4-Quadrant Matrix</h3>
+<table><thead><tr><th></th><th>Low error cost</th><th>High error cost</th></tr></thead><tbody><tr><td><strong>High volume</strong></td><td>Automate freely</td><td>Automate carefully (with monitoring)</td></tr><tr><td><strong>Low volume</strong></td><td>Don't automate</td><td>Don't automate (do it manually + check)</td></tr></tbody></table>
+<h3>Worked example</h3>
+<p>A rejected automation that stops at the first failed question.</p>
+<pre><code class="language-text">Job: rename screenshots every week.
+1. Manual runs: 2 -&gt; stop here.
+Decision: do not automate yet; log the next three manual runs.
+Revisit when manual runs &gt;= 3 and forecast &gt;= 10/year.</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Writing a script for a task done twice.</li><li>Automating a judgment call with no stable rules.</li><li>Automating an irreversible action with no safeguard.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Manual runs &gt;=3 and forecast &gt;=10/year are recorded. (step 1)</li><li>[ ] Error cost and volume place it in the matrix. (step 3)</li><li>[ ] The task has deterministic rules. (step 4)</li><li>[ ] Reversibility and detection are stated. (step 5)</li><li>[ ] A rejected automation has a reason. (step 1)</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/automation-pick/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

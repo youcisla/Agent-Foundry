@@ -8,6 +8,7 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Automation Pick
@@ -21,7 +22,9 @@ A framework for deciding which tasks are worth automating. Most tasks aren't.
 - Reviewing a backlog of "automate X" requests
 - Building automation that turned out to be wrong
 
-## The Decision Tree
+## Procedure
+
+### The Decision Tree
 
 Answer in order. Stop at the first "no".
 
@@ -59,16 +62,32 @@ If the automation runs and gets the wrong answer:
 | **High volume** | Automate freely | Automate carefully (with monitoring) |
 | **Low volume** | Don't automate | Don't automate (do it manually + check) |
 
+## Worked example
+
+A rejected automation that stops at the first failed question.
+
+```text
+Job: rename screenshots every week.
+1. Manual runs: 2 -> stop here.
+Decision: do not automate yet; log the next three manual runs.
+Revisit when manual runs >= 3 and forecast >= 10/year.
+```
+
 ## Anti-patterns
 
 - Writing a script for a task done twice.
 - Automating a judgment call with no stable rules.
 - Automating an irreversible action with no safeguard.
 
+## References
+
+- [details](references/details.md)
+
 ## Verification Checklist
 
-- [ ] Manual runs >=3 and forecast >=10/year are recorded.
-- [ ] Error cost and volume place it in the matrix.
-- [ ] The task has deterministic rules.
-- [ ] Reversibility and detection are stated.
-- [ ] A rejected automation has a reason.
+
+- [ ] Manual runs >=3 and forecast >=10/year are recorded. (step 1)
+- [ ] Error cost and volume place it in the matrix. (step 3)
+- [ ] The task has deterministic rules. (step 4)
+- [ ] Reversibility and detection are stated. (step 5)
+- [ ] A rejected automation has a reason. (step 1)

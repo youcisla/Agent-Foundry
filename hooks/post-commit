@@ -30,7 +30,8 @@ if [[ -n "$RELEVANT" ]]; then
 
   # Get current local + published versions
   LOCAL_VER=$(node -p "require('./package.json').version" 2>/dev/null || echo "?")
-  PUBLISHED_VER=$(npm view @youcisla/agent-foundry version 2>/dev/null || echo "unpublished")
+  # Offline by design: the hook must not make network calls on the commit path.
+  PUBLISHED_VER="check npm"
 
   echo ""
   echo "┌─────────────────────────────────────────────────────────────────┐"

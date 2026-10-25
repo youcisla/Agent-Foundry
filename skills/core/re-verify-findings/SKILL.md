@@ -15,11 +15,10 @@ status: active
 
 Never execute a finding without re-verifying it against current code.
 
-## Auto-trigger
+## When to Use
 
 Activates on any prompt containing "audit", "fix", "bug", "issue", "according to", "was reported", "the plan says", "as stated in".
 
-## When to Use
 
 - Before executing any plan, fix, or audit item
 - When user says "the audit found X" or "as reported by Y"
@@ -60,8 +59,7 @@ Implication: [plan change or skip]
 
 This goes in the final report so the user understands why an item was skipped or modified.
 
-## Anti-pattern
-
+## Anti-patterns
 Accepting the brief's claim at face value, executing, then discovering the fix was unnecessary. Wastes work and erodes trust.
 
 - Executing the finding exactly as written.

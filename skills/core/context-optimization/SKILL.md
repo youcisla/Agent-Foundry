@@ -8,13 +8,16 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Context Optimization
 
 Small context is fast context. Apply these rules on any task that reads files or calls tools.
 
-## The rules
+## Procedure
+
+### The rules
 
 1. **Don't dump — summarize.** When a tool returns >2K tokens, return a summary + the path. Not the whole blob.
 2. **Sandbox large files.** A 5,000-line file → write the interesting parts to a sandbox path, return the path + a grep tool the agent can use. Re-reads are free.
@@ -42,6 +45,20 @@ If the user asks for a literal paste of a file, do it. Context is a default, not
 - The tool returns <500 tokens — already small enough.
 
 
+## Worked example
+
+A failing test run reduced to a pointer plus the decisive frames.
+
+```text
+tool result (2,000 lines):
+  ... 3 failed, 197 passed ... (saved to .foundry/spill/pytest-42.log)
+
+answer:
+  3 failures; first is KeyError in cache.py:88
+  File "agent_foundry/cache.py", line 88, in load
+    value = raw["value"]
+```
+
 ## Anti-patterns
 
 - Pasting a 5,000-line file when a line range and summary answer the question.
@@ -51,12 +68,12 @@ If the user asks for a literal paste of a file, do it. Context is a default, not
 
 ## Verification Checklist
 
-- [ ] Large output has a summary plus a retrieval reference.
-- [ ] Exact errors and stack frames are preserved verbatim.
-- [ ] The full output survives before any truncation.
-- [ ] Cited line ranges still resolve.
-- [ ] Output collection stops at the first sufficient result.
 
+- [ ] Large output has a summary plus a retrieval reference. (step 1)
+- [ ] Exact errors and stack frames are preserved verbatim. (step 2)
+- [ ] The full output survives before any truncation. (step 2)
+- [ ] Cited line ranges still resolve. (step 3)
+- [ ] Output collection stops at the first sufficient result. (step 5)
 ## Compaction and Spill
 
 - Cap history by estimated tokens and keep the newest N turns. Record `compacted_turns` and dropped tokens; silent loss is a correctness bug.

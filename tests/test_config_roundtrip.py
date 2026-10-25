@@ -1,4 +1,5 @@
 """T07: config save/load round-trips and strict/permissive validation."""
+
 import dataclasses
 import os
 import tempfile
@@ -20,11 +21,14 @@ class ConfigRoundTripTests(unittest.TestCase):
             output_preview_chars=123,
         )
         planner = dataclasses.replace(
-            Config().planner, max_results=9, cost_penalty_divisor=12.5,
-            semantic_model="model/with spaces")
+            Config().planner,
+            max_results=9,
+            cost_penalty_divisor=12.5,
+            semantic_model="model/with spaces",
+        )
         original = dataclasses.replace(
-            Config(), core=core, planner=planner,
-            fallback_system_prompt=prompt)
+            Config(), core=core, planner=planner, fallback_system_prompt=prompt
+        )
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "config.toml"
             original.save(path)
@@ -50,9 +54,9 @@ class ConfigRoundTripTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "config.toml"
             path.write_text(
-                '[core]\nstrict_config = true\n'
+                "[core]\nstrict_config = true\n"
                 'daemon_port = 99999\noutput_preview_chars = "many"\n'
-                'unknown_key = 1\n',
+                "unknown_key = 1\n",
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError):
@@ -62,7 +66,7 @@ class ConfigRoundTripTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "config.toml"
             path.write_text(
-                '[core]\ndaemon_port = 99999\nunknown_key = 1\n',
+                "[core]\ndaemon_port = 99999\nunknown_key = 1\n",
                 encoding="utf-8",
             )
             with patch("builtins.print"):
@@ -76,15 +80,16 @@ class ConfigRoundTripTests(unittest.TestCase):
                 f"schema_version = {SCHEMA_VERSION + 1}\n[core]\n",
                 encoding="utf-8",
             )
-            with patch.dict(os.environ, {"AGENT_FOUNDRY_STRICT_CONFIG": "1"}):
-                with self.assertRaises(ValueError):
-                    Config.load(path)
+            with (
+                patch.dict(os.environ, {"AGENT_FOUNDRY_STRICT_CONFIG": "1"}),
+                self.assertRaises(ValueError),
+            ):
+                Config.load(path)
 
     def test_int_float_promotion(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "config.toml"
-            path.write_text('[planner]\ncost_penalty_divisor = 100\n',
-                            encoding="utf-8")
+            path.write_text("[planner]\ncost_penalty_divisor = 100\n", encoding="utf-8")
             loaded = Config.load(path)
         self.assertEqual(loaded.planner.cost_penalty_divisor, 100.0)
         self.assertIsInstance(loaded.planner.cost_penalty_divisor, float)

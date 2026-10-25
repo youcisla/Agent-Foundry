@@ -8,6 +8,7 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Budget Guard
@@ -15,7 +16,7 @@ status: active
 Every paid call consumes a finite budget. Decide the ceiling first, then make the
 loop prove it stayed under.
 
-## Auto-trigger
+## When to Use
 
 - A task runs more than one paid model call.
 - A retry or repair loop is introduced.
@@ -23,7 +24,6 @@ loop prove it stayed under.
 - The user names a cost, token, or time limit.
 - A fallback chain can multiply attempts.
 
-## When to Use
 
 - Agent loops and multi-step workflows.
 - Batch extraction, evaluation, or judging runs.
@@ -67,6 +67,16 @@ same running total so the chain cannot multiply spend invisibly.
 Return: limit, spent, remaining, calls made, and items skipped. A run that says
 "done" without spend numbers is unaudited.
 
+## Worked example
+
+A stop report that shows the ceiling, the spend, and what was skipped.
+
+```text
+limit: 50,000 tokens | spent: 31,204 | remaining: 18,796
+calls: 12 (2 retries, 1 fallback) | skipped items: 7
+stop reason: next call could exceed the ceiling
+```
+
 ## Anti-patterns
 
 - Setting a budget after the run.
@@ -75,14 +85,18 @@ Return: limit, spent, remaining, calls made, and items skipped. A run that says
 - Continuing because "one more call is small".
 - Stopping silently without naming what was skipped.
 
+## References
+
+- [fields](references/fields.md)
+
 ## Verification Checklist
 
-- [ ] A numeric ceiling exists before the first call
-- [ ] Usage is measured from provider responses, not guessed
-- [ ] Retries and fallbacks count toward the total
-- [ ] Exceeding the ceiling stops the loop
-- [ ] The final report includes spent and skipped
 
+- [ ] A numeric ceiling exists before the first call. (step 1)
+- [ ] Usage is measured from provider responses, not guessed. (step 2)
+- [ ] Retries and fallbacks count toward the total. (step 4)
+- [ ] Exceeding the ceiling stops the loop. (step 3)
+- [ ] The final report includes spent and skipped. (step 5)
 ## Composes With
 
 - `fallback-model-routing` — bounded chains, counted against the same budget

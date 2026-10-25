@@ -2,8 +2,8 @@
 name: funnel-pr-guard
 description: Every PR that touches the front door must state which funnel step it
   changes and by how much. PR review discipline for landing, auth, onboarding, and
-  signup flows. Use whenever a diff touches conversion-critical paths. Use when reviewing
-  a change that touches landing, auth, or pricing pages.
+  signup flows. Use when reviewing a change that touches conversion-critical paths,
+  landing, auth, onboarding, or pricing pages.
 version: 0.1.0
 license: MIT
 author: Agent Foundry Contributors
@@ -84,6 +84,10 @@ Before merging, confirm:
 - A front-door PR with no funnel step in the body.
 - `meta` carrying user text, PII, or proprietary data.
 - A conversion change with no rollback path.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

@@ -13,10 +13,10 @@ Agent Foundry is a **runtime orchestrator** for AI coding assistants. It has thr
 ```text
 YOUR SHELL / IDE   claude-code · codex · gemini · opencode · hermes
         │  /af <prompt>   /plan <prompt>
-        â–¼
+        ▼
 Agent Foundry daemon (localhost)   FastAPI · planner · budget guard · judge
         │
-        â–¼
+        ▼
 Repo layers   Skill catalog · Agent catalog · references/
               SQLite log · scripts/ · hooks/
 ```

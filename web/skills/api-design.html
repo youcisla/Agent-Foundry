@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>api-design - Agent Foundry</title>
+<meta name="description" content="Design REST or GraphQL APIs: resource modeling, URL conventions, error contracts, versioning, pagination, idempotency keys, rate-limit headers. Use when creating a new API endpoint or reviewing API consistency.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/api-design">
+<meta property="og:type" content="website">
+<meta property="og:title" content="api-design - Agent Foundry">
+<meta property="og:description" content="Design REST or GraphQL APIs: resource modeling, URL conventions, error contracts, versioning, pagination, idempotency keys, rate-limit headers. Use when creating a new API endpoint or reviewing API consistency.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/api-design">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>api-design</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>api-design</h1><p class="lead">Design REST or GraphQL APIs: resource modeling, URL conventions, error contracts, versioning, pagination, idempotency keys, rate-limit headers. Use when creating a new API endpoint or reviewing API consistency.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>88 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/api-design/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>api-design</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>API Design</h2>
+<p>Design APIs that are predictable, versionable, and self-documenting.</p>
+<h3>Procedure</h3>
+<h4>REST Conventions</h4>
+<ul><li>Resources are nouns, plural: <code>/users</code>, <code>/cases</code>, <code>/reflections</code></li><li>Actions are sub-resources: <code>/users/{id}/sessions</code></li><li>Verbs only when nothing else fits: <code>/users/{id}/verify-email</code></li></ul>
+<h3>HTTP Methods</h3>
+<table><thead><tr><th>Method</th><th>Action</th><th>Idempotent</th></tr></thead><tbody><tr><td>GET</td><td>examine</td><td>Yes</td></tr><tr><td>POST</td><td>Create</td><td>No (without key)</td></tr><tr><td>PUT</td><td>Replace</td><td>Yes</td></tr><tr><td>PATCH</td><td>Partial update</td><td>No</td></tr><tr><td>DELETE</td><td>Delete</td><td>Yes</td></tr></tbody></table>
+<h3>Status Codes</h3>
+<table><thead><tr><th>Code</th><th>When</th></tr></thead><tbody><tr><td>200</td><td>Successful read/update</td></tr><tr><td>201</td><td>Successful create (include <code>Location</code>)</td></tr><tr><td>204</td><td>Successful delete / no body</td></tr><tr><td>400</td><td>Malformed request</td></tr><tr><td>401</td><td>Missing/invalid auth</td></tr><tr><td>403</td><td>Not permitted</td></tr><tr><td>404</td><td>Resource missing or hidden</td></tr><tr><td>409</td><td>State collision</td></tr><tr><td>422</td><td>Valid syntax, semantic fail</td></tr><tr><td>429</td><td>Rate-limited (<code>Retry-After</code>)</td></tr><tr><td>500</td><td>Unexpected server error</td></tr></tbody></table>
+<h3>Error Contract</h3>
+<p>Every error uses the same shape:</p>
+<pre><code class="language-json">{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;user_not_found&quot;,
+    &quot;message&quot;: &quot;No user with id &#x27;abc123&#x27;&quot;,
+    &quot;param&quot;: &quot;user_id&quot;,
+    &quot;doc_url&quot;: &quot;https://api.example.com/docs/errors#user_not_found&quot;
+  }
+}</code></pre>
+<ul><li><code>code</code>: stable, snake_case, machine-readable</li><li><code>message</code>: human-readable, may include the failing value</li><li><code>param</code>: which field caused the issue</li><li><code>doc_url</code>: always present for documented codes</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>An action encoded as a GET with side effects.</li><li>A new error shape for one endpoint.</li><li>A breaking response change without a version.</li><li>Pagination or idempotency left implicit.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Methods match side effects and idempotency.</li><li>[ ] Status codes follow the table.</li><li>[ ] Errors use the shared object shape.</li><li>[ ] Collection endpoints state pagination.</li><li>[ ] Breaking changes have a version path.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/api-design/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>verify-first - Agent Foundry</title>
+<meta name="description" content="Every assertion about the codebase, product, or market is a hypothesis. Verify it against live sources before committing to action. The master discipline: verify first, act second. Apply before committing to any claim.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/verify-first">
+<meta property="og:type" content="website">
+<meta property="og:title" content="verify-first - Agent Foundry">
+<meta property="og:description" content="Every assertion about the codebase, product, or market is a hypothesis. Verify it against live sources before committing to action. The master discipline: verify first, act second. Apply before committing to any claim.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/verify-first">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>verify-first</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>verify-first</h1><p class="lead">Every assertion about the codebase, product, or market is a hypothesis. Verify it against live sources before committing to action. The master discipline: verify first, act second. Apply before committing to any claim.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>90 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/verify-first/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/measure-first">measure-first</a> <a href="/skills/re-verify-findings">re-verify-findings</a> <a href="/skills/read-before-build">read-before-build</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>verify-first</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Verify First</h2>
+<p>Every assertion is a hypothesis. Verify before committing.</p>
+<h3>When to Use</h3>
+<p>Always active. This is the meta-discipline that governs all work.</p>
+<ul><li>Always. This is the foundation.</li><li>Especially: when inheriting work from another agent or audit</li><li>When the user says "the code does X"</li><li>When a plan depends on an assumption about the system</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Tag every input as a hypothesis</h4>
+<p>Before accepting anything as fact, mentally tag it:</p>
+<ul><li>Untested assumption (brief says X)</li><li>Verified fact (I checked: X is true)</li><li>Stale truth (was X, now Y)</li></ul>
+<h4>2 — Triangle verification</h4>
+<p>For any important claim, verify from at least 2 independent sources:</p>
+<pre><code>Claim: &quot;The Stripe account is ready for billing&quot;
+- Source 1: Stripe MCP (products list → 0 products)
+- Source 2: Code search (VITE_BILLING unset, test key only)
+- Conclusion: ❌ wrong — wrong account entirely</code></pre>
+<p>Best sources to triangulate:</p>
+<ol><li>Live DB query (what's actually stored)</li><li>Live API call (what the server actually does)</li><li>Source code (what the repo says)</li><li>Browser (what users actually see)</li><li>Git log (when was it last changed)</li></ol>
+<h4>3 — Log and generalize</h4>
+<p>When you discover a new type of stale claim, add it to known-patterns so future sessions don't fall for the same trap.</p>
+<h3>Composes With</h3>
+<ul><li><code>re-verify-findings</code> — for audit/bug claim context</li><li><code>measure-first</code> — adds live data to the triangulation</li><li><code>read-before-build</code> — applies the same discipline to plan claims</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Repeating a brief's claim without checking it this session.</li><li>Trusting an agent's report that a file or row was written.</li><li>Calling a compile a behavior check.</li><li>Collapsing timeout, failure, and low score into one status.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Every important claim has a source and a verdict.</li><li>[ ] Artifacts were re-read, not trusted from a report.</li><li>[ ] Untouched files are byte-identical where claimed.</li><li>[ ] Failure states are distinguished exactly.</li><li>[ ] Unverifiable claims are reported as unverified.</li></ul>
+<h3>Verify the Artifact</h3>
+<ul><li>Verify the world, not the self-report: re-read the stored row, artifact, or response. An agent's claim that it wrote something is not evidence.</li><li>Assert untouched files are byte-identical, not merely present.</li><li>A guard only guards if the intended regression fails it. Introduce the regression once, watch the test go red, then revert.</li><li>Preserve exact failure status: timeout, unparseable, call failure, and low score are four different facts.</li><li>When two runs are compared, prove the confounders match: same config except the tested flag, same provider stub, no retries or preemption.</li></ul>
+<h3>Evidence Requirement</h3>
+<p>A verification claim needs a reference: a file path with line range, a command output chunk, or a stored execution id. A prose assertion is not evidence. If the reference cannot be produced, report the claim as unverified.</p></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/verify-first/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -3,6 +3,10 @@
 Verified against vendor documentation on 2026-10-18. Agent Foundry ships one
 canonical skill set; adapters only translate discovery paths.
 
+Last verified: 2026-10-25 with `node scripts/test-install.js` (layout matrix for
+all 14 targets) and `python scripts/smoke-test.py <root>` for claude-code,
+codex and cursor (real indexer run).
+
 The skill installer (`agent-foundry-install`, Node 22.14+) never installs the
 Python runtime. Install it separately with `pip install agent-foundry-runtime`;
 runtime commands use the distinct `agent-foundry-runtime` bin, so PATH order
@@ -41,9 +45,11 @@ them natively.
 
 ## Dos
 
-1. **Install direct children.** Every skill goes to `<root>/<skill>/SKILL.md`.
-   The repo's `core/` and `optional/` grouping is an authoring detail, not an
-   install layout.
+1. **Install direct children by default.** Every skill goes to
+   `<root>/<skill>/SKILL.md`. The repo's `core/` and `optional/` grouping is an
+   authoring detail, not an install layout. The only exceptions are harnesses
+   that define category folders themselves (Hermes and OpenClaw); those adapters
+   group under `agent-foundry/` inside the harness's own root.
 2. **Use the shared root when possible.** `~/.agents/skills/` is read by
    Codex, Cursor, Gemini CLI, Kimi, Zed, OpenCode, OpenClaw, jcode, and Hermes
    (when configured), so one install reaches many harnesses.
@@ -67,13 +73,14 @@ them natively.
 
 1. **Don't nest a parent skill folder.** Most harnesses scan one level only.
    A `~/.claude/skills/agent-foundry/core/api-design/SKILL.md` layout is
-   invisible.
+   invisible. Do not add a grouping layer on a harness that expects direct
+   children; only Hermes and OpenClaw define category folders themselves.
 2. **Don't assume plugin format portability.** Claude plugins, Gemini
    extensions, Codex plugins, and OpenCode configs are different formats.
 3. **Don't copy a repo's `.codex/`, `.gemini/`, or `.opencode/` directory into
    a config path and call it installed.** Those directories are not loaded
-   from arbitrary locations; the actual skills/manifests must land in the
-   documented discovery roots.
+   from arbitrary locations; the skill folders and manifest files must land in
+   the documented discovery roots.
 4. **Don't install legacy Antigravity workflows.** They are deprecated in
    favor of skills; migrate standalone workflow `.md` files to
    `SKILL.md` bundles.
@@ -88,12 +95,16 @@ them natively.
 
 ## Adapter status
 
-| Status | Meaning |
-| --- | --- |
-| `tested` | Installer and indexer smoke test pass; every catalog skill lands at the documented root |
-| `coming-soon` | No working adapter; target does not expose a stable discovery path |
+Two claims are kept separate because two different tests back them.
 
-All 14 adapters are `tested` by `scripts/test-install.js`, which installs every
-target into a throwaway home and asserts 41 managed skills plus an indexable
-manifest. Claude Code (`/skills`), Hermes (`hermes skills list`), and OpenClaw
-(`openclaw skills`) additionally loaded the skills in a live session.
+| Status | What is executed |
+| --- | --- |
+| `tested` | `scripts/test-install.js` installs the target into a throwaway home and asserts the documented root holds 41 managed skills with a valid v3 manifest. For claude-code, codex and cursor it also runs the real Python indexer (`scripts/smoke-test.py`) and asserts the installed root indexes to 41 + 1 fallback skills. A deliberately malformed installed `SKILL.md` must make that smoke fail. |
+| `coming-soon` | No adapter; the target does not expose a stable discovery path. |
+
+All 14 adapters are `tested` in the first sense. The indexer smoke runs for the
+three representative roots on Linux and Windows CI (and locally when a Python
+interpreter with the package dependencies is available); the remaining targets
+are layout-tested only. Live-session loading in a vendor harness is not claimed
+here — those are manual checks, and `scripts/smoke-test.py` can be pointed at
+any installed root to reproduce the indexer part.

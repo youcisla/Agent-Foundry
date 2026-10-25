@@ -1,0 +1,63 @@
+{
+  "body_sha256": "9d48d6aaa40b76460f35120ed652e76fcd1262d9c0fd002485b448a8f0c251f9",
+  "category": "core",
+  "caveats": [
+    "Routing evidence proves skill selection only; it is not task efficacy.",
+    "L4 field evidence is never auto-assigned; it requires a human reviewer."
+  ],
+  "evidence": {
+    "behavioural": {
+      "artifact": null,
+      "passed": 0,
+      "provider_stub": false,
+      "revision": null,
+      "run_id": null,
+      "status": "insufficient",
+      "tasks": 0
+    },
+    "field": {
+      "sample": 0,
+      "status": "none"
+    },
+    "metadata": {
+      "errors": [],
+      "valid": true
+    },
+    "routing": {
+      "cases": 2,
+      "corpus_path": "evals/routing/prompts.jsonl",
+      "corpus_sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+      "flagged_for_review": false,
+      "hard_negatives": [
+        "measure-first"
+      ],
+      "neighbours": [
+        "measure-first"
+      ],
+      "note": "top-1 evidence present",
+      "top1": 2,
+      "top1_rate": 1.0,
+      "top3": 2,
+      "top3_rate": 1.0
+    },
+    "static": {
+      "errors": [],
+      "failed_checks": [],
+      "lint_pass": true
+    }
+  },
+  "exceptions": [],
+  "last_verified": {
+    "date": "",
+    "reviewer": "",
+    "revision": ""
+  },
+  "max_auto_tier": 3,
+  "needs_review": false,
+  "path": "skills/core/landscape-first/SKILL.md",
+  "reviewer": "",
+  "schema_version": 1,
+  "skill": "landscape-first",
+  "tier": 2,
+  "tier_name": "Routing evidence"
+}

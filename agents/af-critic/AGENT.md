@@ -5,6 +5,9 @@ model: opus
 tools: []
 version: 0.2.0
 author: Agent Foundry Contributors
+license: MIT
+status: active
+source: local
 ---
 
 # af-critic - The Judge

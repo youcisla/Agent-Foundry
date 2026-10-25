@@ -4,6 +4,7 @@ Uses HMAC-SHA256 with a per-user key. This detects accidental modification,
 stale installs, and casual tampering. It is not a signature scheme and does
 not defend against an attacker who can read the user's key.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -48,9 +49,9 @@ class VerifyResult:
 
 def canonical_json(obj: Any) -> bytes:
     """Stable bytes for signing: sorted keys, no whitespace variance."""
-    return json.dumps(
-        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
 
 
 def load_or_create_key(path: Path) -> bytes:
@@ -141,12 +142,14 @@ def build_entries(root: Path) -> list[dict[str, str]]:
         skill_md = child / "SKILL.md"
         if not skill_md.is_file():
             continue
-        entries.append({
-            "name": child.name,
-            "sha256": _file_sha256(skill_md),
-            "frontmatter_sha256": frontmatter_digest(skill_md),
-            "installed_at": now,
-        })
+        entries.append(
+            {
+                "name": child.name,
+                "sha256": _file_sha256(skill_md),
+                "frontmatter_sha256": frontmatter_digest(skill_md),
+                "installed_at": now,
+            }
+        )
     return entries
 
 
@@ -179,9 +182,7 @@ def attest_root(root: Path, manifest_path: Path, key_path: Path) -> dict[str, An
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    Path(str(manifest_path) + SIG_SUFFIX).write_text(
-        manifest["signature"] + "\n", encoding="utf-8"
-    )
+    Path(str(manifest_path) + SIG_SUFFIX).write_text(manifest["signature"] + "\n", encoding="utf-8")
     return manifest
 
 
@@ -248,17 +249,15 @@ def verify_manifest(
         if name in seen:
             result.errors.append(f"duplicate manifest entry: {name!r}")
             continue
-        if name != Path(name).name or name in (".", "..") \
-                or "/" in name or "\\" in name:
+        if name != Path(name).name or name in (".", "..") or "/" in name or "\\" in name:
             result.errors.append(f"invalid manifest entry name: {name!r}")
             continue
         seen.add(name)
-        skill_md = (root / name / "SKILL.md")
+        skill_md = root / name / "SKILL.md"
         try:
             skill_md.resolve().relative_to(root_resolved)
         except (OSError, ValueError):
-            result.errors.append(
-                f"manifest entry escapes the skill root: {name!r}")
+            result.errors.append(f"manifest entry escapes the skill root: {name!r}")
             continue
         if not skill_md.is_file():
             result.missing.append(name)
@@ -273,10 +272,8 @@ def verify_manifest(
 
     if root.exists():
         for child in root.iterdir():
-            if (child.is_dir() and (child / "SKILL.md").is_file()
-                    and child.name not in seen):
+            if child.is_dir() and (child / "SKILL.md").is_file() and child.name not in seen:
                 result.unsigned.append(child.name)
 
-    result.ok = not (result.missing or result.mismatched or result.unsigned
-                     or result.errors)
+    result.ok = not (result.missing or result.mismatched or result.unsigned or result.errors)
     return result

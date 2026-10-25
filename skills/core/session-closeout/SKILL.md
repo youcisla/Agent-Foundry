@@ -13,7 +13,9 @@ status: active
 
 A session that ends without closeout is work that has to be redone. Apply at the end of any multi-step project, before /reset, before stopping for the day, or before handing to someone else.
 
-## The 6 surfaces
+## Procedure
+
+### The 6 surfaces
 
 Reconcile each before declaring done. Tag with status: `verified` / `pending` / `not-applicable`.
 

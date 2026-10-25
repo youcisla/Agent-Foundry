@@ -1,10 +1,12 @@
 """Pydantic data models for Agent Foundry."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
-from pydantic import BaseModel, Field, field_validator, model_validator
+
+from pydantic import BaseModel, Field, model_validator
 
 CostStatus = Literal["reported", "estimated", "unknown"]
 
@@ -17,15 +19,16 @@ class CallRecord:
     provider/library returned usage, "estimated" means a cost without usage,
     and "unknown" means usage was absent (never treat it as free).
     """
-    role: str = "primary"          # primary | fallback | repair | judge | rerank
+
+    role: str = "primary"  # primary | fallback | repair | judge | rerank
     requested_model: str = ""
-    model: str = ""                # actual model, when the provider reports it
+    model: str = ""  # actual model, when the provider reports it
     prompt_tokens: int = 0
     completion_tokens: int = 0
     cached_tokens: int = 0
     duration_seconds: float = 0.0
-    status: str = "ok"             # ok | error | judge status
-    attempt_index: int = 1         # chain/retry ordinal
+    status: str = "ok"  # ok | error | judge status
+    attempt_index: int = 1  # chain/retry ordinal
     repair_index: int = 0
     cost_usd: float = 0.0
     cost_status: CostStatus = "unknown"
@@ -33,6 +36,7 @@ class CallRecord:
 
 class TokenEstimate(BaseModel):
     """Cost estimate in tokens. Total is auto-computed if not provided."""
+
     input: int = Field(ge=0, description="Input tokens (skill body + prompt)")
     output: int = Field(ge=0, description="Estimated output tokens")
     total: int = Field(default=0, ge=0, description="input + output (computed)")
@@ -50,6 +54,7 @@ class TokenEstimate(BaseModel):
 
 class SkillManifest(BaseModel):
     """One skill, as stored in skills/index.json."""
+
     id: str = Field(pattern=r"^[a-z0-9-]+$")
     name: str
     description: str = Field(max_length=500)
@@ -75,6 +80,7 @@ class SkillManifest(BaseModel):
 
 class SkillIndex(BaseModel):
     """The full skill index."""
+
     version: str = "1"
     generated_at: datetime
     skills: list[SkillManifest]
@@ -87,6 +93,7 @@ class SkillIndex(BaseModel):
 
 # ===== Planner =====
 
+
 class PlanRequest(BaseModel):
     prompt: str
     max_results: int = 5
@@ -95,6 +102,7 @@ class PlanRequest(BaseModel):
 
 class PlanResult(BaseModel):
     """One ranked skill in a plan."""
+
     skill_id: str
     name: str
     description: str
@@ -106,6 +114,7 @@ class PlanResult(BaseModel):
 
 class PlanResponse(BaseModel):
     """Plan endpoint reply: ranked list of skills."""
+
     prompt: str
     results: list[PlanResult]
     total_available: int
@@ -113,12 +122,15 @@ class PlanResponse(BaseModel):
 
 # ===== Executor =====
 
+
 class ExecuteRequest(BaseModel):
     skill_id: str
     prompt: str
     force: bool = False
     model: str | None = None
     fallback_models: list[str] | None = None
+    request_id: str | None = None  # caller idempotency key
+    project_id: str | None = None  # explicit project identity, not cwd-derived
     output_schema: dict | None = None
     verifier: dict | None = None
     seed: int | None = None
@@ -127,6 +139,7 @@ class ExecuteRequest(BaseModel):
 
 class ExecuteResponse(BaseModel):
     """Execute endpoint reply."""
+
     skill_id: str
     output: str = ""
     tokens_used: int = 0
@@ -151,19 +164,32 @@ class ExecuteResponse(BaseModel):
     output_ref: str | None = None
     cost_status: CostStatus = "unknown"
     full_output_available: bool = True
-    failure_kind: Literal[
-        "provider", "schema", "policy", "attest", "budget", "internal",
-        "unknown_skill"
-    ] | None = None
+    failure_kind: (
+        Literal[
+            "provider",
+            "schema",
+            "policy",
+            "attest",
+            "budget",
+            "internal",
+            "unknown_skill",
+            "request_conflict",
+            "request_incomplete",
+        ]
+        | None
+    ) = None
 
 
 # ===== Loop =====
+
 
 class LoopRequest(BaseModel):
     prompt: str
     force: bool = False
     model: str | None = None
     budget: int | None = None
+    request_id: str | None = None
+    project_id: str | None = None
     judge: bool = False  # if true, score output via af-critic
     seed: int | None = None
     temperature: float | None = None
@@ -171,6 +197,7 @@ class LoopRequest(BaseModel):
 
 class LoopResponse(BaseModel):
     """Loop endpoint reply."""
+
     plan: list[PlanResult] = Field(default_factory=list)
     skill_id: str | None = None
     output: str = ""
@@ -181,7 +208,7 @@ class LoopResponse(BaseModel):
     requires_confirmation: bool = False
     estimated_cost: TokenEstimate | None = None
     was_fallback: bool = False
-    judge_score: dict | None = None   # correctness/slop/scope/verdict if --judge
+    judge_score: dict | None = None  # correctness/slop/scope/verdict if --judge
     judged: bool = False
     judge_status: str | None = None
     cost_usd: float = 0.0
@@ -195,22 +222,36 @@ class LoopResponse(BaseModel):
     cost_status: CostStatus = "unknown"
     full_output_available: bool = True
     compacted_turns: int = 0
-    failure_kind: Literal[
-        "provider", "schema", "policy", "attest", "budget", "internal",
-        "unknown_skill", "session_conflict"
-    ] | None = None
+    failure_kind: (
+        Literal[
+            "provider",
+            "schema",
+            "policy",
+            "attest",
+            "budget",
+            "internal",
+            "unknown_skill",
+            "session_conflict",
+            "request_conflict",
+            "request_incomplete",
+        ]
+        | None
+    ) = None
 
 
 class LoopResumeRequest(BaseModel):
     session_id: int
     prompt: str
     model: str | None = None
+    request_id: str | None = None
+    project_id: str | None = None
     seed: int | None = None
     temperature: float | None = None
     expected_revision: int | None = None  # optimistic concurrency; None = current
 
 
 # ===== Index =====
+
 
 class StatsResponse(BaseModel):
     total_executions: int = 0

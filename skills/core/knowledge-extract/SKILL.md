@@ -13,7 +13,9 @@ status: active
 Turn observed behavior into a reusable skill draft. Drafts stay under the
 private `plans/` tree until a human promotes them.
 
-## Pipeline
+## Procedure
+
+### Pipeline
 
 ```
 Observe -> Capture -> Draft -> Validate -> Promote
@@ -102,6 +104,10 @@ promotes drafts automatically.
 - Writing a generic checklist that could belong to any skill.
 - Referencing a helper that does not exist.
 - Keeping the draft path outside the private `plans/` tree.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

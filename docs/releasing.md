@@ -4,6 +4,9 @@ This is the maintainer runbook for versioning, tagging, and publishing. The
 release workflow is the only supported publish path. The local
 `scripts/publish.sh` is an emergency fallback, not the default.
 
+Last verified: 2026-10-25 against `scripts/check.py`, `scripts/check_artifacts.py`,
+`scripts/package-release.py` and `.github/workflows/release.yml`.
+
 ## Release model
 
 - `package.json` is the single version source.
@@ -15,6 +18,8 @@ release workflow is the only supported publish path. The local
   pushed with the workflow `GITHUB_TOKEN` does not trigger another workflow, so
   splitting creation and publishing would create a tag with no publish.
 - There is no publish on every push to `main`.
+- The CI matrix does not run on tag pushes (`tags-ignore: v*`), so a tag starts
+  only `release.yml`; run `python scripts/check.py --all` before tagging.
 
 ## Prerequisites
 
@@ -108,14 +113,24 @@ gh workflow run release.yml \
 
 The dry run must:
 
-- run every gate,
+- run every gate through the single entry point (`python scripts/check.py --all`),
 - build the Python sdist and wheel and run `twine check`,
 - run `npm pack --dry-run` and `npm publish --dry-run`,
+- run `python scripts/check-package.py --require-npm` and fail the build on a
+  payload violation,
 - create no commit, tag, registry version, or GitHub Release.
 
-Inspect the run log. Confirm the npm tarball contains the skills, agents,
-plugin manifests, installers, and hooks. Confirm the wheel and sdist contain
-`agent_foundry` and `agent_foundry/fallback_prompts/`.
+Inspect the run log. The npm package is an **installer distribution**: it must
+contain the installer entry point and wrappers, `skills/`, `agents/`, the
+adapter assets the installer reads (`.claude-plugin`, `.codex`, `.cursor`,
+`.gemini`, `.opencode`, `.antigravity`, `.codebuddy`, `.joycode`),
+`AGENTS.md`, `docs/harness-compatibility.md`, and the legal/user files. It must
+**not** contain `agent_foundry/` Python sources, `skills/index.json`, the
+maintainer `hooks/` directory, or any `__pycache__`/`.pyc` artifact. The
+contract, including the file-count and byte budget, lives in
+`scripts/check-package.py`; a violation is a release blocker, not a warning.
+The wheel and sdist are built from `agent_foundry/` only; their expected
+contents are asserted by the packaging gate, not by hand inspection.
 
 ## Emergency local publish
 
@@ -128,14 +143,21 @@ bash scripts/publish.sh --publish           # bump, commit, publish, tag, push
 bash scripts/publish.sh --publish --no-bump # publish the current version
 ```
 
-The default (or `--dry-run`) runs every gate and `npm publish --dry-run` but
-creates no version bump, commit, tag, index change, or remote write. `--publish`
-is required for any mutation. It refuses a dirty tree, stages only the known
+The default (or `--dry-run`) runs `python scripts/check.py --all` plus
+`python scripts/check_artifacts.py` and `npm publish --dry-run`, but creates no
+version bump, commit, tag, index change, or remote write. `--publish` is
+required for any mutation. It refuses a dirty tree, stages only the known
 version surfaces (never `git add -u`), and stops on the first failed gate.
+It then creates the tag locally before publishing and pushes the tag only after
+a successful npm publish; if the push or a later channel fails, it prints an
+explicit npm-only recovery banner. PyPI, GitHub Packages, the MCP registry and
+the GitHub Release are completed by the tag-triggered `release.yml` run.
 
 ## Real release
 
-Current planned release: `0.6.0` (already set in `package.json`).
+The version comes from `package.json`; never restate it here. A release with
+`bump=none` publishes the version already committed there (`0.6.0` at the time
+of writing).
 
 ```bash
 gh workflow run release.yml \
@@ -149,29 +171,40 @@ at a different commit, the workflow fails before publishing.
 
 The workflow performs these jobs in order:
 
-1. `prepare`: verify or create the version, run all gates, commit the version
-   surfaces, create and push the tag.
+1. `prepare`: verify or create the version, run `python scripts/check.py --all`
+   plus the hashed audit, commit the version surfaces, create and push the tag.
 2. `npm`: publish to public npm with trusted publishing and provenance.
 3. `npm-github`: publish to GitHub Packages with `GITHUB_TOKEN`.
 4. `pypi`: build, check, and publish to PyPI with attestations.
 5. `mcp`: publish `server.json` to the MCP Registry after PyPI succeeds.
-6. `github-release`: build the skill and agent archives, write `SHA256SUMS`,
-   and create the GitHub Release.
+6. `github-release`: build the wheel and sdist with the pinned backend
+   (`python -m build --no-isolation`), build the skill/agent archives from the
+   tag, write `SHA256SUMS` over every artifact, and create the GitHub Release.
 
 Public npm and GitHub Packages may run in parallel. PyPI may run in parallel.
 MCP waits for PyPI. The GitHub Release waits for all package registries.
 
 ## Release assets
 
-`python scripts/package-release.py` builds:
+The GitHub Release carries:
 
+- the wheel and sdist built from the tag by the pinned backend;
 - `agent-foundry-core-skills.zip` (31 skills, each at `<skill>/SKILL.md`)
 - `agent-foundry-optional-skills.zip` (10 skills)
 - `agent-foundry-agents.zip` (3 agents)
-- `SHA256SUMS`
+- `SHA256SUMS`, covering the wheel, the sdist and the three archives
 
-The archives contain only tracked skill, agent, and license files. They must
-not contain `docs/research/`, `plans/`, local paths, or generated caches.
+`scripts/package-release.py` writes the ZIPs with fixed entry metadata derived
+from the commit time, so two builds of the same revision produce identical
+bytes and identical `SHA256SUMS`. The archives contain only tracked skill,
+agent, and license files. They must not contain `docs/research/`, `plans/`,
+local paths, or generated caches. `python scripts/check_artifacts.py` is the
+separate gate for the Python artifacts themselves (build, twine check, wheel
+manifest, install).
+
+There is no committed `uv.lock`: the enforced lock is
+`requirements-ci.txt`, installed with `--require-hashes` in the `audit` job.
+A local `uv.lock` is ignored and must never be attached to a release.
 
 ## Recovery
 

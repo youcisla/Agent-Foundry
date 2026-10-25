@@ -8,6 +8,7 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Plan Before Code
@@ -68,6 +69,17 @@ implementation again. Report where the spec changed.
 - Gives the work a reference when it gets fuzzy.
 - Makes a bad approach cheap to abandon.
 
+## Worked example
+
+A spec skeleton small enough to confirm before code exists.
+
+```text
+Spec: add cmd export --json.
+Success: exit 0 and valid JSON on 3 fixtures.
+Non-goals: remote upload, resumable export.
+Step 1: parse args -> test parse_args.
+```
+
 ## Anti-patterns
 
 - Applying a heavyweight spec process to a typo.
@@ -78,8 +90,9 @@ implementation again. Report where the spec changed.
 
 ## Verification Checklist
 
-- [ ] The gate was applied proportionally, or a skip reason is stated.
-- [ ] Success criteria are observable.
-- [ ] Non-goals are explicit.
-- [ ] Each implementation step has a verification.
-- [ ] The user was not asked to approve work they already authorized.
+
+- [ ] The gate was applied proportionally, or a skip reason is stated. (step 1)
+- [ ] Success criteria are observable. (step 3)
+- [ ] Non-goals are explicit. (step 3)
+- [ ] Each implementation step has a verification. (step 5)
+- [ ] The user was not asked to approve work they already authorized. (step 4)

@@ -5,6 +5,7 @@ version: 0.2.0
 license: MIT
 author: Agent Foundry Contributors
 status: active
+evidence: mapped
 source: local
 ---
 
@@ -50,6 +51,17 @@ reproduce the raw input. Keep the raw output until the task is finished.
 - Content you cannot replay, such as a one-shot stream
 - Data where exact wording or formatting is the evidence
 
+## Worked example
+
+A log compressed without losing the error line that drives the fix.
+
+```text
+raw: 8,200 lines
+kept: timestamp, ERROR lines, request ids, final summary
+dropped: INFO/DEBUG lines, duplicate stack frames
+compressed: 74 lines; pointer: artifacts/logs/run-42.gz
+```
+
 ## Anti-patterns
 
 - Compressing before reading the error.
@@ -60,7 +72,8 @@ reproduce the raw input. Keep the raw output until the task is finished.
 
 ## Verification Checklist
 
-- [ ] The raw size and the reduction method are recorded.
-- [ ] Every error line and identifier survives the compressed form.
-- [ ] The compressed output reproduces the answer you relied on.
-- [ ] The raw artifact remains available until the task closes.
+
+- [ ] The raw size and the reduction method are recorded. (step 1)
+- [ ] Every error line and identifier survives the compressed form. (step 5)
+- [ ] The compressed output reproduces the answer you relied on. (step 4)
+- [ ] The raw artifact remains available until the task closes. (step 4)

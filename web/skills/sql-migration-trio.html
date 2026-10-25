@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sql-migration-trio - Agent Foundry</title>
+<meta name="description" content="Every SQL migration = three files: up (forward DDL), down (reverse DDL), and schema.sql sync. Apply, drift-check, and rollback procedure. Use when writing or reviewing any SQL migration in a Supabase or Postgres project.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/sql-migration-trio">
+<meta property="og:type" content="website">
+<meta property="og:title" content="sql-migration-trio - Agent Foundry">
+<meta property="og:description" content="Every SQL migration = three files: up (forward DDL), down (reverse DDL), and schema.sql sync. Apply, drift-check, and rollback procedure. Use when writing or reviewing any SQL migration in a Supabase or Postgres project.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/sql-migration-trio">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>sql-migration-trio</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>sql-migration-trio</h1><p class="lead">Every SQL migration = three files: up (forward DDL), down (reverse DDL), and schema.sql sync. Apply, drift-check, and rollback procedure. Use when writing or reviewing any SQL migration in a Supabase or Postgres project.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>89 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/sql-migration-trio/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>sql-migration-trio</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>SQL Migration Trio</h2>
+<p>Every migration = three files (up .sql, down .sql, schema.sql sync). Runs both directions.</p>
+<h3>When to Use</h3>
+<ul><li>Creating or reviewing any SQL migration</li><li>Running advisors after DDL changes</li><li>Investigating migration drift between repo and production</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Scaffold the trio</h4>
+<pre><code class="language-bash">TIMESTAMP=$(date +%Y%m%d%H%M%S)
+NAME=&quot;descriptive_name&quot;
+touch &quot;supabase/migrations/${TIMESTAMP}_${NAME}.sql&quot;
+touch &quot;supabase/migrations/${TIMESTAMP}_${NAME}.down.sql&quot;</code></pre>
+<ul><li>Up: <code>begin; -- your DDL here; commit;</code></li><li>Down: <code>begin; -- your REVERSE DDL here; commit;</code></li></ul>
+<h4>2 — Sync schema.sql</h4>
+<p>Update the project's <code>schema.sql</code> (or equivalent) to match the migration. CI should check this.</p>
+<h4>3 — Drift check</h4>
+<pre><code class="language-sql">-- Applied in prod but NOT in repo
+select version, name from supabase_migrations.schema_migrations
+where version not in (
+  select regexp_replace(f.name, &#x27;.down.sql$&#x27;, &#x27;&#x27;),
+         regexp_replace(f.name, &#x27;.sql$&#x27;, &#x27;&#x27;)
+  from pg_catalog.pg_ls_dir(&#x27;supabase/migrations&#x27;) f(name)
+);
+
+-- Repo files not in applied list
+select version, name from supabase_migrations.schema_migrations
+  outer join ...</code></pre>
+<p>Also check reverse: repo files that are not in the applied list.</p>
+<h4>4 — Apply + run advisors</h4>
+<p>Run database advisors (security + performance) after every DDL change.</p>
+<h4>5 — Rollback plan</h4>
+<p>Document before deploying: run the .down.sql, PITR snapshot taken before applying.</p>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Three files: up + down + schema.sql update</li><li>[ ] CI lint passes locally</li><li>[ ] Drift check run — no unexpected ghost migrations</li><li>[ ] Advisors run post-DDL — zero new errors</li><li>[ ] Down file actually reverses the up (test in preview)</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Creating the up file without planning the down first</li><li>Forgetting to sync schema.sql (CI linter should catch this)</li><li>Applying without a drift check first</li><li>Not testing the down file before deploying</li></ul>
+<h3>Version Discipline</h3>
+<ul><li>Keep one monotonic <code>schema_version</code> row in a <code>schema_meta</code> table.</li><li>Number every migration and never edit or reorder an applied entry.</li><li>Refuse to open a database whose stored version is newer than the code understands.</li><li>Swallow only the duplicate-column case on replay; re-raise every other <code>OperationalError</code>.</li><li>Migrations are additive by default. Destructive changes require an explicit backup and a separate release.</li><li>Test fresh, old, duplicate-run, and future-version databases in the same suite.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/sql-migration-trio/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -21,8 +21,7 @@ class McpContractTests(unittest.TestCase):
 
     def test_schemas_are_closed(self):
         for tool in TOOLS:
-            self.assertIs(tool["inputSchema"].get("additionalProperties"), False,
-                          tool["name"])
+            self.assertIs(tool["inputSchema"].get("additionalProperties"), False, tool["name"])
 
     def test_execute_exposes_new_fields(self):
         execute = next(tool for tool in TOOLS if tool["name"] == "execute")
@@ -42,44 +41,58 @@ class McpProtocolTests(unittest.TestCase):
         self.assertEqual(response["error"]["code"], -32600)
 
     def test_notifications_get_no_response(self):
-        self.assertIsNone(self.server.handle(
-            {"jsonrpc": "2.0", "method": "tools/list"}))
-        self.assertIsNone(self.server.handle(
-            {"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        self.assertIsNone(self.server.handle({"jsonrpc": "2.0", "method": "tools/list"}))
+        self.assertIsNone(
+            self.server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        )
 
     def test_unknown_method_is_method_not_found(self):
-        response = self.server.handle(
-            {"jsonrpc": "2.0", "id": 1, "method": "nope"})
+        response = self.server.handle({"jsonrpc": "2.0", "id": 1, "method": "nope"})
         self.assertEqual(response["error"]["code"], -32601)
 
     def test_unknown_tool_is_invalid_params(self):
-        response = self.server.handle({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "nope", "arguments": {}},
-        })
+        response = self.server.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "nope", "arguments": {}},
+            }
+        )
         self.assertEqual(response["error"]["code"], -32602)
 
     def test_extra_argument_key_rejected_by_schema(self):
-        response = self.server.handle({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "plan", "arguments": {
-                "prompt": "x", "surprise": 1}},
-        })
+        response = self.server.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "plan", "arguments": {"prompt": "x", "surprise": 1}},
+            }
+        )
         self.assertTrue(response["result"]["isError"])
         self.assertIn("surprise", response["result"]["content"][0]["text"])
 
     def test_missing_required_argument_rejected(self):
-        response = self.server.handle({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "plan", "arguments": {"max_results": 3}},
-        })
+        response = self.server.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "plan", "arguments": {"max_results": 3}},
+            }
+        )
         self.assertTrue(response["result"]["isError"])
 
     def test_valid_arguments_reach_handler(self):
-        response = self.server.handle({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "plan", "arguments": {"prompt": "x"}},
-        })
+        response = self.server.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "plan", "arguments": {"prompt": "x"}},
+            }
+        )
         # No index in the default config: validation passed, handler failed.
         self.assertTrue(response["result"]["isError"])
         self.assertIn("index", response["result"]["content"][0]["text"].lower())

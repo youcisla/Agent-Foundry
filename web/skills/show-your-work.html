@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>show-your-work - Agent Foundry</title>
+<meta name="description" content="Publish the evidence, rejected alternatives, and open uncertainties behind a non-obvious decision without exposing private reasoning. Use when explaining a decision or defending a result.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/show-your-work">
+<meta property="og:type" content="website">
+<meta property="og:title" content="show-your-work - Agent Foundry">
+<meta property="og:description" content="Publish the evidence, rejected alternatives, and open uncertainties behind a non-obvious decision without exposing private reasoning. Use when explaining a decision or defending a result.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/show-your-work">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>show-your-work</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>show-your-work</h1><p class="lead">Publish the evidence, rejected alternatives, and open uncertainties behind a non-obvious decision without exposing private reasoning. Use when explaining a decision or defending a result.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>80 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/show-your-work/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>show-your-work</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Show Your Work</h2>
+<p>A decision is easier to trust when the evidence is visible. Publish a decision record, not a transcript of private thought.</p>
+<h3>What to publish</h3>
+<p>After a complex audit, plan, redesign, or investigation, add a compact <strong>Decision record</strong> beside the deliverable with these sections:</p>
+<ol><li><strong>Evidence used.</strong> The files, commands, or sources that support the result.</li></ol>
+<p>Cite exact locations. Label anything inferred.</p>
+<ol><li><strong>Alternatives rejected.</strong> Options considered and why each lost. This</li></ol>
+<p>answers "why didn't you do X?" without forcing the reader to ask.</p>
+<ol><li><strong>Uncertainty.</strong> What was not checked, what is stale, and what would change</li></ol>
+<p>the conclusion.</p>
+<ol><li><strong>Pivot, if any.</strong> The finding that changed the approach, stated as a fact</li></ol>
+<p>rather than a story.</p>
+<ol><li><strong>Next verification.</strong> The cheapest check that would falsify the result.</li></ol>
+<h3>Procedure</h3>
+<ol><li>State the decision in one sentence.</li><li>Attach the evidence for that sentence, closest source first.</li><li>List the alternatives that a reasonable reviewer might expect.</li><li>Mark each unresolved item as unknown or deferred; never fill a gap with</li></ol>
+<p>confident wording.</p>
+<ol><li>Keep the record short enough to read before the deliverable.</li></ol>
+<h3>Private reasoning stays private</h3>
+<p>Do not publish hidden chain-of-thought, scratch deliberations, or requests for the model to reveal internal reasoning. Publish conclusions, evidence, and uncertainty instead. A reviewer needs reproducibility, not a monologue.</p>
+<h3>Good evidence</h3>
+<ul><li><code>file:line</code> for a code claim</li><li>command output with the command shown</li><li>source title and date for an external claim</li><li>"inference" when no direct source exists</li></ul>
+<h3>Worked example</h3>
+<p>A compact decision record with evidence, a rejected alternative, and an unknown.</p>
+<pre><code class="language-text">Decision: move retries out of the executor into the provider client.
+Evidence: executor.py:412-460 (retry loop), provider.py:88 (single attempt), issue #214.
+Rejected: keep retries in the executor; it couples budget accounting to transport.
+Unknown: whether the provider retries idempotent POSTs; owner asked to confirm.</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>A confident narrative with no citations.</li><li>Listing alternatives nobody would have chosen, to look thorough.</li><li>Performing certainty where the evidence is partial.</li><li>Publishing private deliberation instead of a decision record.</li><li>Generic praise ("did great work") in place of method.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The decision is stated in one sentence. (step 1)</li><li>[ ] Every factual claim has a citation or an inference label. (step 2)</li><li>[ ] At least one rejected alternative is named with a reason. (step 3)</li><li>[ ] Remaining uncertainty is explicit. (step 4)</li><li>[ ] The record contains no request for hidden reasoning. (step 5)</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/show-your-work/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

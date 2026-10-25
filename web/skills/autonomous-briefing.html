@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>autonomous-briefing - Agent Foundry</title>
+<meta name="description" content="Assemble a dated briefing from external research and dataset scripts, labeling unavailable sections instead of inventing content. Use when you want a repeatable morning scan rather than an open-ended research session.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/autonomous-briefing">
+<meta property="og:type" content="website">
+<meta property="og:title" content="autonomous-briefing - Agent Foundry">
+<meta property="og:description" content="Assemble a dated briefing from external research and dataset scripts, labeling unavailable sections instead of inventing content. Use when you want a repeatable morning scan rather than an open-ended research session.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/autonomous-briefing">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>autonomous-briefing</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>autonomous-briefing</h1><p class="lead">Assemble a dated briefing from external research and dataset scripts, labeling unavailable sections instead of inventing content. Use when you want a repeatable morning scan rather than an open-ended research session.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>1.0.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>84 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/autonomous-briefing/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>autonomous-briefing</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Autonomous Briefing</h2>
+<p>A scaffold that runs two external scripts, renders a dated Markdown briefing, and labels what it could not get. It is not a self-directed agent and it does not synthesize new analysis.</p>
+<h3>Procedure</h3>
+<h4>What ships</h4>
+<p><code>skills/optional/autonomous-briefing/scripts/autonomous_briefing.py</code>.</p>
+<p>The script calls two external programs through <code>HERMES_SKILLS_ROOT</code>:</p>
+<ul><li><code>research/last30days/scripts/last30days.py</code> for trending research</li><li><code>huggingface-dataset-intel/scripts/hf-top-datasets.py</code> for dataset changes</li></ul>
+<p>Those skills are not shipped here. If either is absent, the corresponding section is marked unavailable.</p>
+<h3>What it produces</h3>
+<ol><li>Trending research (condensed from last30days clusters, up to five)</li><li>Dataset movement (from hf-top-datasets, up to the requested limit)</li><li>Memory delta (a placeholder: previous briefing found or not found)</li><li>A fixed list of three suggested actions</li></ol>
+<p>The action list is hardcoded. Modify the script or write your own actions; do not present them as model-derived recommendations.</p>
+<h3>Usage</h3>
+<pre><code class="language-bash">python skills/optional/autonomous-briefing/scripts/autonomous_briefing.py \
+  --topic=&quot;AI news&quot; --sources=reddit,hackernews --days=1 --output=briefing.md</code></pre>
+<p>Without <code>--output</code>, the briefing prints to stdout. The <code>--save-to-memory</code> argument exists but the current script does not persist the briefing.</p>
+<h3>Cron example</h3>
+<pre><code class="language-bash">0 8 * * * cd &quot;$HOME/agent&quot; &amp;&amp; \
+  python skills/optional/autonomous-briefing/scripts/autonomous_briefing.py \
+    --topic=&quot;AI news&quot; --output=&quot;$HOME/briefings/$(date +%F).md&quot;</code></pre>
+<p>Set a timeout and a log destination in your scheduler. Network calls are made by the external scripts, not by this one.</p>
+<h3>Prerequisites and limits</h3>
+<ul><li><code>HERMES_SKILLS_ROOT</code> must point at a tree containing the two scripts above.</li><li>The external scripts need their own dependencies and network access.</li><li>Subprocess timeouts are 180 seconds for research and 60 seconds for datasets.</li><li>An unavailable source produces a labeled empty section, not fabricated items.</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Summarizing stale feeds without a timestamp.</li><li>Reporting more than three actions; the list stops being actionable.</li><li>Presenting the fixed action list as personalized analysis.</li><li>Running without a cost budget, timeout, or stop condition.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The briefing carries today's date and a timestamp for each source.</li><li>[ ] A missing external script produces an "unavailable" line, not invented data.</li><li>[ ] The output names the source skill beside each section.</li><li>[ ] The run stops within the configured timeouts.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/autonomous-briefing/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

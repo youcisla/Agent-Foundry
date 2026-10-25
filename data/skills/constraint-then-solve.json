@@ -1,0 +1,65 @@
+{
+  "body_sha256": "b6e8d89d1bf9c944babaa514ddc21a531c8d7f322ee6cab4fdb310163a76dca6",
+  "category": "core",
+  "caveats": [
+    "Routing evidence proves skill selection only; it is not task efficacy.",
+    "L4 field evidence is never auto-assigned; it requires a human reviewer."
+  ],
+  "evidence": {
+    "behavioural": {
+      "artifact": null,
+      "passed": 0,
+      "provider_stub": false,
+      "revision": null,
+      "run_id": null,
+      "status": "insufficient",
+      "tasks": 0
+    },
+    "field": {
+      "sample": 0,
+      "status": "none"
+    },
+    "metadata": {
+      "errors": [],
+      "valid": true
+    },
+    "routing": {
+      "cases": 2,
+      "corpus_path": "evals/routing/prompts.jsonl",
+      "corpus_sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+      "flagged_for_review": false,
+      "hard_negatives": [
+        "plan-before-code",
+        "quality-protocol"
+      ],
+      "neighbours": [
+        "plan-before-code",
+        "quality-protocol"
+      ],
+      "note": "top-1 evidence present",
+      "top1": 2,
+      "top1_rate": 1.0,
+      "top3": 2,
+      "top3_rate": 1.0
+    },
+    "static": {
+      "errors": [],
+      "failed_checks": [],
+      "lint_pass": true
+    }
+  },
+  "exceptions": [],
+  "last_verified": {
+    "date": "",
+    "reviewer": "",
+    "revision": ""
+  },
+  "max_auto_tier": 3,
+  "needs_review": false,
+  "path": "skills/core/constraint-then-solve/SKILL.md",
+  "reviewer": "",
+  "schema_version": 1,
+  "skill": "constraint-then-solve",
+  "tier": 2,
+  "tier_name": "Routing evidence"
+}

@@ -14,7 +14,9 @@ status: active
 
 The four rules that prevent the most common LLM coding mistakes. Apply on every task beyond a typo fix.
 
-## 1. Think before acting
+## Procedure
+
+### 1. Think before acting
 
 State assumptions, surface tradeoffs, push back. One short preamble is worth an hour of wasted work.
 

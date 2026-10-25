@@ -17,13 +17,37 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXT_SUFFIXES = {
-    ".md", ".html", ".js", ".css", ".py", ".json", ".txt", ".sh",
-    ".toml", ".yml", ".yaml", ".mjs", ".cjs", ".ps1", ".bat", ".mdc",
+    ".md",
+    ".html",
+    ".js",
+    ".css",
+    ".py",
+    ".json",
+    ".txt",
+    ".sh",
+    ".toml",
+    ".yml",
+    ".yaml",
+    ".mjs",
+    ".cjs",
+    ".ps1",
+    ".bat",
+    ".mdc",
 }
 SKIP_DIRS = {
-    ".git/", ".venv/", "node_modules/", "dist/", "build/", "__pycache__/",
-    ".pytest_cache/", ".mypy_cache/", ".ruff_cache/", ".impeccable/",
-    "graphify-out/", "plans/", "docs/research/",
+    ".git/",
+    ".venv/",
+    "node_modules/",
+    "dist/",
+    "build/",
+    "__pycache__/",
+    ".pytest_cache/",
+    ".mypy_cache/",
+    ".ruff_cache/",
+    ".impeccable/",
+    "graphify-out/",
+    "plans/",
+    "docs/research/",
 }
 GENERATED = {
     "hooks/skill-index.txt",
@@ -54,7 +78,9 @@ def files(include_private: bool) -> list[Path]:
     result: list[Path] = []
     for name in names:
         rel = name.replace("\\", "/")
-        if not include_private and any(rel.startswith(skip) or f"/{skip}" in f"/{rel}" for skip in SKIP_DIRS):
+        if not include_private and any(
+            rel.startswith(skip) or f"/{skip}" in f"/{rel}" for skip in SKIP_DIRS
+        ):
             continue
         if rel in GENERATED:
             continue
@@ -74,7 +100,7 @@ def repair(text: str) -> str:
         out: list[str] = []
         for line in text.splitlines(keepends=True):
             body = line.rstrip("\r\n")
-            ending = line[len(body):]
+            ending = line[len(body) :]
             out.append(ftfy.fix_text(body) + ending)
         return "".join(out)
     if not (set(text) & SUSPICIOUS):
@@ -92,9 +118,15 @@ def repair(text: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="report only; exit 1 if any file needs repair")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="report only; exit 1 if any file needs repair",
+    )
     parser.add_argument("--write", action="store_true", help="repair files in place")
-    parser.add_argument("--include-private", action="store_true", help="include docs/research and plans")
+    parser.add_argument(
+        "--include-private", action="store_true", help="include docs/research and plans"
+    )
     args = parser.parse_args()
     if not args.check and not args.write:
         parser.error("choose --check or --write")

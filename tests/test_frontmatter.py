@@ -5,8 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from frontmatter_lite import parse_frontmatter as parse_lite  # noqa: E402
-from agent_foundry.indexer import parse_frontmatter, summarize_description  # noqa: E402
+from frontmatter_lite import parse_frontmatter as parse_lite
+
+from agent_foundry.indexer import parse_frontmatter, summarize_description
 
 
 class FrontmatterTests(unittest.TestCase):
@@ -45,23 +46,12 @@ class FrontmatterTests(unittest.TestCase):
         )
 
     def test_double_quoted_multiline_description(self):
-        text = (
-            "---\n"
-            "description: \"First line,\n"
-            "  second line.\"\n"
-            "---\n"
-        )
+        text = '---\ndescription: "First line,\n  second line."\n---\n'
         fm, _ = parse_lite(text)
         self.assertEqual(fm["description"], "First line, second line.")
 
     def test_indexer_parser_matches_lite_parser(self):
-        text = (
-            "---\n"
-            "name: sample\n"
-            "description: 'First line,\n"
-            "  second line.'\n"
-            "---\n"
-        )
+        text = "---\nname: sample\ndescription: 'First line,\n  second line.'\n---\n"
         self.assertEqual(parse_frontmatter(text)["description"], "First line, second line.")
         self.assertEqual(parse_lite(text)[0]["description"], "First line, second line.")
 

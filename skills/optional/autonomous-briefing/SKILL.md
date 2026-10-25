@@ -17,7 +17,9 @@ A scaffold that runs two external scripts, renders a dated Markdown briefing,
 and labels what it could not get. It is not a self-directed agent and it does
 not synthesize new analysis.
 
-## What ships
+## Procedure
+
+### What ships
 
 `skills/optional/autonomous-briefing/scripts/autonomous_briefing.py`.
 

@@ -9,17 +9,17 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Landscape First
 
 Never build in a vacuum. Research what competitors do, how they price it, and where they're weak.
 
-## Auto-trigger
+## When to Use
 
 Activates on "competitor", "market", "landscape", "research", "build feature", "launch", "redesign", "pricing", "positioning".
 
-## When to Use
 
 - Before building a new product or feature
 - When asked to design pricing or positioning
@@ -61,8 +61,19 @@ What do users complain about? What features are missing? What pricing tiers don'
 
 Save the table + extracted patterns as `competitive/<date>-landscape.md`. Reference it in every planning session.
 
-## Anti-pattern
+## Worked example
 
+One battlecard row, with the verification date recorded.
+
+```text
+| Player | Model & price | Strength | Weakness |
+|---|---|---|---|
+| Acme | $29/seat/mo | Fast onboarding | No audit log |
+
+Source date: 2026-10-25; pricing page captured once and linked in the battlecard.
+```
+
+## Anti-patterns
 Building in a vacuum because "we know our users." You know YOUR users. The landscape shows you who's winning them away.
 
 - Building from memory of the market without current pages.
@@ -77,8 +88,9 @@ Building in a vacuum because "we know our users." You know YOUR users. The lands
 
 ## Verification Checklist
 
-- [ ] 5-10 competitors are listed with a source date.
-- [ ] Each row has model, price, strength, and weakness.
-- [ ] Three proven patterns and three gaps are named.
-- [ ] The battlecard path is recorded.
-- [ ] Claims that could not be verified are marked.
+
+- [ ] 5-10 competitors are listed with a source date. (step 1)
+- [ ] Each row has model, price, strength, and weakness. (step 2)
+- [ ] Three proven patterns and three gaps are named. (step 3)
+- [ ] The battlecard path is recorded. (step 5)
+- [ ] Claims that could not be verified are marked. (step 2)

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-memory-vault - Agent Foundry</title>
+<meta name="description" content="Structured, file-backed memory for autonomous agents that must recall decisions and preferences across runs. Use when a workflow needs durable facts that outlive a single session.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/agent-memory-vault">
+<meta property="og:type" content="website">
+<meta property="og:title" content="agent-memory-vault - Agent Foundry">
+<meta property="og:description" content="Structured, file-backed memory for autonomous agents that must recall decisions and preferences across runs. Use when a workflow needs durable facts that outlive a single session.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/agent-memory-vault">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>agent-memory-vault</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>agent-memory-vault</h1><p class="lead">Structured, file-backed memory for autonomous agents that must recall decisions and preferences across runs. Use when a workflow needs durable facts that outlive a single session.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>1.0.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>89 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/agent-memory-vault/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>agent-memory-vault</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Agent Memory Vault</h2>
+<p>A small JSONL-backed fact store for agents. It records keyed values per topic and returns recent context at the start of a later run. It is not a transcript log, a vector index, or a multi-writer database.</p>
+<h3>Procedure</h3>
+<h4>What ships</h4>
+<p>The script is <code>skills/optional/agent-memory-vault/scripts/memory.py</code>. It uses only the Python standard library (Python 3.10+).</p>
+<p>Storage defaults to <code>~/.agent-memory/</code>; set <code>AGENT_MEMORY_HOME</code> to relocate it. Each topic is an append-only <code>.jsonl</code> file plus an <code>index.json</code> summary.</p>
+<h3>Commands</h3>
+<p>Run from the repository root:</p>
+<pre><code class="language-bash">python skills/optional/agent-memory-vault/scripts/memory.py put \
+  --topic=preferences --key=code-style --value=&quot;2-space indent&quot;
+python skills/optional/agent-memory-vault/scripts/memory.py get \
+  --topic=preferences --key=code-style
+python skills/optional/agent-memory-vault/scripts/memory.py list --topic=preferences
+python skills/optional/agent-memory-vault/scripts/memory.py context --last=10</code></pre>
+<h3>Topics</h3>
+<table><thead><tr><th>Topic</th><th>What goes here</th></tr></thead><tbody><tr><td>preferences</td><td>User preferences (style, tools, languages)</td></tr><tr><td>decisions</td><td>Architecture or design choices with rationale</td></tr><tr><td>project-state</td><td>Work in progress, blockers, recent changes</td></tr><tr><td>errors</td><td>Errors encountered and fixes</td></tr><tr><td>glossary</td><td>Domain-specific terms</td></tr></tbody></table>
+<h3>Concurrency limit</h3>
+<p>The script appends entries and then rewrites <code>index.json</code> without a file lock. Two writers at the same time can interleave lines or lose an index update. Run one writer at a time, or wrap calls in your scheduler's lock. Treat this as a single-writer store, not a shared database.</p>
+<h3>Cron example</h3>
+<pre><code class="language-bash"># Daily at 09:00: load preferences, then append findings.
+0 9 * * * cd &quot;$HOME/agent&quot; &amp;&amp; \
+  &lt;your-agent-command&gt; &quot;Load memory topic preferences; append today&#x27;s findings to topic briefing.&quot;</code></pre>
+<p>Replace <code>&lt;your-agent-command&gt;</code> with your harness command. No scheduler or agent loop ships with this skill.</p>
+<h3>Manual fallback</h3>
+<p>If Python is unavailable, keep one <code>topic.jsonl</code> file and append one JSON object per line with a <code>key</code> and <code>value</code>. The context command will not parse it, so read the last N lines directly and state that the index is stale.</p>
+<h3>Anti-patterns</h3>
+<ul><li>Storing secrets, tokens, or credentials in the vault.</li><li>Writing free-form notes without a topic key; they become unsearchable.</li><li>Running multiple cron jobs against the same topic without an external lock.</li><li>Treating the vault as a transcript or as project documentation.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] <code>put</code> followed by <code>get</code> returns the same value.</li><li>[ ] <code>list --topic=&lt;topic&gt;</code> shows the expected entry count.</li><li>[ ] <code>context --last=10</code> includes the new entry and no secret values.</li><li>[ ] A second writer was not running during the test.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/agent-memory-vault/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

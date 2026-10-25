@@ -20,6 +20,7 @@ Exit codes:
     3 = skill count wrong
     4 = malformed skill(s)
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -34,17 +35,17 @@ if not HERMES.exists():
 KIMI = HOME / ".kimi-code" if (HOME / ".kimi-code").exists() else HOME / ".kimi"
 
 ADAPTER_PATHS = {
-    "claude-code":  HOME / ".claude" / "skills",
-    "hermes":       HERMES / "skills" / "agent-foundry",
-    "codex":        HOME / ".agents" / "skills",
-    "cursor":       HOME / ".cursor" / "skills",
-    "gemini-cli":   HOME / ".gemini" / "skills",
-    "opencode":     HOME / ".config" / "opencode" / "skills",
-    "antigravity":  HOME / ".gemini" / "config" / "skills",
-    "qwen":         HOME / ".qwen" / "skills",
-    "kimi":         KIMI / "skills",
-    "openclaw":     HOME / ".openclaw" / "skills" / "agent-foundry",
-    "zed":          HOME / ".agents" / "skills",
+    "claude-code": HOME / ".claude" / "skills",
+    "hermes": HERMES / "skills" / "agent-foundry",
+    "codex": HOME / ".agents" / "skills",
+    "cursor": HOME / ".cursor" / "skills",
+    "gemini-cli": HOME / ".gemini" / "skills",
+    "opencode": HOME / ".config" / "opencode" / "skills",
+    "antigravity": HOME / ".gemini" / "config" / "skills",
+    "qwen": HOME / ".qwen" / "skills",
+    "kimi": KIMI / "skills",
+    "openclaw": HOME / ".openclaw" / "skills" / "agent-foundry",
+    "zed": HOME / ".agents" / "skills",
 }
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -62,9 +63,11 @@ def load_indexer():
         return None, None
     # We need to import the indexer module directly
     import sys
+
     sys.path.insert(0, str(repo_root))
     from agent_foundry.indexer import build_index
     from agent_foundry.models import SkillManifest
+
     return build_index, SkillManifest
 
 
@@ -82,10 +85,16 @@ def check_indexer(label: str, path: Path) -> tuple[bool, int]:
         print(f"  [SKIP] {label}: agent_foundry not importable")
         return True, -1
     try:
-        idx = build_index(path)
+        idx = build_index(path, strict=True)
     except Exception as exc:
         print(f"  [FAIL] {label}: indexer error: {exc}")
         return False, 0
+    if idx.warnings:
+        for warning in idx.warnings[:5]:
+            print(f"  [FAIL] {label}: indexer warning: {warning}")
+        if len(idx.warnings) > 5:
+            print(f"  [FAIL] {label}: ... {len(idx.warnings) - 5} more warnings")
+        return False, len(idx.skills)
     n = len(idx.skills)
     print(f"  [ OK ] {label}: indexer built {n} skills")
     return True, n
@@ -126,7 +135,7 @@ def check_skill_count(label: str, count: int) -> bool:
 
 def check_frontmatter(label: str, path: Path) -> bool:
     """Every managed SKILL.md must have frontmatter with name + description."""
-    build_index, SkillManifest = load_indexer()
+    build_index, _SkillManifest = load_indexer()
     if build_index is None:
         return True
     idx = build_index(path)
@@ -173,7 +182,13 @@ def main() -> int:
     managed = check_managed(harness, path)
     if managed is False:
         return 3
-    if managed is None and not check_skill_count(harness, count):
+    if not check_skill_count(harness, count):
+        return 3
+    if managed is True and count >= 0 and count != EXPECTED_SKILL_COUNT + 1:
+        print(
+            f"  [FAIL] {harness}: index has {count} skills but the manifest lists "
+            f"{EXPECTED_SKILL_COUNT} + 1 fallback"
+        )
         return 3
     print()
     if not check_frontmatter(harness, path):

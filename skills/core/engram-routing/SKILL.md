@@ -13,9 +13,11 @@ status: active
 The runtime includes an Engram-style lookup over approved routing instincts.
 It annotates the planner result, not replaces it, and is not a hard fast path.
 
-## What ships
+## Procedure
 
-- `agent_foundry/logging_db.py`: multi-head N-gram lookup, instinct storage
+### What ships
+
+- `agent_foundry/logging_db/`: multi-head N-gram lookup, instinct storage
 - `agent_foundry/daemon.py`: `GET /engram` and `/plan` annotation
 - CLI: `learn`, `instincts`, `instinct-approve`
 

@@ -1,0 +1,63 @@
+{
+  "body_sha256": "a7742a77615c79646eeb95b11cf17a5020c0dc790d0e18fa298c8594c7a684f4",
+  "category": "optional",
+  "caveats": [
+    "Routing evidence proves skill selection only; it is not task efficacy.",
+    "L4 field evidence is never auto-assigned; it requires a human reviewer."
+  ],
+  "evidence": {
+    "behavioural": {
+      "artifact": null,
+      "passed": 0,
+      "provider_stub": false,
+      "revision": null,
+      "run_id": null,
+      "status": "insufficient",
+      "tasks": 0
+    },
+    "field": {
+      "sample": 0,
+      "status": "none"
+    },
+    "metadata": {
+      "errors": [],
+      "valid": true
+    },
+    "routing": {
+      "cases": 2,
+      "corpus_path": "evals/routing/prompts.jsonl",
+      "corpus_sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+      "flagged_for_review": false,
+      "hard_negatives": [
+        "api-design"
+      ],
+      "neighbours": [
+        "api-design"
+      ],
+      "note": "top-1 evidence present",
+      "top1": 2,
+      "top1_rate": 1.0,
+      "top3": 2,
+      "top3_rate": 1.0
+    },
+    "static": {
+      "errors": [],
+      "failed_checks": [],
+      "lint_pass": true
+    }
+  },
+  "exceptions": [],
+  "last_verified": {
+    "date": "",
+    "reviewer": "",
+    "revision": ""
+  },
+  "max_auto_tier": 3,
+  "needs_review": false,
+  "path": "skills/optional/sql-migration-trio/SKILL.md",
+  "reviewer": "",
+  "schema_version": 1,
+  "skill": "sql-migration-trio",
+  "tier": 2,
+  "tier_name": "Routing evidence"
+}

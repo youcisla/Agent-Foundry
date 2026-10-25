@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "tool": "foundry-route-eval",
+  "corpus": {
+    "path": "evals/routing/prompts.jsonl",
+    "sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+    "cases": 113,
+    "splits": {
+      "dev": 82,
+      "holdout": 31
+    },
+    "holdout_fraction": 0.274336,
+    "skills_covered": 41,
+    "core_skills_covered": 31,
+    "optional_skills_covered": 10
+  },
+  "config": {
+    "semantic_enabled": false,
+    "rerank_enabled": false,
+    "graph_path": null,
+    "pattern_match_weight": 0.3,
+    "name_in_prompt_boost": 0.2,
+    "cost_penalty_divisor": 5000.0
+  },
+  "metrics": {
+    "all": {
+      "cases": 113,
+      "top1": 97,
+      "top1_rate": 0.858407,
+      "top3": 112,
+      "top3_rate": 0.99115,
+      "top3_strict": 112,
+      "top3_strict_rate": 0.99115,
+      "mrr": 0.921091
+    },
+    "dev": {
+      "cases": 82,
+      "top1": 74,
+      "top1_rate": 0.902439,
+      "top3": 82,
+      "top3_rate": 1.0,
+      "top3_strict": 82,
+      "top3_strict_rate": 1.0,
+      "mrr": 0.947154
+    },
+    "holdout": {
+      "cases": 31,
+      "top1": 23,
+      "top1_rate": 0.741935,
+      "top3": 30,
+      "top3_rate": 0.967742,
+      "top3_strict": 30,
+      "top3_strict_rate": 0.967742,
+      "mrr": 0.852151
+    }
+  },
+  "per_skill": {
+    "agent-memory-vault": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "agent-team-standards": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "anti-slop": {
+      "cases": 4,
+      "top1": 3,
+      "top3": 4
+    },
+    "api-design": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "automation-pick": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "autonomous-briefing": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "book-to-skill": {
+      "cases": 2,
+      "top1": 1,
+      "top3": 2
+    },
+    "bottleneck-gating": {
+      "cases": 4,
+      "top1": 3,
+      "top3": 4
+    },
+    "budget-guard": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "cache-identity": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "chrome-devtools-mcp-bridge": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "constraint-then-solve": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "context-optimization": {
+      "cases": 4,
+      "top1": 4,
+      "top3": 4
+    },
+    "cron-troubleshoot": {
+      "cases": 2,
+      "top1": 1,
+      "top3": 2
+    },
+    "design-language": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "e2e-test-strategy": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "engram-routing": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "execution-observability": {
+      "cases": 4,
+      "top1": 2,
+      "top3": 4
+    },
+    "fallback-model-routing": {
+      "cases": 4,
+      "top1": 3,
+      "top3": 4
+    },
+    "feedback-loop": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "funnel-pr-guard": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "judge-integrity": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "knowledge-extract": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "landscape-first": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "measure-first": {
+      "cases": 4,
+      "top1": 3,
+      "top3": 3
+    },
+    "persistent-memory": {
+      "cases": 3,
+      "top1": 2,
+      "top3": 3
+    },
+    "plan-before-code": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "plan-then-act": {
+      "cases": 3,
+      "top1": 2,
+      "top3": 3
+    },
+    "prompt-discipline": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "pushback-when-wrong": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "quality-protocol": {
+      "cases": 3,
+      "top1": 2,
+      "top3": 3
+    },
+    "re-verify-findings": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "read-before-build": {
+      "cases": 2,
+      "top1": 1,
+      "top3": 2
+    },
+    "session-closeout": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "session-distill": {
+      "cases": 3,
+      "top1": 2,
+      "top3": 3
+    },
+    "show-your-work": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "sql-migration-trio": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    },
+    "structured-output-contract": {
+      "cases": 3,
+      "top1": 3,
+      "top3": 3
+    },
+    "token-compression": {
+      "cases": 3,
+      "top1": 1,
+      "top3": 3
+    },
+    "verify-first": {
+      "cases": 4,
+      "top1": 3,
+      "top3": 4
+    },
+    "workflow-decompose": {
+      "cases": 2,
+      "top1": 2,
+      "top3": 2
+    }
+  },
+  "confusions": [
+    [
+      "execution-observability",
+      "cache-identity",
+      2
+    ],
+    [
+      "token-compression",
+      "context-optimization",
+      2
+    ],
+    [
+      "anti-slop",
+      "plan-before-code",
+      1
+    ],
+    [
+      "book-to-skill",
+      "knowledge-extract",
+      1
+    ],
+    [
+      "bottleneck-gating",
+      "budget-guard",
+      1
+    ],
+    [
+      "cron-troubleshoot",
+      "agent-team-standards",
+      1
+    ],
+    [
+      "fallback-model-routing",
+      "budget-guard",
+      1
+    ],
+    [
+      "measure-first",
+      "cache-identity",
+      1
+    ],
+    [
+      "persistent-memory",
+      "agent-memory-vault",
+      1
+    ],
+    [
+      "plan-then-act",
+      "verify-first",
+      1
+    ]
+  ],
+  "measured_at": "2026-10-25T18:43:35+00:00",
+  "revision": "03615c7",
+  "environment": {
+    "python": "3.13",
+    "platform": "windows"
+  }
+}

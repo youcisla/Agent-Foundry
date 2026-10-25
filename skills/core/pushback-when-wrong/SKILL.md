@@ -15,11 +15,10 @@ status: active
 
 Silent execution of wrong premises is the #1 cause of wasted engineering weeks.
 
-## Auto-trigger
+## When to Use
 
 Activates on any planning, strategy, or audit task where the user has expressed firm opinions about what's needed.
 
-## When to Use
 
 - User gives a brief with specific claims about what's wrong
 - User asks for feature X (you suspect Y matters more)

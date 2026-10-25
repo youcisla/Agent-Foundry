@@ -6,6 +6,8 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+example: none
+example_reason: A routing example would duplicate the boundary map in docs/authoring.md; keep one source.
 ---
 
 # Quality Protocol
@@ -83,6 +85,10 @@ claim completion from the change alone.
 - Treating a passing compile as proof that the requested behavior works.
 - Claiming a constraint passed without naming the evidence.
 - Asking for a second approval the user already gave.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

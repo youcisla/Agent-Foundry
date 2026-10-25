@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>session-distill - Agent Foundry</title>
+<meta name="description" content="Turn a working session into a structured artifact covering changes, decisions, open questions, and reusable patterns. Use when wrapping up a session or handing work to another agent.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/session-distill">
+<meta property="og:type" content="website">
+<meta property="og:title" content="session-distill - Agent Foundry">
+<meta property="og:description" content="Turn a working session into a structured artifact covering changes, decisions, open questions, and reusable patterns. Use when wrapping up a session or handing work to another agent.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/session-distill">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>session-distill</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>session-distill</h1><p class="lead">Turn a working session into a structured artifact covering changes, decisions, open questions, and reusable patterns. Use when wrapping up a session or handing work to another agent.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>116 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/session-distill/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/knowledge-extract">knowledge-extract</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>session-distill</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Session Distill</h2>
+<p>Convert a working session into an artifact that survives the session. The artifact is written by hand or by the manual helper; nothing is captured automatically.</p>
+<h3>When to Use</h3>
+<ul><li>End of a work session</li><li>Before a context compaction</li><li>Handing work to another agent or person</li><li>After a long debugging session</li><li>Weekly, to consolidate several sessions</li></ul>
+<h3>Procedure</h3>
+<h4>Artifact</h4>
+<p>Save to <code>plans/sessions/YYYY-MM-DD-&lt;short-name&gt;.md</code>. The private <code>plans/</code> tree is gitignored and excluded from catalog, install, and package discovery.</p>
+<p>Required sections:</p>
+<pre><code class="language-markdown"># Session: YYYY-MM-DD - &lt;short name&gt;
+
+## What we did
+- [Concrete change]
+
+## Decisions made
+- **Decision**: [what we chose] because [evidence]
+
+## Files changed
+- `path/to/file` - [one-line description]
+
+## Open questions
+- [Question deferred]
+
+## Patterns observed
+- [Reusable insight or anti-pattern]
+
+## Next session
+- [Concrete next action and owner]</code></pre>
+<h3>Writing each section</h3>
+<h4>What we did</h4>
+<p>Bullets, one concrete change each. Drop anything you cannot state concretely.</p>
+<h4>Decisions made</h4>
+<p>Use <code>**Decision**: ... because ...</code>. The reason is the part a future session needs; a decision without a reason cannot be revisited.</p>
+<h4>Files changed</h4>
+<p>Include paths and one-line descriptions. This is the audit trail.</p>
+<h4>Open questions</h4>
+<p>Questions you did not answer. They move to the next session's artifact.</p>
+<h4>Patterns observed</h4>
+<p>The reusable section:</p>
+<ul><li>For a reusable pattern, draft under <code>plans/skills/drafts/</code> using</li></ul>
+<p><code>knowledge-extract</code>.</p>
+<ul><li>For a repeated mistake, add it to <code>plans/anti-patterns.md</code>.</li></ul>
+<h4>Next session</h4>
+<p>Specific enough to act on. Name the file, function, or open question.</p>
+<h3>Optional helper</h3>
+<p><code>hooks/session-end.sh</code> is a manual helper, not a registered hook. By default it stores no transcript and calls no model. Two explicit opt-ins change that:</p>
+<ul><li><code>AGENT_FOUNDRY_SESSION_PERSIST=1</code> appends a redacted raw transcript.</li><li><code>AGENT_FOUNDRY_SESSION_DISTILL=1</code> requests model distillation from the local</li></ul>
+<p>daemon and falls back to a labeled manual placeholder when unavailable.</p>
+<p>Review the artifact before sharing. Redaction is pattern-based, not a guarantee.</p>
+<h3>Anti-patterns</h3>
+<ul><li>A decision list with no reasons.</li><li>Recording only what changed, not what was checked.</li><li>Writing patterns directly into <code>skills/</code> without review.</li><li>Pasting a raw transcript by default.</li><li>Treating a model-distilled summary as a record of fact.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] All six sections are present.</li><li>[ ] Every decision includes a reason.</li><li>[ ] Changed files have paths and descriptions.</li><li>[ ] Patterns point to a draft path under <code>plans/</code>.</li><li>[ ] No transcript is stored unless the persist opt-in was set.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/session-distill/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -18,10 +18,10 @@
   "scripts": {
     "validate": "bash scripts/validate.sh",
     "eval": "python scripts/foundry-eval.py",
-    "test:installer": "node scripts/test-install.js"
+    "test:installer": "node scripts/test-install.js",
+    "check:package": "python scripts/check-package.py --require-npm"
   },
   "files": [
-    "agent_foundry",
     "skills",
     "agents",
     "AGENTS.md",
@@ -33,24 +33,18 @@
     ".antigravity",
     ".codebuddy",
     ".joycode",
-    ".qwen",
-    ".kimi",
-    ".openclaw",
-    ".zed",
     "docs/harness-compatibility.md",
-    "docs/releasing.md",
     "CHANGELOG.md",
     "AUTHORSHIP.md",
     "LICENSES.md",
     "SECURITY.md",
-    "hooks",
     "scripts/install.js",
     "scripts/install.sh",
     "scripts/install.bat",
     "scripts/install.ps1",
-    "**/__pycache__",
     "!**/__pycache__/**",
-    "!**/*.pyc"
+    "!**/*.pyc",
+    "!skills/index.json"
   ],
   "keywords": [
     "agent-foundry",

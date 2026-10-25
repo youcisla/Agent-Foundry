@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chrome-devtools-mcp-bridge - Agent Foundry</title>
+<meta name="description" content="Drive a Chrome DevTools MCP server for browser automation, network traces, console capture, and performance audits. Use when a web page must be inspected or exercised through the DevTools Protocol instead of a headless script.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/chrome-devtools-mcp-bridge">
+<meta property="og:type" content="website">
+<meta property="og:title" content="chrome-devtools-mcp-bridge - Agent Foundry">
+<meta property="og:description" content="Drive a Chrome DevTools MCP server for browser automation, network traces, console capture, and performance audits. Use when a web page must be inspected or exercised through the DevTools Protocol instead of a headless script.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/chrome-devtools-mcp-bridge">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>chrome-devtools-mcp-bridge</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>chrome-devtools-mcp-bridge</h1><p class="lead">Drive a Chrome DevTools MCP server for browser automation, network traces, console capture, and performance audits. Use when a web page must be inspected or exercised through the DevTools Protocol instead of a headless script.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>Apache-2.0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>81 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/chrome-devtools-mcp-bridge/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>chrome-devtools-mcp-bridge</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Chrome DevTools MCP Bridge</h2>
+<p>Guidance for using the external Chrome DevTools MCP server from an MCP-capable client. The upstream project is <code>ChromeDevTools/chrome-devtools-mcp</code> (Apache-2.0). It is not vendored or redistributed here; install and license it under its own terms.</p>
+<h3>Procedure</h3>
+<h4>Prerequisites</h4>
+<ol><li>Install and run the MCP server by following its upstream README.</li><li>Start Chrome so the server can attach, or let the server manage the browser.</li><li>Register the server in your MCP client and confirm it lists tools.</li><li>Treat tool names and arguments as version-specific: read the live tool list</li></ol>
+<p>rather than assuming a fixed catalog.</p>
+<h3>Workflow</h3>
+<ol><li>Navigate, then take an accessibility snapshot before acting.</li><li>Act through the snapshot's element references, not guessed coordinates.</li><li>After each action, re-snapshot and check console and network for errors.</li><li>Use screenshots for visual claims; use the DOM snapshot for structural ones.</li><li>Start a performance trace before the interaction and stop it after, then</li></ol>
+<p>analyze the result.</p>
+<h3>Capability areas</h3>
+<table><thead><tr><th>Area</th><th>Typical operations</th></tr></thead><tbody><tr><td>Pages</td><td>navigate, create, select, close</td></tr><tr><td>Inspection</td><td>accessibility snapshot, screenshot, click, hover, fill, drag</td></tr><tr><td>Console</td><td>list messages, inspect one message</td></tr><tr><td>Network</td><td>list requests, inspect one request</td></tr><tr><td>Script</td><td>evaluate in page, type text, fill forms, press keys</td></tr><tr><td>Performance</td><td>start and stop traces, analyze insights, emulate device or network</td></tr><tr><td>Audit</td><td>Lighthouse-style audit, heap snapshot</td></tr></tbody></table>
+<p>The exact set varies by server version. Confirm before scripting.</p>
+<h3>Separation from desktop automation</h3>
+<p>Use this server for web pages, DevTools, network, and console. Use a desktop automation tool for native windows. Do not use either where the other is the actual target.</p>
+<h3>Limits and safety</h3>
+<ul><li>The server can execute page scripts; scope it to test profiles and non-sensitive</li></ul>
+<p>accounts.</p>
+<ul><li>Network traces and snapshots may contain credentials or personal data. Redact</li></ul>
+<p>before sharing.</p>
+<ul><li>A failed connection usually means the browser was not started with debugging</li></ul>
+<p>enabled or the client points at the wrong port.</p>
+<ul><li>The repo does not test a specific server version; compatibility is your check.</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Using this for native-app automation.</li><li>Clicking by pixel coordinates when a snapshot reference exists.</li><li>Relying on a screenshot where the DOM would answer the question.</li><li>Pasting raw network traces into a shared document without redaction.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The MCP client lists the server's tools for the installed version.</li><li>[ ] A snapshot reference, not a guess, was used for the interaction.</li><li>[ ] Console and network were checked after the action.</li><li>[ ] Traces and screenshots are redacted before sharing.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/chrome-devtools-mcp-bridge/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

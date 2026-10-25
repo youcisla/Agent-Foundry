@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>persistent-memory - Agent Foundry</title>
+<meta name="description" content="Decide when a cross-session memory backend is worth adopting, then set capture, retention, redaction, and injection limits before enabling it. Use when an agent must recall decisions across sessions and the harness has no built-in memory.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/persistent-memory">
+<meta property="og:type" content="website">
+<meta property="og:title" content="persistent-memory - Agent Foundry">
+<meta property="og:description" content="Decide when a cross-session memory backend is worth adopting, then set capture, retention, redaction, and injection limits before enabling it. Use when an agent must recall decisions across sessions and the harness has no built-in memory.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/persistent-memory">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>persistent-memory</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>persistent-memory</h1><p class="lead">Decide when a cross-session memory backend is worth adopting, then set capture, retention, redaction, and injection limits before enabling it. Use when an agent must recall decisions across sessions and the harness has no built-in memory.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>Apache-2.0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>74 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/persistent-memory/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>persistent-memory</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Persistent Memory</h2>
+<p>Instruction-only guidance for adopting a cross-session memory backend. No memory service, hook, or database ships with this skill.</p>
+<p>The license field records Apache-2.0 for this skill's text. Any backend you choose carries its own license and terms; check them separately.</p>
+<h3>Procedure</h3>
+<h4>The decision</h4>
+<p>Adopt a backend only when all three are true:</p>
+<ol><li>The harness loses context that the next session genuinely needs.</li><li>Project docs and a short handoff note cannot carry that context.</li><li>You can name what is captured, where it is stored, and how it is deleted.</li></ol>
+<p>If any answer is missing, write a handoff note instead.</p>
+<h3>What a backend must specify</h3>
+<table><thead><tr><th>Question</th><th>Required answer</th></tr></thead><tbody><tr><td>Capture scope</td><td>Which events: prompts, tool calls, file paths, outputs?</td></tr><tr><td>Redaction</td><td>Which patterns are removed before storage, and when?</td></tr><tr><td>Storage</td><td>Local file, local database, or remote service? Encryption at rest?</td></tr><tr><td>Retention</td><td>How long, and what triggers deletion?</td></tr><tr><td>Injection</td><td>Maximum characters or tokens added to a future prompt?</td></tr><tr><td>Failure mode</td><td>What happens when the backend is unavailable?</td></tr><tr><td>Exit</td><td>How does a user disable capture and delete existing records?</td></tr></tbody></table>
+<h3>Adoption procedure</h3>
+<ol><li>Record the answers above in the project's docs, not only in chat.</li><li>Start in a scratch project with a canary secret in the transcript.</li><li>Verify the canary never appears in stored records or injected context.</li><li>Cap injection to the smallest useful window; review what was injected.</li><li>Run one session with the backend disabled to confirm work continues.</li><li>Enable it project-wide only after steps 1-5 pass.</li></ol>
+<h3>Platform scope</h3>
+<p>Harness integrations differ and change. This repository does not certify Claude Code, Codex, Cursor, Gemini, Hermes, or OpenCode support. Check the backend's own documentation for the current adapter and test it in your environment before relying on it.</p>
+<h3>Anti-patterns</h3>
+<ul><li>Capturing transcripts before redaction is configured.</li><li>Using memory as a substitute for project docs or design rationale.</li><li>Enabling injection with no size cap or review step.</li><li>Keeping records with no deletion path.</li><li>Assuming a first session has history to inject.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] A canary secret was absent from storage and from injected context.</li><li>[ ] The injection cap is configured and visibly enforced.</li><li>[ ] Deleting records removes them from every configured store.</li><li>[ ] A session with the backend disabled still completes.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/persistent-memory/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

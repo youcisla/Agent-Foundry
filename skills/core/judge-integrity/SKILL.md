@@ -6,6 +6,7 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # judge-integrity
@@ -31,6 +32,16 @@ broken is worse than no instrument.
 4. Store scores, status, model, and prompt hash. Never overwrite the generation record.
 5. Re-score stored output with a separate command; do not re-run generation to re-judge.
 
+## Worked example
+
+Three stored judge records: scored, unparseable, and call_failed.
+
+```text
+{"status": "scored", "score": 7.5, "model": "judge-v2", "prompt_hash": "sha256:..."}
+{"status": "unparseable", "score": null, "model": "judge-v2"}
+{"status": "call_failed", "score": null, "error": "timeout"}
+```
+
 ## Anti-patterns
 
 - Mapping unparseable output to `0.0` and calling it a score.
@@ -38,14 +49,18 @@ broken is worse than no instrument.
 - Re-running the full generation to apply a new judge.
 - Pooling judge scores across model revisions or rubric versions.
 
+## References
+
+- [status](references/status.md)
+
 ## Verification Checklist
 
-- [ ] A raising provider yields `call_failed`, not a score.
-- [ ] Prose output yields `unparseable`, not a score.
-- [ ] Nested JSON parses correctly.
-- [ ] Re-scoring a stored execution performs no completion call.
-- [ ] Every score has a status and a model fingerprint.
 
+- [ ] A raising provider yields call_failed, not a score. (step 3)
+- [ ] Prose output yields unparseable, not a score. (step 1)
+- [ ] Nested JSON parses correctly. (step 1)
+- [ ] Re-scoring a stored execution performs no completion call. (step 5)
+- [ ] Every score has a status and a model fingerprint. (step 4)
 ## Composes With
 
 - `structured-output-contract` — parsing and constraint precedence

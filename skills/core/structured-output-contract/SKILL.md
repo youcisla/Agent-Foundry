@@ -15,14 +15,13 @@ status: active
 
 A program will read this output. Treat the schema as the contract, not a hint.
 
-## Auto-trigger
+## When to Use
 
 - The caller passes a JSON Schema or names required fields.
 - Output is parsed by code, stored in a database, or passed to another tool.
 - A workflow branches on a field the model must emit.
 - The model answers with prose around what should be a single value.
 
-## When to Use
 
 - Tool arguments, function-call payloads, extraction tasks.
 - Classification where the label set is closed.
@@ -80,6 +79,10 @@ Return the parsed value and a validity flag. A caller must be able to tell
 - Looping repairs until the budget disappears.
 - Letting markdown fences reach the parser as data.
 - Declaring success when validation only warned.
+
+## References
+
+- [precedence](references/precedence.md)
 
 ## Verification Checklist
 

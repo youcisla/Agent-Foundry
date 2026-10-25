@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fallback-model-routing - Agent Foundry</title>
+<meta name="description" content="Route around provider overload, rate limits, and timeouts without hiding the switch. Retry the primary within a bounded budget, try declared fallbacks in order, and report which model answered. Use when a model call can fail and work must continue.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/fallback-model-routing">
+<meta property="og:type" content="website">
+<meta property="og:title" content="fallback-model-routing - Agent Foundry">
+<meta property="og:description" content="Route around provider overload, rate limits, and timeouts without hiding the switch. Retry the primary within a bounded budget, try declared fallbacks in order, and report which model answered. Use when a model call can fail and work must continue.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/fallback-model-routing">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>fallback-model-routing</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>fallback-model-routing</h1><p class="lead">Route around provider overload, rate limits, and timeouts without hiding the switch. Retry the primary within a bounded budget, try declared fallbacks in order, and report which model answered. Use when a model call can fail and work must continue.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>105 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/fallback-model-routing/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/budget-guard">budget-guard</a> <a href="/skills/execution-observability">execution-observability</a> <a href="/skills/structured-output-contract">structured-output-contract</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>fallback-model-routing</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Fallback Model Routing</h2>
+<p>A failed model call is a routing event, not a reason to abandon the task. Route it deliberately and leave a trail.</p>
+<h3>When to Use</h3>
+<ul><li>A provider returns overload, rate-limit, timeout, or 5xx errors.</li><li>A model is unavailable in the current region or account.</li><li>The task has a declared fallback model or a smaller backup tier.</li><li>A long batch cannot afford to stop on one failed call.</li></ul>
+<ul><li>Production paths with a latency or availability budget.</li><li>Batch jobs where one provider outage should not kill the run.</li><li>Tiered routing: frontier model first, balanced model as backup.</li><li>Any call where the prompt is unchanged and only the engine differs.</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Declare the chain up front</h4>
+<p>Order matters. Put the preferred model first and the cheapest acceptable backup last. Resolve aliases to full model IDs before the first call so logs are stable.</p>
+<pre><code>primary: claude-sonnet-5-5
+fallbacks: [claude-haiku-5-5]</code></pre>
+<h4>2 — Classify the failure before retrying</h4>
+<table><thead><tr><th>Failure</th><th>Action</th></tr></thead><tbody><tr><td>Timeout, overload, 429, 5xx</td><td>Try the next model</td></tr><tr><td>Auth rejected (401/403)</td><td>Stop. A fallback cannot fix credentials</td></tr><tr><td>Invalid request (schema, context too long)</td><td>Fix the request, do not reroute</td></tr><tr><td>Budget exhausted</td><td>Stop and report spend</td></tr></tbody></table>
+<p>Blind retries on auth or budget errors burn time and hide the real cause.</p>
+<h4>3 — Bound the attempts</h4>
+<p>Retry the primary within its configured retry count, then walk the fallback list once. Cap the chain length. No fallback loops, no re-walking a model that already failed.</p>
+<h4>4 — Preserve the request</h4>
+<p>Use the same messages for every model in the chain. Do not silently shorten the prompt or drop the schema to make a smaller model fit; that changes the task.</p>
+<h4>5 — Report provenance</h4>
+<p>Return the model that actually answered. A caller comparing quality, cost, or latency needs to know when a fallback served the request.</p>
+<h3>Anti-patterns</h3>
+<ul><li>Falling back on a 401 and reporting "provider outage".</li><li>Retrying the same overloaded model five times with no delay budget.</li><li>Hiding the switch so cost reports look flat.</li><li>Changing the prompt between primary and fallback.</li><li>Falling back to a model that cannot satisfy the required schema.</li></ul>
+<h3>References</h3>
+<ul><li>capabilities</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Chain is ordered and bounded</li><li>[ ] Auth and budget failures stop immediately</li><li>[ ] The request is byte-identical across models</li><li>[ ] The answering model is recorded</li><li>[ ] A test injects a primary failure and asserts the fallback result</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>structured-output-contract</code> — keeps the schema fixed across models</li><li><code>budget-guard</code> — stops the chain when spend hits the ceiling</li><li><code>execution-observability</code> — records which model served each run</li></ul>
+<h3>Capability-Aware Routing</h3>
+<ul><li>Inspect per-model capabilities before building messages: system-prompt support, context window, default temperature, stop tokens per mode.</li><li>When a model rejects the system role, fold the skill text into the user turn. Never send an unsupported role and hope.</li><li>Reject an over-context request before the call; do not silently truncate.</li><li>Forward <code>seed</code> and <code>temperature</code> only when the caller set them, and record them in the request digest.</li><li>Retry transport failures with backoff; never retry an auth error or a refusal into another model.</li><li>Gate adaptive attempt allocation on queue depth. The optimization is negative at low load.</li><li>Cache and score identity include runtime version, git SHA, model revision, and effective params.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/fallback-model-routing/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

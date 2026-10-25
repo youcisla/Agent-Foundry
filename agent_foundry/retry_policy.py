@@ -3,6 +3,7 @@
 Attempt k is worth its expected marginal success probability. No dollar value
 is invented; the threshold is explicit and configurable.
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -36,7 +37,7 @@ def success_rate(
             ).fetchone()
     finally:
         conn.close()
-    successes, total = (row or (0, 0))
+    successes, total = row or (0, 0)
     total = int(total or 0)
     if total < min_samples:
         return None

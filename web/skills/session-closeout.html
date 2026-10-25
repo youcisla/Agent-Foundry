@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>session-closeout - Agent Foundry</title>
+<meta name="description" content="Before ending a session: reconcile changed files, update docs and changelog, list loose ends, write a handoff note. Apply at the end of any multi-step project.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/session-closeout">
+<meta property="og:type" content="website">
+<meta property="og:title" content="session-closeout - Agent Foundry">
+<meta property="og:description" content="Before ending a session: reconcile changed files, update docs and changelog, list loose ends, write a handoff note. Apply at the end of any multi-step project.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/session-closeout">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>session-closeout</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>session-closeout</h1><p class="lead">Before ending a session: reconcile changed files, update docs and changelog, list loose ends, write a handoff note. Apply at the end of any multi-step project.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>81 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/session-closeout/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>session-closeout</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Session Closeout</h2>
+<p>A session that ends without closeout is work that has to be redone. Apply at the end of any multi-step project, before /reset, before stopping for the day, or before handing to someone else.</p>
+<h3>Procedure</h3>
+<h4>The 6 surfaces</h4>
+<p>Reconcile each before declaring done. Tag with status: <code>verified</code> / <code>pending</code> / <code>not-applicable</code>.</p>
+<table><thead><tr><th>Surface</th><th>Question</th><th>Evidence</th></tr></thead><tbody><tr><td><strong>Code</strong></td><td>What did we actually change?</td><td><code>git diff</code> + tests passing</td></tr><tr><td><strong>Runtime</strong></td><td>Does it actually work?</td><td>Live URL, deployed artifact, manual test</td></tr><tr><td><strong>Docs</strong></td><td>Can a new person understand what we built?</td><td>README, changelog, inline comments</td></tr><tr><td><strong>Rules</strong></td><td>Are the constraints the next session will see still correct?</td><td>CLAUDE.md / hooks</td></tr><tr><td><strong>Memory</strong></td><td>Is there anything the next session should know that isn't in code or docs?</td><td>Note to self, vault entry</td></tr><tr><td><strong>Workspace</strong></td><td>Any untracked files, stale branches, temp dirs?</td><td><code>git status</code> clean, no <code>.tmp</code></td></tr></tbody></table>
+<p>If a surface isn't applicable, tag it <code>n/a</code> — don't fabricate evidence.</p>
+<h3>The handoff note</h3>
+<p>End every multi-step session with a handoff. Format:</p>
+<pre><code>## Handoff — &lt;date&gt;
+
+**Done:** [list of completed work, with PR/branch links]
+**In progress:** [what was started but not finished]
+**Loose ends:** [bugs, tech debt, follow-ups]
+**Decisions:** [non-obvious choices and why]
+**Next steps:** [what to do first next session, in order]</code></pre>
+<p>Save it: commit to the repo, paste it as the session's last message, both.</p>
+<h3>When to skip</h3>
+<ul><li>Single-question Q&amp;A</li><li>Throwaway experiments</li><li>Sessions that produced nothing (deleted the work, no code change)</li></ul>
+<h3>When in doubt</h3>
+<p>Do the closeout. The cost is 2 minutes. The cost of NOT doing it is the next session starting from zero.</p>
+<h3>Anti-patterns</h3>
+<ul><li>Ending with "done" while work sits uncommitted or untested.</li><li>Fabricating evidence for a surface that was not checked.</li><li>Deleting artifacts instead of recording retention.</li><li>Leaving a <code>running</code> status as a permanent state.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] All six surfaces are tagged verified, pending, or n/a.</li><li>[ ] Runtime behavior was checked, not inferred.</li><li>[ ] Handoff note has done, in-progress, loose ends, next steps.</li><li>[ ] Every output reference resolves.</li><li>[ ] Workspace has no unexplained untracked or temp files.</li></ul>
+<h3>Terminal State</h3>
+<ul><li>Every exit path writes a terminal status: completed, failed, or interrupted. A crash must leave <code>running</code> as an unambiguous signal, not a permanent lie.</li><li>Repair stale <code>running</code> rows at startup with an explicit age threshold.</li><li>Check that every output reference resolves before closeout; a dangling locator is a data-loss report.</li><li>Recompute derived aggregates only after the terminal write, and record the config fingerprint used.</li><li>Closeout is not deletion: keep summaries and artifact references, drop only what retention policy names.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/session-closeout/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -3,6 +3,7 @@
 Inline responses stay bounded; the full text is persisted and referenced.
 Best-effort: a spill failure must never fail the model call.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -24,12 +25,18 @@ def default_spill_root() -> Path:
 def _session_dir(root: Path, session_id: int | str | None) -> Path:
     key = hashlib.sha256(str(session_id or "direct").encode("utf-8")).hexdigest()[:16]
     path = root / f"session-{key}"
-    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name == "nt":
+        # Windows maps mode 0o700 to a restrictive DACL that confined tokens
+        # cannot manage; privacy is enforced by the user profile instead.
+        path.mkdir(parents=True, exist_ok=True)
+    else:
+        path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
 
 
-def save_output(root: Path, *, session_id: int | str | None,
-                execution_id: int | str, text: str) -> str | None:
+def save_output(
+    root: Path, *, session_id: int | str | None, execution_id: int | str, text: str
+) -> str | None:
     """Persist text atomically, return the path. None on any failure."""
     if not text:
         return None

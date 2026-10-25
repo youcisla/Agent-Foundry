@@ -14,7 +14,9 @@ status: active
 
 Decompose any workflow into a reusable DAG. Same model works for cron, n8n, GitHub Actions, or scripts.
 
-## The DAG Model
+## Procedure
+
+### The DAG Model
 
 Every workflow is a directed acyclic graph with five node types:
 
@@ -77,6 +79,10 @@ if eligible_users.empty:
 - Retry without a max attempt or dead-letter path.
 - A condition with no observable skip reason.
 - Success with no metric or alert.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

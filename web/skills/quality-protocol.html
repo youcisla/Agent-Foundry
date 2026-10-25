@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quality-protocol - Agent Foundry</title>
+<meta name="description" content="The routing protocol for non-trivial work: restate, catalog constraints, choose one discipline, execute in verified increments. Use before declaring a non-trivial task complete.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/quality-protocol">
+<meta property="og:type" content="website">
+<meta property="og:title" content="quality-protocol - Agent Foundry">
+<meta property="og:description" content="The routing protocol for non-trivial work: restate, catalog constraints, choose one discipline, execute in verified increments. Use before declaring a non-trivial task complete.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/quality-protocol">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>quality-protocol</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>quality-protocol</h1><p class="lead">The routing protocol for non-trivial work: restate, catalog constraints, choose one discipline, execute in verified increments. Use before declaring a non-trivial task complete.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.3.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>99 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/quality-protocol/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/constraint-then-solve">constraint-then-solve</a> <a href="/skills/plan-before-code">plan-before-code</a> <a href="/skills/plan-then-act">plan-then-act</a> <a href="/skills/re-verify-findings">re-verify-findings</a> <a href="/skills/read-before-build">read-before-build</a> <a href="/skills/verify-first">verify-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>quality-protocol</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Quality Protocol</h2>
+<p>An umbrella for non-trivial work. It does not repeat every planning and verification procedure; it chooses the one that fits and keeps the work honest.</p>
+<h3>Procedure</h3>
+<h4>1 - Restate the request</h4>
+<p>One short paragraph: goal, known context, gaps, assumptions. Skip the ceremony when the request is already unambiguous; still name the assumption you act on.</p>
+<h4>2 - Catalog binding constraints</h4>
+<p>List only constraints that can fail the work:</p>
+<ul><li>Technical: platform, version, compatibility</li><li>Scope: files or surfaces allowed to change</li><li>Evidence: what must be checked against a live source</li><li>Boundaries: read-only, no commit, no credentials, no destructive action</li></ul>
+<p>Add the success criteria: how a reviewer can tell the task is done.</p>
+<h4>3 - Choose one entry discipline</h4>
+<table><thead><tr><th>Situation</th><th>Discipline</th></tr></thead><tbody><tr><td>Ambiguous request, unclear constraints</td><td><code>constraint-then-solve</code></td></tr><tr><td>Non-trivial change with more than one reasonable approach</td><td><code>plan-before-code</code></td></tr><tr><td>A plan exists and execution order matters</td><td><code>plan-then-act</code></td></tr><tr><td>A claim must be checked before it is repeated</td><td><code>verify-first</code></td></tr><tr><td>An inherited finding or audit item is about to be acted on</td><td><code>re-verify-findings</code></td></tr><tr><td>A design document is being implemented</td><td><code>read-before-build</code></td></tr></tbody></table>
+<p>Use one entry point. Stacking every discipline turns the protocol into ceremony and buries the actual constraint.</p>
+<h4>4 - Plan and take the first action</h4>
+<p>State the plan in one sentence and the first concrete step. If the user already authorized the work and the spec is clear, proceed; do not re-ask for approval.</p>
+<h4>5 - Execute in small verified increments</h4>
+<p>For each increment: change, run the narrowest check, inspect the result, then continue. A change is not done because it was made; it is done when its check passes. Batch independent inspections, serialize dependent changes.</p>
+<h4>6 - Verify against the catalog</h4>
+<p>Check every constraint from step 2. Mark each one pass or fail with the evidence used. If a constraint cannot be checked, say so; do not imply it passed.</p>
+<h4>7 - Close with evidence</h4>
+<p>Report what changed, what was checked, and what remains uncertain. Do not claim completion from the change alone.</p>
+<h3>Skill boundaries</h3>
+<ul><li><code>plan-before-code</code> owns the spec and approval gate.</li><li><code>plan-then-act</code> owns execution cadence.</li><li><code>constraint-then-solve</code> owns ambiguity and constraint reasoning.</li><li><code>verify-first</code> owns checking a new assertion.</li><li><code>re-verify-findings</code> owns inherited findings.</li><li><code>read-before-build</code> owns source inspection before implementation.</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Running every discipline on a one-line change.</li><li>Restating the request and then ignoring the constraints during execution.</li><li>Treating a passing compile as proof that the requested behavior works.</li><li>Claiming a constraint passed without naming the evidence.</li><li>Asking for a second approval the user already gave.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The success criteria are stated in observable terms.</li><li>[ ] One entry discipline was chosen and named.</li><li>[ ] Each binding constraint is marked pass, fail, or unverified.</li><li>[ ] The final report separates what changed from what was checked.</li><li>[ ] Remaining uncertainty is stated rather than hidden.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/quality-protocol/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

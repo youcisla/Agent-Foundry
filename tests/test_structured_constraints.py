@@ -1,4 +1,5 @@
 """T10: structured constraints compose by conjunction and use a real validator."""
+
 import unittest
 from unittest.mock import patch
 
@@ -14,33 +15,42 @@ SCHEMA = {
 
 
 def _run(text, **kwargs):
-    with patch("agent_foundry.executor.complete",
-               return_value=(text, 5, 0.0)):
+    with patch("agent_foundry.executor.complete", return_value=(text, 5, 0.0)):
         return execute(
             ExecuteRequest(skill_id="generic-reasoning", prompt="p", **kwargs),
-            model="test-model", skill_paths={},
+            model="test-model",
+            skill_paths={},
         )
 
 
 class StructuredConstraintTests(unittest.TestCase):
     def test_verifier_failure_wins_over_schema_pass(self):
-        resp = _run('{"status": "ok"}', output_schema=SCHEMA,
-                    verifier={"kind": "missing-verifier", "spec": {}})
+        resp = _run(
+            '{"status": "ok"}',
+            output_schema=SCHEMA,
+            verifier={"kind": "missing-verifier", "spec": {}},
+        )
         self.assertFalse(resp.success)
         self.assertEqual(resp.schema_status, "pass")
         self.assertEqual(resp.verifier_status, "unknown")
         self.assertEqual(resp.failure_kind, "schema")
 
     def test_verifier_pass_does_not_clear_schema_failure(self):
-        resp = _run('{"status": "bad"}', output_schema=SCHEMA,
-                    verifier={"kind": "json_schema", "spec": {"schema": {}}})
+        resp = _run(
+            '{"status": "bad"}',
+            output_schema=SCHEMA,
+            verifier={"kind": "json_schema", "spec": {"schema": {}}},
+        )
         self.assertFalse(resp.success)
         self.assertEqual(resp.schema_status, "fail")
         self.assertEqual(resp.verifier_verdict, "pass")
 
     def test_schema_and_verifier_pass(self):
-        resp = _run('{"status": "ok"}', output_schema=SCHEMA,
-                    verifier={"kind": "json_schema", "spec": {"schema": SCHEMA}})
+        resp = _run(
+            '{"status": "ok"}',
+            output_schema=SCHEMA,
+            verifier={"kind": "json_schema", "spec": {"schema": SCHEMA}},
+        )
         self.assertTrue(resp.success)
         self.assertEqual(resp.schema_status, "pass")
         self.assertEqual(resp.verifier_status, "pass")
@@ -68,13 +78,14 @@ class StructuredConstraintTests(unittest.TestCase):
         self.assertIn("unsupported schema dialect", errors[0])
 
     def test_one_bounded_repair_still_applies(self):
-        with patch("agent_foundry.executor.complete",
-                   side_effect=[("not json", 5, 0.0),
-                                ('{"status": "ok"}', 5, 0.0)]):
+        with patch(
+            "agent_foundry.executor.complete",
+            side_effect=[("not json", 5, 0.0), ('{"status": "ok"}', 5, 0.0)],
+        ):
             resp = execute(
-                ExecuteRequest(skill_id="generic-reasoning", prompt="p",
-                               output_schema=SCHEMA),
-                model="test-model", skill_paths={},
+                ExecuteRequest(skill_id="generic-reasoning", prompt="p", output_schema=SCHEMA),
+                model="test-model",
+                skill_paths={},
             )
         self.assertTrue(resp.success)
         self.assertEqual(resp.repairs, 1)

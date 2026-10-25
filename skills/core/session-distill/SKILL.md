@@ -22,7 +22,9 @@ automatically.
 - After a long debugging session
 - Weekly, to consolidate several sessions
 
-## Artifact
+## Procedure
+
+### Artifact
 
 Save to `plans/sessions/YYYY-MM-DD-<short-name>.md`. The private `plans/`
 tree is gitignored and excluded from catalog, install, and package discovery.
@@ -100,6 +102,10 @@ Review the artifact before sharing. Redaction is pattern-based, not a guarantee.
 - Writing patterns directly into `skills/` without review.
 - Pasting a raw transcript by default.
 - Treating a model-distilled summary as a record of fact.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

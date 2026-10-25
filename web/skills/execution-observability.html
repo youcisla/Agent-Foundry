@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>execution-observability - Agent Foundry</title>
+<meta name="description" content="Log what ran, on which model, with which skill, at what cost, and whether it succeeded, without storing prompts or secrets. Query history to debug routing and spend. Use after adding execution paths or when a run must be auditable.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/execution-observability">
+<meta property="og:type" content="website">
+<meta property="og:title" content="execution-observability - Agent Foundry">
+<meta property="og:description" content="Log what ran, on which model, with which skill, at what cost, and whether it succeeded, without storing prompts or secrets. Query history to debug routing and spend. Use after adding execution paths or when a run must be auditable.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/execution-observability">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>execution-observability</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>execution-observability</h1><p class="lead">Log what ran, on which model, with which skill, at what cost, and whether it succeeded, without storing prompts or secrets. Query history to debug routing and spend. Use after adding execution paths or when a run must be auditable.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>109 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/execution-observability/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>execution-observability</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Execution Observability</h2>
+<p>An execution you cannot inspect is an execution you cannot debug, bill, or trust.</p>
+<h3>When to Use</h3>
+<ul><li>New code path calls a model, or a routing decision changes behavior.</li><li>The user asks why a run was slow, expensive, or wrong, or an audit needs evidence.</li></ul>
+<ul><li>After wiring an executor, loop, or batch runner.</li><li>When cost or quality regressions appear.</li><li>When multiple models or skills can serve the same request, or before claiming a</li></ul>
+<p>pipeline is production-ready.</p>
+<h3>Procedure</h3>
+<h4>1 — Define the record</h4>
+<p>One row per execution, with at minimum:</p>
+<table><thead><tr><th>Field</th><th>Why</th></tr></thead><tbody><tr><td>timestamp</td><td>Ordering and incident windows</td></tr><tr><td>skill id</td><td>Attribution and routing quality</td></tr><tr><td>model</td><td>Which engine answered</td></tr><tr><td>tokens and cost</td><td>Spend accounting</td></tr><tr><td>duration</td><td>Latency regressions</td></tr><tr><td>success and error</td><td>Failure taxonomy</td></tr><tr><td>fallback flag</td><td>Separates routed runs from preferred-model runs</td></tr><tr><td>schema validity</td><td>Distinguishes valid structure from best-effort text</td></tr></tbody></table>
+<h4>2 — Store hashes, not prompts</h4>
+<p>Prompts can contain user data, credentials, or private context. Persist a hash and the skill id. Keep full output only when the user explicitly opts in and the storage location is agreed. Never log API keys or authorization headers.</p>
+<h4>3 — Record both outcomes</h4>
+<p>Log success and failure. A table that only records successes hides the failures that matter most. Include the error text, truncated, and the model that failed.</p>
+<h4>4 — Query, do not dump</h4>
+<p>Expose a bounded history read: newest first, optional skill filter, limit and offset. Do not return full output bodies by default. A caller debugging a run needs metadata, not a wall of generated text.</p>
+<h4>5 — Correlate</h4>
+<p>The useful questions are joins:</p>
+<ul><li>Which skill has the highest failure rate?</li><li>Which model serves fallback runs most often?</li><li>Did cost per success rise after a prompt change?</li><li>Are schema failures concentrated in one skill?</li></ul>
+<p>If the record cannot answer these, add fields before adding dashboards.</p>
+<h3>Worked example</h3>
+<p>Two stored records: one successful execution and one failed attempt.</p>
+<pre><code class="language-text">{&quot;ts&quot;: &quot;2026-10-25T09:00:00Z&quot;, &quot;skill_id&quot;: &quot;verify-first&quot;, &quot;model&quot;: &quot;m1&quot;, &quot;tokens&quot;: 1234, &quot;cost_usd&quot;: 0.004, &quot;duration_s&quot;: 2.1, &quot;success&quot;: true, &quot;fallback&quot;: false, &quot;schema_valid&quot;: true}
+{&quot;ts&quot;: &quot;2026-10-25T09:01:00Z&quot;, &quot;skill_id&quot;: &quot;verify-first&quot;, &quot;model&quot;: &quot;m2&quot;, &quot;success&quot;: false, &quot;error&quot;: &quot;timeout&quot;, &quot;prompt_hash&quot;: &quot;sha256:...&quot;}</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Logging prompts or secrets "for debugging".</li><li>Recording only successful runs.</li><li>Storing unbounded output in the index table.</li><li>No model field, so cost changes are unattributable.</li><li>A history endpoint that returns everything with no limit.</li></ul>
+<h3>References</h3>
+<ul><li>fields</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Every execution path writes one record. (step 1)</li><li>[ ] Failures are recorded with their error. (step 3)</li><li>[ ] Prompts are hashed, not stored. (step 2)</li><li>[ ] The model and fallback flag are present. (step 1)</li><li>[ ] History reads are bounded and exclude full output bodies. (step 4)</li></ul>
+<h3>Record Contract</h3>
+<ul><li>Record <code>trace_digest</code> over canonical messages, model chain, seed, temperature, schema, skill hash, runtime version, and output.</li><li>Record <code>request_meta_json</code> with model revision, git SHA, message hash, roles, and char counts. A model-visible request must be reconstructable from the log.</li><li>Record <code>phases</code> for plan, completion, schema, judge, and persist. A missing phase is a blind spot, not a zero.</li><li>Record <code>judge_status</code> (<code>ok</code>, <code>unparseable</code>, <code>call_failed</code>, <code>timeout</code>) separately from the score. Never collapse judge failure into a low score.</li><li>Record <code>failure_kind</code> (<code>provider</code>, <code>schema</code>, <code>policy</code>, <code>attest</code>, <code>budget</code>, <code>internal</code>) so callers do not parse error strings.</li><li>Store success and failure latency separately, and keep the full output behind <code>output_ref</code>, not in the row.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/execution-observability/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

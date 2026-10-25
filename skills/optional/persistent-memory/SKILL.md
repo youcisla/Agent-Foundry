@@ -6,6 +6,8 @@ license: Apache-2.0
 author: Agent Foundry Contributors
 status: active
 source: local
+example: none
+example_reason: Backend choice is environment-specific; the decision table and limits are the evidence.
 ---
 
 # Persistent Memory
@@ -16,7 +18,9 @@ memory service, hook, or database ships with this skill.
 The license field records Apache-2.0 for this skill's text. Any backend you
 choose carries its own license and terms; check them separately.
 
-## The decision
+## Procedure
+
+### The decision
 
 Adopt a backend only when all three are true:
 

@@ -14,11 +14,10 @@ status: active
 
 Every assertion is a hypothesis. Verify before committing.
 
-## Auto-trigger
+## When to Use
 
 Always active. This is the meta-discipline that governs all work.
 
-## When to Use
 
 - Always. This is the foundation.
 - Especially: when inheriting work from another agent or audit

@@ -1,38 +1,35 @@
 # Agent Foundry
 
-> Agent Foundry is an MIT-licensed, local-first skill runtime for AI coding assistants. It installs 41 original, quality-gated skills and 3 agents into Claude Code, Codex, Cursor, and 11 other harnesses, then plans, executes, and verifies prompts through a lazy-started local daemon and an MCP server. No cloud, no telemetry, no third-party skill content.
+> Agent Foundry is an MIT-licensed, local-first skill runtime for AI coding assistants. It installs original, reviewable skills and agents into an existing harness and offers an optional local daemon and MCP server for planning, execution, logging, and verification. No cloud, no telemetry, no third-party skill content.
 
 Agent Foundry is an independent open-source project maintained by youcisla on GitHub. It is not affiliated with Microsoft Foundry, Manhattan Agent Foundry, or Infosys Agentic AI Foundry.
 
 ## Key facts
 
-- npm: `@youcisla/agent-foundry`
-- PyPI: `agent-foundry-runtime`
-- MCP server: `io.github.youcisla/agent-foundry`
+- npm: @youcisla/agent-foundry
+- PyPI: agent-foundry-runtime
+- MCP server: io.github.youcisla/agent-foundry
 - License: MIT
 - Runtime: local only; Python 3.10-3.14 and Node.js 22.14+
-- Catalog: 41 original skills, 3 agents, 14 harness adapters
-- Install: `npm install -g @youcisla/agent-foundry`
-- Install: `pip install agent-foundry-runtime`
-- MCP: `uvx agent-foundry-runtime mcp`
+- Install: npx --yes --package @youcisla/agent-foundry agent-foundry-install
+- MCP: uvx agent-foundry-runtime mcp
 - Source: https://github.com/youcisla/Agent-Foundry
 - Website: https://youcisla-agents.vercel.app/
 
 ## Pages
 
-- [Homepage](https://youcisla-agents.vercel.app/): overview, install commands, FAQ
-- [Why Agent Foundry](https://youcisla-agents.vercel.app/why): rationale and quality gates
-- [Catalog](https://youcisla-agents.vercel.app/catalog): all 41 skills and 3 agents
-- [Architecture](https://youcisla-agents.vercel.app/architecture): npm, PyPI, MCP, local runtime
-- [Audit](https://youcisla-agents.vercel.app/audit): quality gates
-- [Knowledge graph](https://youcisla-agents.vercel.app/graph): code graph and communities
+- [Homepage](https://youcisla-agents.vercel.app/): what it is, install lanes, verification
+- [Skills and agents](https://youcisla-agents.vercel.app/catalog): every skill and agent, with a detail page per record
+- [Docs](https://youcisla-agents.vercel.app/docs): install, verify, MCP, daemon, configuration, troubleshooting
+- [Architecture](https://youcisla-agents.vercel.app/architecture): channels, components, harness roots, trust boundary
+- [Why Agent Foundry](https://youcisla-agents.vercel.app/why): rationale, repository gates, explicit limits
 
 ## Machine-readable
 
-- [Catalog JSON](https://youcisla-agents.vercel.app/data.json): skills, agents, graph stats
+- [Catalog JSON](https://youcisla-agents.vercel.app/data.json): skills and agents without body text, plus counts and revision
+- [Build manifest](https://youcisla-agents.vercel.app/site-manifest.json): generated files, hashes, revision
 - [MCP server metadata](https://raw.githubusercontent.com/youcisla/Agent-Foundry/main/server.json)
 - [npm](https://www.npmjs.com/package/@youcisla/agent-foundry)
-- [GitHub Packages](https://github.com/youcisla/Agent-Foundry/pkgs/npm/agent-foundry)
 - [PyPI](https://pypi.org/project/agent-foundry-runtime/)
 
 ## Optional

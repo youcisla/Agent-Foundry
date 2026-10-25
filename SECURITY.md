@@ -31,8 +31,14 @@ include live credentials, private keys, or private `docs/research/` content.
 - CI installs `pip-audit` from a hashed lock file.
 - LiteLLM is pinned to a reviewed release. The 1.107.0 release was compromised
   on 2026-10-21; 1.106.2 is the safe version named in incident reporting.
-- Release archives include `SHA256SUMS`; the MCP publisher download is pinned
-  and checksum-verified.
+- Release artifacts include `SHA256SUMS` over the wheel, the sdist and the skill
+  archives; the MCP publisher download is pinned and checksum-verified.
+- Each release attaches a CycloneDX SBOM generated offline from the shipped
+  runtime closure (`python scripts/gen-sbom.py`). Dependency policy, review
+  records and exception owners/expiry dates live in
+  [docs/dependencies.md](docs/dependencies.md).
+- `python scripts/check.py --release` gates the built artifacts, the SBOM and
+  the dependency policy before a release.
 - The npm package has no runtime dependencies and no install lifecycle scripts.
 - Python packages are built in an isolated environment with pinned `build` and
   `twine` versions.

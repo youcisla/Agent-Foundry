@@ -15,11 +15,10 @@ status: active
 
 The right sequence is: measure → fix the bottleneck → gate → fix the next bottleneck.
 
-## Auto-trigger
+## When to Use
 
 Activates on any planning, roadmap, or execution task.
 
-## When to Use
 
 - Creating any multi-phase plan
 - Asked to redesign before the core loop works
@@ -65,8 +64,7 @@ Every multi-phase plan must explicitly state:
 - The metric that proves the gate is met
 - The trigger for moving to the next phase
 
-## Anti-pattern
-
+## Anti-patterns
 Building billing features when no users complete the core flow. Building redesign when retention is the actual problem. Optimizing for power users when activation is the bottleneck.
 
 - Ordering phases by stakeholder preference.

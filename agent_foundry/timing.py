@@ -1,9 +1,12 @@
 """Small phase timer used by executor and loop responses."""
+
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
+
+from typing_extensions import Self
 
 
 class PhaseTimer:
@@ -13,7 +16,7 @@ class PhaseTimer:
         self._phases: dict[str, float] = {}
         self._stack: list[tuple[str, float]] = []
 
-    def __enter__(self) -> "PhaseTimer":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:

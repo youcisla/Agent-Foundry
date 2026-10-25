@@ -14,7 +14,9 @@ status: active
 
 A test pyramid that catches the bugs that matter, runs fast, and doesn't flake.
 
-## The Pyramid
+## Procedure
+
+### The Pyramid
 
 ```
        ╱  E2E  ╲              few — 5-20 critical flows
@@ -84,6 +86,10 @@ Rules:
 - Sharing one seeded user across parallel tests.
 - Relying on production data or saved dumps.
 - A test that passes only when run alone.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

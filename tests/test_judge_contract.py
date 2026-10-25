@@ -1,4 +1,5 @@
 """T11: judge rubric loading and typed 0-10 score contract."""
+
 import json
 import unittest
 from pathlib import Path
@@ -10,8 +11,7 @@ from agent_foundry import judge
 
 def _response(payload) -> SimpleNamespace:
     return SimpleNamespace(
-        choices=[SimpleNamespace(
-            message=SimpleNamespace(content=json.dumps(payload)))]
+        choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))]
     )
 
 

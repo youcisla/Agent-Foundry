@@ -1,0 +1,65 @@
+{
+  "body_sha256": "05e08f34b2608dc6ad1add8cb8cb6f7c88cd1c62c4b3fb6f29c40d2b43dfb99e",
+  "category": "core",
+  "caveats": [
+    "Routing evidence proves skill selection only; it is not task efficacy.",
+    "L4 field evidence is never auto-assigned; it requires a human reviewer."
+  ],
+  "evidence": {
+    "behavioural": {
+      "artifact": null,
+      "passed": 0,
+      "provider_stub": false,
+      "revision": null,
+      "run_id": null,
+      "status": "insufficient",
+      "tasks": 0
+    },
+    "field": {
+      "sample": 0,
+      "status": "none"
+    },
+    "metadata": {
+      "errors": [],
+      "valid": true
+    },
+    "routing": {
+      "cases": 3,
+      "corpus_path": "evals/routing/prompts.jsonl",
+      "corpus_sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+      "flagged_for_review": false,
+      "hard_negatives": [
+        "plan-before-code",
+        "prompt-discipline"
+      ],
+      "neighbours": [
+        "plan-before-code",
+        "prompt-discipline"
+      ],
+      "note": "top-1 evidence present",
+      "top1": 2,
+      "top1_rate": 0.666667,
+      "top3": 3,
+      "top3_rate": 1.0
+    },
+    "static": {
+      "errors": [],
+      "failed_checks": [],
+      "lint_pass": true
+    }
+  },
+  "exceptions": [],
+  "last_verified": {
+    "date": "",
+    "reviewer": "",
+    "revision": ""
+  },
+  "max_auto_tier": 3,
+  "needs_review": false,
+  "path": "skills/core/plan-then-act/SKILL.md",
+  "reviewer": "",
+  "schema_version": 1,
+  "skill": "plan-then-act",
+  "tier": 2,
+  "tier_name": "Routing evidence"
+}

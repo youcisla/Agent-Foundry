@@ -6,6 +6,8 @@ license: Apache-2.0
 author: Agent Foundry Contributors
 status: active
 source: external
+example: none
+example_reason: Requires a live browser session; the procedure names the checkable trace outputs.
 ---
 
 # Chrome DevTools MCP Bridge
@@ -15,7 +17,9 @@ MCP-capable client. The upstream project is `ChromeDevTools/chrome-devtools-mcp`
 (Apache-2.0). It is not vendored or redistributed here; install and license it
 under its own terms.
 
-## Prerequisites
+## Procedure
+
+### Prerequisites
 
 1. Install and run the MCP server by following its upstream README.
 2. Start Chrome so the server can attach, or let the server manage the browser.

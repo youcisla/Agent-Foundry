@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e2e-test-strategy - Agent Foundry</title>
+<meta name="description" content="Plan an end-to-end test pyramid: which flows to E2E, which to integration, which to unit. Seeding strategy, auth state handling, flake mitigation, parallel execution. Use when designing test coverage for a web app or API.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/e2e-test-strategy">
+<meta property="og:type" content="website">
+<meta property="og:title" content="e2e-test-strategy - Agent Foundry">
+<meta property="og:description" content="Plan an end-to-end test pyramid: which flows to E2E, which to integration, which to unit. Seeding strategy, auth state handling, flake mitigation, parallel execution. Use when designing test coverage for a web app or API.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/e2e-test-strategy">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>e2e-test-strategy</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>e2e-test-strategy</h1><p class="lead">Plan an end-to-end test pyramid: which flows to E2E, which to integration, which to unit. Seeding strategy, auth state handling, flake mitigation, parallel execution. Use when designing test coverage for a web app or API.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>109 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/e2e-test-strategy/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>e2e-test-strategy</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>E2E Test Strategy</h2>
+<p>A test pyramid that catches the bugs that matter, runs fast, and doesn't flake.</p>
+<h3>Procedure</h3>
+<h4>The Pyramid</h4>
+<pre><code>       ╱  E2E  ╲              few — 5-20 critical flows
+      ╱─────────╲
+     ╱Integration╲           some — key API + DB combinations
+    ╱─────────────╲
+   ╱     Unit     ╲         many — every function, every branch
+  ╱─────────────────╲</code></pre>
+<p>Don't invert it. Lots of E2E = slow, flaky, low-signal.</p>
+<h3>Decision Tree</h3>
+<p>For any test case, ask in order:</p>
+<ol><li><strong>Can I test it with a pure function?</strong> → Unit</li><li><strong>Can I test it with one module + mocked deps?</strong> → Integration</li><li><strong>Does it span network / browser / external service?</strong> → E2E</li></ol>
+<table><thead><tr><th>Behavior</th><th>Layer</th></tr></thead><tbody><tr><td><code>validateEmail(s)</code> rejects bad input</td><td>Unit</td></tr><tr><td><code>UserRepo.create()</code> inserts and returns</td><td>Integration</td></tr><tr><td><code>POST /signup</code> returns 201 + sends email</td><td>E2E</td></tr><tr><td>Drag-drop reorders list</td><td>E2E</td></tr><tr><td>Pricing tier changes entitlement</td><td>Integration</td></tr><tr><td>Stripe webhook triggers subscription</td><td>E2E</td></tr></tbody></table>
+<h3>Which E2E Flows Matter</h3>
+<p>E2E is expensive. Pick the 5-20 flows where a regression would cost the most.</p>
+<table><thead><tr><th>Always E2E</th><th>Never E2E</th></tr></thead><tbody><tr><td>Sign-up → first value moment</td><td>Internal helpers</td></tr><tr><td>Core monetization (checkout, subscription)</td><td>Pure UI styling</td></tr><tr><td>Critical auth (login, password reset)</td><td>Bulk data imports</td></tr><tr><td>Cross-service contracts (webhooks)</td><td>Background jobs</td></tr><tr><td>Critical admin actions</td><td></td></tr></tbody></table>
+<p>Rule: <strong>"What is the user-visible failure cost if this regresses?"</strong> Catastrophic → E2E. Cosmetic → unit or skip.</p>
+<h3>Test Data: Seeding</h3>
+<p><strong>Bad</strong>: production DB or saved dumps.</p>
+<p><strong>Good</strong>: deterministic per-test seeding.</p>
+<pre><code class="language-typescript">async function seedUser(opts: { plan?: &#x27;free&#x27; | &#x27;pro&#x27; } = {}) {
+  const id = `test-${randomUUID()}`;
+  await db.users.insert({ id, email: `${id}@test.com`, plan: opts.plan ?? &#x27;free&#x27; });
+  return id;
+}</code></pre>
+<p>Rules:</p>
+<ul><li>Each test seeds only what it needs</li><li>Cleanup in <code>afterEach</code>, not <code>afterAll</code></li><li>Unique IDs per run (parallel-safe)</li><li>Pin time-relative data to fixtures</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Putting every flow in E2E because it is end-to-end.</li><li>Sharing one seeded user across parallel tests.</li><li>Relying on production data or saved dumps.</li><li>A test that passes only when run alone.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Each behavior sits at the cheapest layer that can catch it.</li><li>[ ] E2E set is limited to costly regressions.</li><li>[ ] Tests seed deterministic, unique data.</li><li>[ ] Auth state is created without manual steps.</li><li>[ ] The suite passes in parallel and in isolation.</li></ul>
+<h3>Test Integrity Rules</h3>
+<ul><li>Snapshot byte-exact prompt assembly for a real skill, the fallback, and a schema-augmented request. A one-space template change must fail.</li><li>Probe provider capability once and mark skips explicitly; a missing provider is a skip, not a silent pass.</li><li>Install a raising stub in mocked-provider tests so an accidental real call fails loudly.</li><li>Reset module caches and env overrides before each test; a spec that passes only alone is a test defect.</li><li>Verify the world, not the self-report: re-read the file, row, or response. Assert untouched files are byte-identical.</li><li>A guard only guards if the regression fails it. Introduce the regression once, watch red, revert.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/e2e-test-strategy/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

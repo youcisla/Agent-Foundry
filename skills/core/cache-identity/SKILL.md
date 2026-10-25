@@ -6,6 +6,7 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # cache-identity
@@ -30,6 +31,16 @@ A cache is a claim about identity. If the key is wrong, every hit is a bug.
 4. Prune on a schedule or at write time; never let the store grow unbounded.
 5. On release, record the format version so a shape change cannot mix generations.
 
+## Worked example
+
+A key built from resolved values, with a version-mismatch miss.
+
+```text
+key = f"summary:v3:{tenant_id}:{doc_id}:{content_hash}"
+hit  -> {"key": key, "value": "...", "version": 3}
+miss -> {"key": key, "value": null, "reason": "version_mismatch"}
+```
+
 ## Anti-patterns
 
 - Keying on model name alone while parameters change.
@@ -37,15 +48,19 @@ A cache is a claim about identity. If the key is wrong, every hit is a bug.
 - Unbounded grammar or prompt caches; they are denial-of-service vectors.
 - Deleting a file a reader may still have open; expire first, delete after a slack window.
 
+## References
+
+- [key](references/key.md)
+
 ## Verification Checklist
 
-- [ ] Changing any key field produces a miss.
-- [ ] Expired rows are invisible.
-- [ ] Concurrent publish loses safely.
-- [ ] Corrupt entries are ignored.
-- [ ] The store stays under its cap.
-- [ ] Success and failure latencies stay separate.
 
+- [ ] Changing any key field produces a miss. (step 1)
+- [ ] Expired rows are invisible. (step 2)
+- [ ] Concurrent publish loses safely. (step 3)
+- [ ] Corrupt entries are ignored. (step 2)
+- [ ] The store stays under its cap. (step 4)
+- [ ] Success and failure latencies stay separate. (step 5)
 ## Composes With
 
 - `measure-first` — benchmark baselines are a separate artifact

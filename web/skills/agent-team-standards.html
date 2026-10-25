@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-team-standards - Agent Foundry</title>
+<meta name="description" content="Lock a project&#x27;s agent skill names and versions in a manifest, then report drift against that manifest. Use when a team needs reproducible skill versions across CI, cron, and developer machines.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/agent-team-standards">
+<meta property="og:type" content="website">
+<meta property="og:title" content="agent-team-standards - Agent Foundry">
+<meta property="og:description" content="Lock a project&#x27;s agent skill names and versions in a manifest, then report drift against that manifest. Use when a team needs reproducible skill versions across CI, cron, and developer machines.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/agent-team-standards">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>agent-team-standards</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>agent-team-standards</h1><p class="lead">Lock a project&#x27;s agent skill names and versions in a manifest, then report drift against that manifest. Use when a team needs reproducible skill versions across CI, cron, and developer machines.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>1.0.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>93 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/agent-team-standards/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>agent-team-standards</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Agent Team Standards</h2>
+<p>A manifest records which skills and versions a project expects. The shipped script compares a live skills tree with that manifest. It does not install, upgrade, or remove anything.</p>
+<h3>Procedure</h3>
+<h4>What ships</h4>
+<p><code>skills/optional/agent-team-standards/scripts/ats.py</code> (standard library only).</p>
+<p>The script scans <code>HERMES_SKILLS_ROOT</code>, which defaults to <code>~/AppData/Local/hermes/skills</code> on Windows. That root must contain category folders, each holding skill folders with a <code>SKILL.md</code>:</p>
+<pre><code>&lt;HERMES_SKILLS_ROOT&gt;/&lt;category&gt;/&lt;skill&gt;/SKILL.md</code></pre>
+<h3>Commands</h3>
+<pre><code class="language-bash">python skills/optional/agent-team-standards/scripts/ats.py lock --project-dir=. --output=agent-teams.lock.json
+python skills/optional/agent-team-standards/scripts/ats.py validate --manifest=agent-teams.lock.json
+python skills/optional/agent-team-standards/scripts/ats.py diff --manifest=agent-teams.lock.json
+python skills/optional/agent-team-standards/scripts/ats.py apply --manifest=agent-teams.lock.json</code></pre>
+<h3>What each command actually does</h3>
+<table><thead><tr><th>Command</th><th>Behavior</th></tr></thead><tbody><tr><td><code>lock</code></td><td>Scans the skills root and writes <code>name</code>, <code>category</code>, <code>version</code>, <code>path</code>, and <code>installed</code> for each skill.</td></tr><tr><td><code>validate</code></td><td>Checks manifest shape, required fields, and duplicate names.</td></tr><tr><td><code>diff</code></td><td>Lists matching, mismatched, extra, and missing skills.</td></tr><tr><td><code>apply</code></td><td>Reports missing and out-of-date skills. It is a dry run and changes nothing.</td></tr></tbody></table>
+<p>The <code>config_fragments</code> key is emitted empty. Do not expect it to carry models or <code>AGENTS.md</code> content.</p>
+<h3>Manifest example</h3>
+<pre><code class="language-json">{
+  &quot;schema_version&quot;: &quot;1.0&quot;,
+  &quot;project&quot;: &quot;my-project&quot;,
+  &quot;generated_at&quot;: &quot;2026-08-13T00:00:00Z&quot;,
+  &quot;skills&quot;: [
+    {
+      &quot;name&quot;: &quot;agent-memory-vault&quot;,
+      &quot;category&quot;: &quot;optional&quot;,
+      &quot;version&quot;: &quot;1.0.0&quot;,
+      &quot;installed&quot;: true,
+      &quot;path&quot;: &quot;optional/agent-memory-vault&quot;
+    }
+  ],
+  &quot;config_fragments&quot;: {}
+}</code></pre>
+<h3>Installation is separate</h3>
+<p>To make a machine match the manifest, use your package manager or install script, then run <code>diff</code> again. A green <code>apply</code> means "no drift reported", not "installed".</p>
+<h3>Anti-patterns</h3>
+<ul><li>Pinning versions without recording where each skill came from.</li><li>Editing the manifest by hand instead of regenerating it with <code>lock</code>.</li><li>Treating <code>apply</code> as an installer.</li><li>Locking every project to one global standard.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] <code>lock</code> writes a manifest whose skill count matches the scanned root.</li><li>[ ] <code>validate</code> exits 0 on the generated manifest and nonzero on a broken one.</li><li>[ ] <code>diff</code> names every intentionally missing skill.</li><li>[ ] <code>apply</code> output is understood as a report, not a change.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/agent-team-standards/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>measure-first - Agent Foundry</title>
+<meta name="description" content="Before planning any change, query live data (DB, API, analytics, logs) to find the actual bottleneck. Static analysis reveals structure; live data reveals truth. Plans must sequence by measured bottleneck, not by requested order. Use when about to optimize, refactor, or claim a system is slow.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/measure-first">
+<meta property="og:type" content="website">
+<meta property="og:title" content="measure-first - Agent Foundry">
+<meta property="og:description" content="Before planning any change, query live data (DB, API, analytics, logs) to find the actual bottleneck. Static analysis reveals structure; live data reveals truth. Plans must sequence by measured bottleneck, not by requested order. Use when about to optimize, refactor, or claim a system is slow.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/measure-first">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>measure-first</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>measure-first</h1><p class="lead">Before planning any change, query live data (DB, API, analytics, logs) to find the actual bottleneck. Static analysis reveals structure; live data reveals truth. Plans must sequence by measured bottleneck, not by requested order. Use when about to optimize, refactor, or claim a system is slow.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>102 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/measure-first/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/bottleneck-gating">bottleneck-gating</a> <a href="/skills/pushback-when-wrong">pushback-when-wrong</a> <a href="/skills/verify-first">verify-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>measure-first</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Measure First</h2>
+<p>The plan is only as good as the data it's based on. Static analysis reveals code structure; live data reveals where users actually churn.</p>
+<h3>When to Use</h3>
+<p>Activates on any prompt containing "plan", "fix", "improve", "build", "redesign", "add feature", "optimize", "priority".</p>
+<ul><li>Before creating any plan or roadmap</li><li>Before deciding what to fix first</li><li>When asked to build a new feature (should we invest here?)</li><li>When the user says "our problem is X" (measure it first)</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Identify the metrics that matter</h4>
+<p>Ask: what is the single number that tells us if the product is working?</p>
+<ul><li>For a funnel product: activation rate (users who complete step N)</li><li>For billing: conversion rate, LTV, churn</li><li>For a content product: retention, time-to-value</li></ul>
+<h4>2 — Query live data</h4>
+<p>Connect to whatever live sources are available:</p>
+<ul><li>Database (SQL, direct Postgres, Supabase, etc.)</li><li>Analytics provider (if connected via API)</li><li>Logs (Sentry, edge function logs, app logs)</li><li>Usage metrics (API rate limits, active users, event counts)</li></ul>
+<p>Sample queries:</p>
+<pre><code class="language-sql">-- Funnel: how many users complete each step?
+select event, count(*), count(distinct user_id)
+from funnel_events
+where created_at &gt; now() - interval &#x27;30 days&#x27;
+group by 1;
+
+-- State distribution: where are users stuck?
+select status, count(*) from cases group by 1;</code></pre>
+<h4>3 — Let the data reorder the plan</h4>
+<p>If 86% of cases die at step 1, the funnel is the bottleneck — not the dashboard polish. Sequence the plan accordingly.</p>
+<h4>4 — Document the bottleneck finding</h4>
+<pre><code>Measured: [what we found]
+Implication: [phase sequence change]
+Sources: [DB query / API / logs]</code></pre>
+<h3>Anti-patterns</h3>
+<p>Planning based on the order things were requested. The user asked for feature X but the data says Y is the bottleneck — fix Y first.</p>
+<ul><li>Planning from the requested order instead of measured impact.</li><li>Citing a dashboard number without its date and query.</li><li>Optimizing a path only a handful of users reach.</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>verify-first</code> — uses live data as one triangle source</li><li><code>bottleneck-gating</code> — uses this measurement to set phase gates</li><li><code>pushback-when-wrong</code> — delivers the "your order is wrong" message</li></ul>
+<h3>References</h3>
+<ul><li>benchmark</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The decisive metric and its time window are named.</li><li>[ ] The number came from a query or live source.</li><li>[ ] The bottleneck finding records what, implication, and source.</li><li>[ ] The plan order matches the measured bottleneck.</li><li>[ ] Confounders and missing data are stated.</li></ul>
+<h3>Benchmark Gate</h3>
+<ul><li>Record samples as JSONL with the workload config beside them. A trace without its config is not reproducible.</li><li>Warm up first, drop the first measured sample, and separate wall time from provider-reported time.</li><li>A regression requires both a ratio above 1.05 and an absolute delta of at least 0.8 ms. Either alone fails on noise.</li><li>Keep the refresh command explicit. Never let a candidate baseline overwrite the committed one silently.</li><li>Store success and failure latency separately; a slow failure must not inflate the success estimate.</li><li>Key every measurement by model, load bucket, and format version. Pooling across any of them is meaningless.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/measure-first/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -14,7 +14,9 @@ status: active
 
 A systematic checklist for cron jobs that failed, ran twice, didn't run, or produced wrong output.
 
-## Seven Failure Modes
+## Procedure
+
+### Seven Failure Modes
 
 | Mode | Symptom | Common cause |
 |------|---------|--------------|
@@ -82,6 +84,10 @@ echo "=== $(date) ==="
 - Assuming the job ran without a log entry.
 - Editing the schedule before checking timezone.
 - Leaving output unredirected.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

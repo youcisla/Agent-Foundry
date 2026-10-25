@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plan-then-act - Agent Foundry</title>
+<meta name="description" content="Plan first, then act. State the plan in one sentence before making the first tool call, then keep each step bounded. Use when a task has multiple steps and the order matters.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/plan-then-act">
+<meta property="og:type" content="website">
+<meta property="og:title" content="plan-then-act - Agent Foundry">
+<meta property="og:description" content="Plan first, then act. State the plan in one sentence before making the first tool call, then keep each step bounded. Use when a task has multiple steps and the order matters.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/plan-then-act">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>plan-then-act</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>plan-then-act</h1><p class="lead">Plan first, then act. State the plan in one sentence before making the first tool call, then keep each step bounded. Use when a task has multiple steps and the order matters.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>85 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/plan-then-act/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/plan-before-code">plan-before-code</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>plan-then-act</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Plan Then Act</h2>
+<p>State the plan once, execute it in bounded steps, and verify each step. This skill owns execution cadence; <code>plan-before-code</code> owns the spec gate.</p>
+<h3>Procedure</h3>
+<h4>1 - State the plan</h4>
+<p>One sentence: goal, ordered phases, and the first action.</p>
+<pre><code>Plan: build [X] by [A], then [B], then verify with [C]. First: [action].</code></pre>
+<p>Do not narrate every tool call. A short plan prevents drift; constant commentary adds noise.</p>
+<h4>2 - Execute one bounded step at a time</h4>
+<p>Each step should produce an observable result. After a change, run the narrowest check that can fail: a targeted test, a typecheck, a request, a screenshot.</p>
+<h4>3 - Batch independent inspections</h4>
+<p>Group reads and searches that do not depend on each other. Serialize changes that touch the same file or depend on a previous result.</p>
+<h4>4 - Keep coherent code together</h4>
+<p>Co-locate tightly coupled logic in one module when that makes the behavior easier to follow. Split when responsibilities are independently testable, several consumers need only part of the module, or the file becomes hard to navigate. File length alone is not a reason to split.</p>
+<h4>5 - Verify behavior, not just compilation</h4>
+<p>For UI work, exercise the real page and inspect the rendered result. For API work, call the endpoint. For data changes, query the row. A successful build is not a behavior check.</p>
+<h4>6 - Stop on the defined condition</h4>
+<p>Name the stop condition in the plan: tests pass, the requested behavior is observed, or a checkpoint is reached. Do not keep expanding scope after it.</p>
+<h3>When to Use</h3>
+<ul><li>Multi-step tasks where order matters</li><li>Multi-file changes</li><li>UI work where visual correctness matters</li><li>Work that can drift from the stated goal</li></ul>
+<h3>When Not to Use</h3>
+<ul><li>A single known-command execution</li><li>A pure read-only query</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>A plan that is restated after every tool call.</li><li>Writing files and moving on without a check.</li><li>Batching dependent calls and guessing the result.</li><li>Continuing past the stop condition into unrequested work.</li><li>Claiming success from a compile or a diff alone.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The plan and first action were stated before execution.</li><li>[ ] Steps ran in the planned order, or a deviation was explained.</li><li>[ ] Each change was followed by a targeted check.</li><li>[ ] The final check exercises the requested behavior.</li><li>[ ] The stop condition was met without scope creep.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/plan-then-act/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

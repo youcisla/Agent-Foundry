@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bottleneck-gating - Agent Foundry</title>
+<meta name="description" content="Phase plans by measured bottleneck, not by requested order. Each phase has a gate condition (metric must move before proceeding). Never monetize or beautify a loop that doesn&#x27;t complete. Use when planning a multi-phase project where phases haven&#x27;t been ordered by measurement.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/bottleneck-gating">
+<meta property="og:type" content="website">
+<meta property="og:title" content="bottleneck-gating - Agent Foundry">
+<meta property="og:description" content="Phase plans by measured bottleneck, not by requested order. Each phase has a gate condition (metric must move before proceeding). Never monetize or beautify a loop that doesn&#x27;t complete. Use when planning a multi-phase project where phases haven&#x27;t been ordered by measurement.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/bottleneck-gating">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>bottleneck-gating</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>bottleneck-gating</h1><p class="lead">Phase plans by measured bottleneck, not by requested order. Each phase has a gate condition (metric must move before proceeding). Never monetize or beautify a loop that doesn&#x27;t complete. Use when planning a multi-phase project where phases haven&#x27;t been ordered by measurement.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>85 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/bottleneck-gating/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/measure-first">measure-first</a> <a href="/skills/verify-first">verify-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>bottleneck-gating</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Bottleneck Gating</h2>
+<p>The right sequence is: measure → fix the bottleneck → gate → fix the next bottleneck.</p>
+<h3>When to Use</h3>
+<p>Activates on any planning, roadmap, or execution task.</p>
+<ul><li>Creating any multi-phase plan</li><li>Asked to redesign before the core loop works</li><li>Asked to bill before users get value</li><li>Prioritizing a backlog</li><li>Deciding what to build next</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Find the bottleneck</h4>
+<p>Ask: what is the single number that caps everything else?</p>
+<ul><li>86% of cases die at step 1 → funnel is the bottleneck</li><li>3 users ever saw the core value → don't optimize that page yet</li><li>0 customers → don't build billing features</li></ul>
+<h4>2 — Phase by what unlocks the next thing</h4>
+<p>Structure phases as:</p>
+<pre><code>Phase 0: Stop the bleeding (trust leaks, data, safety)
+Phase 1: Fix the bottleneck (activate, convert, retain)
+Phase 2: Monetize the working loop (only if Phase 1 succeeds)
+Phase 3: Polish the experience (only if Phase 2 works)
+Phase 4: Consolidate (only if later phases ship)</code></pre>
+<h4>3 — Define gates between phases</h4>
+<p>Every phase transition has a measurable condition:</p>
+<pre><code>Gate to Phase 2: case_created → reflection_submitted ≥ 50% for 2 consecutive weeks
+If gate fails: investigate why, fix the cause, re-measure. Do not proceed.</code></pre>
+<p>Gates protect against building on a broken foundation. If the gate isn't met, the next phase won't help.</p>
+<h4>4 — State the gate in the plan</h4>
+<p>Every multi-phase plan must explicitly state:</p>
+<ul><li>The bottleneck being fixed in each phase</li><li>The metric that proves the gate is met</li><li>The trigger for moving to the next phase</li></ul>
+<h3>Anti-patterns</h3>
+<p>Building billing features when no users complete the core flow. Building redesign when retention is the actual problem. Optimizing for power users when activation is the bottleneck.</p>
+<ul><li>Ordering phases by stakeholder preference.</li><li>Setting a gate with no metric or time window.</li><li>Starting the next phase while a gate is failing.</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>measure-first</code> — provides the bottleneck measurement</li><li><code>verify-first</code> — confirms the gate metric actually moved</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] One bottleneck caps the plan.</li><li>[ ] Every phase has a measurable gate.</li><li>[ ] Gate windows and thresholds are stated.</li><li>[ ] A failed gate blocks the next phase.</li><li>[ ] Phase 0 addresses trust, data, or safety first.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/bottleneck-gating/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -16,14 +16,13 @@ status: active
 A failed model call is a routing event, not a reason to abandon the task. Route
 it deliberately and leave a trail.
 
-## Auto-trigger
+## When to Use
 
 - A provider returns overload, rate-limit, timeout, or 5xx errors.
 - A model is unavailable in the current region or account.
 - The task has a declared fallback model or a smaller backup tier.
 - A long batch cannot afford to stop on one failed call.
 
-## When to Use
 
 - Production paths with a latency or availability budget.
 - Batch jobs where one provider outage should not kill the run.
@@ -76,6 +75,10 @@ latency needs to know when a fallback served the request.
 - Hiding the switch so cost reports look flat.
 - Changing the prompt between primary and fallback.
 - Falling back to a model that cannot satisfy the required schema.
+
+## References
+
+- [capabilities](references/capabilities.md)
 
 ## Verification Checklist
 

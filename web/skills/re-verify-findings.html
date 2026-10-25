@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>re-verify-findings - Agent Foundry</title>
+<meta name="description" content="Before executing any audit finding, claimed bug, or reported issue, re-verify it against LIVE sources (repo, DB, API, browser). Never accept stale assertions — a significant fraction of external claims are already fixed or wrong by the time you see them. Use after any prior verification claimed a finding.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/re-verify-findings">
+<meta property="og:type" content="website">
+<meta property="og:title" content="re-verify-findings - Agent Foundry">
+<meta property="og:description" content="Before executing any audit finding, claimed bug, or reported issue, re-verify it against LIVE sources (repo, DB, API, browser). Never accept stale assertions — a significant fraction of external claims are already fixed or wrong by the time you see them. Use after any prior verification claimed a finding.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/re-verify-findings">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>re-verify-findings</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>re-verify-findings</h1><p class="lead">Before executing any audit finding, claimed bug, or reported issue, re-verify it against LIVE sources (repo, DB, API, browser). Never accept stale assertions — a significant fraction of external claims are already fixed or wrong by the time you see them. Use after any prior verification claimed a finding.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>80 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/re-verify-findings/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/pushback-when-wrong">pushback-when-wrong</a> <a href="/skills/verify-first">verify-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>re-verify-findings</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Re-Verify Findings</h2>
+<p>Never execute a finding without re-verifying it against current code.</p>
+<h3>When to Use</h3>
+<p>Activates on any prompt containing "audit", "fix", "bug", "issue", "according to", "was reported", "the plan says", "as stated in".</p>
+<ul><li>Before executing any plan, fix, or audit item</li><li>When user says "the audit found X" or "as reported by Y"</li><li>When inheriting work from another agent or model</li><li>Before deploying a fix for a claimed problem</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Tag every claim as hypothesis</h4>
+<p>Every claim from an external source gets a status before execution:</p>
+<ul><li>✅ confirmed (verified against live source)</li><li>🔧 already fixed (verified current code is correct)</li><li>❌ wrong (brief contradicts reality)</li></ul>
+<p>Do NOT accept the brief's severity without verifying.</p>
+<h4>2 — Verify against every live source available</h4>
+<table><thead><tr><th>Source</th><th>What to check</th></tr></thead><tbody><tr><td>Repo (read_file/grep/git)</td><td>Is the claimed code still present? Exact line number?</td></tr><tr><td>Git log</td><td>Was it already fixed? When?</td></tr><tr><td>Live DB (SQL query)</td><td>Schema, data, migration state match claim?</td></tr><tr><td>Live API (curl/browser)</td><td>Does the deployed endpoint behave as claimed?</td></tr><tr><td>Stripe/3rd-party MCP</td><td>Does the connected account have what the claim asserts?</td></tr><tr><td>Browser (live app)</td><td>Does the UI actually look/behave as described?</td></tr></tbody></table>
+<h4>3 — Document discrepancies</h4>
+<p>When a claim is wrong or stale, state clearly:</p>
+<pre><code>Claim: [from the brief/audit]
+Reality: [what you verified]
+Implication: [plan change or skip]</code></pre>
+<p>This goes in the final report so the user understands why an item was skipped or modified.</p>
+<h3>Anti-patterns</h3>
+<p>Accepting the brief's claim at face value, executing, then discovering the fix was unnecessary. Wastes work and erodes trust.</p>
+<ul><li>Executing the finding exactly as written.</li><li>Accepting the audit's severity without checking.</li><li>Skipping a stale item without recording why.</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>verify-first</code> — broader discipline this is a subset of</li><li><code>pushback-when-wrong</code> — the delivery vehicle for the discrepancy</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Every finding has confirmed, fixed, wrong, or new status.</li><li>[ ] The claimed line or behavior was checked in current source.</li><li>[ ] Discrepancies state claim, reality, and implication.</li><li>[ ] Skipped items have a recorded reason.</li><li>[ ] Severity was verified, not inherited.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/re-verify-findings/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

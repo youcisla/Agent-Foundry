@@ -4,6 +4,7 @@ Usage:
   python scripts/sync-version.py            # sync all files to package.json version
   python scripts/sync-version.py --check    # exit 1 on drift
 """
+
 from __future__ import annotations
 
 import json
@@ -21,36 +22,44 @@ def package_version() -> str:
 def file_targets(version: str) -> list[tuple[Path, str, str]]:
     """(path, pattern, replacement) triples."""
     return [
-        (ROOT / "agent_foundry" / "__init__.py",
-         r'(?m)^__version__\s*=\s*"[^"]+"',
-         f'__version__ = "{version}"'),
-        (ROOT / "pyproject.toml",
-         r'(?m)^version\s*=\s*"[^"]+"',
-         f'version = "{version}"'),
-        (ROOT / ".claude-plugin" / "plugin.json",
-         r'("version"\s*:\s*")[^"]+(")',
-         rf'\g<1>{version}\g<2>'),
-        (ROOT / "claude_code_plugin.json",
-         r'("version"\s*:\s*")[^"]+(")',
-         rf'\g<1>{version}\g<2>'),
-        (ROOT / ".codex-plugin" / "plugin.json",
-         r'("version"\s*:\s*")[^"]+(")',
-         rf'\g<1>{version}\g<2>'),
-        (ROOT / ".cursor-plugin" / "plugin.json",
-         r'("version"\s*:\s*")[^"]+(")',
-         rf'\g<1>{version}\g<2>'),
-        (ROOT / "README.md",
-         r"badge/version-[0-9.]+-",
-         f"badge/version-{version}-"),
-        (ROOT / "web" / "index.html",
-         r"v[0-9]+\.[0-9]+\.[0-9]+,",
-         f"v{version},"),
-        (ROOT / "web" / "demo" / "af-demo" / "index.html",
-         r"v[0-9]+\.[0-9]+\.[0-9]+ · MIT",
-         f"v{version} · MIT"),
-        (ROOT / "server.json",
-         r'("version"\s*:\s*")[^"]+(")',
-         rf'\g<1>{version}\g<2>'),
+        (
+            ROOT / "agent_foundry" / "__init__.py",
+            r'(?m)^__version__\s*=\s*"[^"]+"',
+            f'__version__ = "{version}"',
+        ),
+        (
+            ROOT / "pyproject.toml",
+            r'(?m)^version\s*=\s*"[^"]+"',
+            f'version = "{version}"',
+        ),
+        (
+            ROOT / ".claude-plugin" / "plugin.json",
+            r'("version"\s*:\s*")[^"]+(")',
+            rf"\g<1>{version}\g<2>",
+        ),
+        (
+            ROOT / "claude_code_plugin.json",
+            r'("version"\s*:\s*")[^"]+(")',
+            rf"\g<1>{version}\g<2>",
+        ),
+        (
+            ROOT / ".codex-plugin" / "plugin.json",
+            r'("version"\s*:\s*")[^"]+(")',
+            rf"\g<1>{version}\g<2>",
+        ),
+        (
+            ROOT / ".cursor-plugin" / "plugin.json",
+            r'("version"\s*:\s*")[^"]+(")',
+            rf"\g<1>{version}\g<2>",
+        ),
+        (ROOT / "README.md", r"badge/version-[0-9.]+-", f"badge/version-{version}-"),
+        (ROOT / "web" / "index.html", r"v[0-9]+\.[0-9]+\.[0-9]+,", f"v{version},"),
+        (
+            ROOT / "web" / "demo" / "af-demo" / "index.html",
+            r"v[0-9]+\.[0-9]+\.[0-9]+ · MIT",
+            f"v{version} · MIT",
+        ),
+        (ROOT / "server.json", r'("version"\s*:\s*")[^"]+(")', rf"\g<1>{version}\g<2>"),
     ]
 
 

@@ -1,39 +1,219 @@
 # Testing
 
-Canonical runner: **pytest**. Existing `unittest.TestCase` modules run under it
-unchanged; CI runs the same command as local development.
+Last verified: 2026-10-25 (Round-2 gate migration).
 
-## Commands
+Canonical runner: **pytest**. Existing ``unittest.TestCase`` modules run under it unchanged.
+One entry point runs every local gate: `scripts/check.py`.
+
+## One command
 
 ```bash
-# Windows
-.venv/Scripts/python.exe -m pip install -e ".[dev]"
-.venv/Scripts/python.exe -m pytest tests -q
-
-# macOS / Linux
-python -m pip install -e ".[dev]"
-python -m pytest tests -q
+python scripts/check.py --fast          # inner loop, < 90 s target
+python scripts/check.py --all           # pre-merge / CI, < 6 min target
+python scripts/check.py --contributor   # fast + offline pytest
+python scripts/check.py --release       # built artifacts + SBOM
+python scripts/check.py --gate coverage # one named gate
+python scripts/check.py --list          # gate -> scopes
+python scripts/check.py --json          # machine-readable summary
 ```
 
-Run from the repository root with `python -m pytest` (not bare `pytest`) so
-`tests.provider_stub` resolves as `tests.provider_stub`. CI runs exactly
-`python -m pytest tests -q`.
+Gates are explicit and named: `version`, `catalog`, `encoding`, `content-lint`,
+`route-eval`, `metrics`, `claims`, `web`, `docs`, `ruff`, `ruff-format`,
+`mypy`, `pytest`, `coverage`, `installer`, `package`, `generated`, `artifacts`,
+`sbom`.
+The `fast` and `all` scopes never require bash or network. A gate whose script
+does not exist yet is reported as `skip` with a reason and is counted in the
+summary; a skip never counts as a pass for release.
 
-## Isolation
+## Local setup
 
-`tests/conftest.py` applies an autouse fixture to every pytest test:
+```bash
+python -m pip install -e ".[dev]"
+python scripts/check.py --all
+```
 
-- `HOME`, `USERPROFILE`, and `XDG_CONFIG_HOME` point at a throwaway directory
-  for the whole session, set before `agent_foundry` is imported because
-  `agent_foundry/config.py` resolves `CONFIG_PATH` and `LOG_DB_PATH` from
-  `Path.home()` at import time. No test writes the real user home.
-- `AGENT_FOUNDRY_*` and `AF_*` environment variables are captured and restored
-  around each test.
-- The indexer cache is invalidated and the planner graph/semantic caches are
-  cleared before each test.
+The dev extra pins `pytest`, `pytest-cov`, `ruff` and `mypy`. On a uv-managed
+virtualenv (no pip inside) use `uv pip install --python <venv-python> -e ".[dev]"`.
 
-The default suite is offline: no provider or network call is expected, and
-live/paid tests are skipped by default (below).
+Run tests with `python -m pytest` from the repository root so the provider stub
+resolves; CI runs the same command through `check.py`.
+
+## Temp directories and confined hosts
+
+`tests/conftest.py` installs a sandbox-safe `tempfile.mkdtemp` before any test
+collection and redirects pytest's basetemp below the repository
+(`.pytest-tmp/`, gitignored). Reason: some confined Windows environments translate
+mode `0o700` into an ACL the test process cannot manage, so the default
+`TemporaryDirectory` cleanup fails. The same compatibility shim is injected into
+child Python processes by `scripts/check.py` and `scripts/check_artifacts.py`.
+
+Consequences:
+
+- No test writes the real user home; `HOME`, `USERPROFILE` and `XDG_CONFIG_HOME`
+  point at a throwaway directory for the session.
+- A confined/test environment may set `AGENT_FOUNDRY_TMP` to control the root.
+- Product code that creates private directories uses mode `0o700` on POSIX only;
+  on Windows the platform default ACL is used (the user profile already
+  provides the boundary).
+
+## Static analysis
+
+- `ruff check` and `ruff format --check` run over `agent_foundry`, `scripts` and
+  `tests`. Rule set: `E,F,I,UP,B,SIM,RUF`. `BLE001`/`S110` are not selected:
+  best-effort cleanup paths swallow broad exceptions deliberately and are
+  reviewed by hand.
+- `mypy agent_foundry` runs at a ratchet profile (annotations present, strictness
+  can rise). Six legacy modules are listed in `[[tool.mypy.overrides]]` while
+  their Round-2 refactors land; remove an override when the module is clean.
+  New code must not add errors.
+- Coverage floor: `--cov-fail-under=65`. The measured baseline at the Round-2
+  start was 66 % (4040 statements). Raise the floor with the measurement, never
+  lower it to make a change pass.
+
+## Offline routing evaluation
+
+Routing is measured on an original corpus, not asserted. The evaluator builds the
+real skill index and calls `planner.rank_skills` on the pure lexical path: no
+provider call, no semantic model, no LLM rerank, and no graph file.
+
+```bash
+python scripts/foundry-route-eval.py              # full report, exit 0
+python scripts/foundry-route-eval.py --check      # regression gate
+python scripts/foundry-route-eval.py --json       # machine-readable result
+python scripts/foundry-route-eval.py --self-test  # offline self-checks
+```
+
+- Corpus: `evals/routing/prompts.jsonl` — 113 original prompts covering all 41
+  skills (at least two per core skill) plus disambiguation cases for the memory,
+  planning, verification, and model-routing pairs. Every row declares
+  `expected_skill`, `acceptable_top3`, `hard_negatives` and `split`.
+- Split: 82 dev / 31 holdout (27.4 %). The holdout split is stratified by core
+  skill; do not tune labels against it.
+- Reported: top-1, acceptable top-3, strict top-3, MRR, every per-skill top-1
+  miss, the top confusions, hard negatives taken as top-1, and the corpus hash.
+- Gate: `evals/routing/thresholds.json` allows a 5-point global drop and one
+  lost top-1 hit per skill (for skills with at least two cases); any corpus edit
+  requires a reviewed `--update-baseline` run. The committed baseline is
+  `evals/routing/baseline.json`.
+- Routing evidence proves *selection*, never task outcome. It is not an efficacy
+  claim, and it is generated by `gen-metrics.py` into `web/metrics.js`.
+
+## Public claims and generated metrics
+
+Every public numeric or absolute claim in README and the hand-maintained web
+pages is either generated from a live source or listed in `data/claims.json`
+with a producer, measurement date, revision, and caveat. Claims that cannot be
+produced are marked `remove` and fail while they remain.
+
+```bash
+python scripts/gen-metrics.py          # rewrite web/metrics.js + README metrics block
+python scripts/gen-metrics.py --check  # fail when either output is stale
+python scripts/check-claims.py         # validate producers/artifacts/expiry + scan surfaces
+python scripts/check-claims.py --list-replacements
+```
+
+- Generated values: version (`package.json`), skill/agent counts (filesystem),
+  adapter count (installer matrix), Click command count, FastAPI route count,
+  routing top-1/top-3 (`evals/routing/baseline.json`), and the named gate list
+  from `scripts/check.py`.
+- Pages consume `window.AF_METRICS` through `data-metric` spans; the checker
+  validates each rendered span against `web/metrics.js`.
+- The checker fails on a stale literal, an unregistered number claim, a
+  remove-claim that is still present, an expired verified claim, and a
+  producer/artifact that no longer exists.
+- The README metrics block also carries the generated
+  `**31 core + 10 optional = 41 skills**` catalog-parity line.
+
+## Skill evidence records
+
+Each skill has a sidecar record at `data/skills/<id>.json`, generated from the
+content lint and the routing corpus. Records are never hand-edited.
+
+```bash
+python scripts/gen-skill-evidence.py                       # regenerate records
+python scripts/gen-skill-evidence.py --check               # fail on stale records
+python scripts/gen-skill-evidence.py --write --reviewed-by "name"
+python scripts/gen-skill-evidence.py --json
+```
+
+- Tier rules: L0 valid metadata, L1 content lint passes, L2 at least two
+  labelled routing cases with a top-1 hit, L3 at least three deterministic-
+  verifier tasks with a stored artifact, L4 human field evidence only.
+- `--check` fails when the body hash, routing corpus hash, or tier in a
+  committed record differs from the regenerated record; a body edit requires
+  `--write` plus a new `--reviewed-by` stamp.
+- Behavioural artifacts live in `data/evals/<run-id>.json`:
+  `{"run_id", "revision", "provider_stub": true, "results": [{"skill": "<id>",
+  "tasks": [{"id", "verifier": "deterministic", "passed"}]}]}`. A skill reaches
+  L3 only when at least three deterministic-verifier tasks are stored and the
+  artifact path resolves. No paid run is required or implied.
+
+## Artifacts
+
+`python scripts/check_artifacts.py` builds the sdist and wheel with the pinned
+backend (`requirements-release.txt`), runs `twine check`, asserts the wheel
+matches `scripts/wheel-contents.txt`, rejects private/generated entries, asserts the
+sdist can rebuild, and installs the wheel into a throwaway environment. In CI the
+install uses `python -m venv` + `pip`; on confined hosts without a usable
+`pip` the script verifies the extracted wheel and the console entry point instead
+and prints a `NOTE` saying so. Regenerate the manifest with
+`python scripts/check_artifacts.py --print-manifest`.
+
+## Import budget and performance
+
+Two different evidence types answer "is it fast": a deterministic structural
+gate in the default suite and a measured harness that is only claimed when
+run.
+
+Structural gate (`tests/test_import_budget.py`): importing
+`agent_foundry.cli` must not import `pydantic`, `fastapi`,
+`agent_foundry.executor`, `agent_foundry.daemon`, `agent_foundry.mcp_server`,
+`agent_foundry.loop`, `agent_foundry.logging_db`, or
+`agent_foundry.planner`. Config, indexer, logging and reporting imports are
+deferred into the command that needs them. The help-latency assertion is a
+generous 2.5 s ceiling that catches an accidental heavy import or a blocking
+network call, not machine noise. `AGENT_FOUNDRY_PERF=1` prints the measured
+number.
+
+Measured harness: `python scripts/bench.py --json` reports p50/p95 for
+CLI startup, `plan`, index build, an in-process MCP request/response, and DB
+bytes per row, for the current environment. `--out bench/current.json` stores
+the artifact; `--baseline bench/previous.json` compares only when the recorded
+environment matches and fails beyond a 2x multiple. A baseline artifact is
+attached to a release tag; the numbers below are a dated snapshot, not a
+permanent claim.
+
+Snapshot: `bench/baseline-2026-10-25-win-py313.json` (Windows 11 AMD64,
+Python 3.13.14, 5 iterations unless noted, machine otherwise idle):
+
+| Metric | Measured |
+| --- | --- |
+| `import agent_foundry.cli` (in-process) | ~330 ms |
+| CLI `--help` subprocess, cold | 469 ms |
+| CLI `--help` subprocess, warm p50 / p95 | 437 ms / 500 ms |
+| `plan` over the installed index, p50 / p95 | 2.4 ms / 15.1 ms |
+| Index build (41 skills), p50 / p95 | 45 ms / 53 ms |
+| MCP in-process round-trip (tools/list), p50 | < 1 ms |
+| Execution-log growth per row | ~143 B |
+
+The 500 ms warm `--help` target is met in that artifact, at the edge (p50
+437 ms, p95 500 ms). Interpreter startup plus click/config import is the floor
+(~0.3 s + ~0.3 s); the earlier 2.9 s figure came from importing the execution
+stack (pydantic, FastAPI) at CLI import time, which is now gone. An earlier
+run on the same machine while other builds were running measured ~0.97 s, so
+quote the artifact and its environment, never a single run.
+
+A baseline artifact per release tag is written with
+`python scripts/bench.py --iterations 5 --out bench/baseline-<tag>-<env>.json`;
+this repository currently carries
+[the 2026-10-25 Windows/Python 3.13 snapshot](../bench/baseline-2026-10-25-win-py313.json).
+Comparing against it from a different environment reports "environment
+differs; not comparing" instead of a false regression.
+
+Benchmark evidence rules (`scripts/foundry-bench.py`) sit next to the
+harness: a missing or malformed baseline, an identity mismatch
+(environment/revision/model/cohort), or fewer than `--min-samples` samples
+(default 3) refuses to pass (exit 2/3) instead of passing silently.
 
 ## Live and paid tests
 
@@ -58,55 +238,48 @@ python -m pytest tests/test_policy_segments.py tests/test_contracts.py tests/tes
 python -m pytest tests/test_core.py tests/test_contracts.py tests/test_policy_segments.py -q
 ```
 
-A different collected count or a different pass/fail set means order
-dependence; investigate instead of accepting the pass count.
+A different collected count or a different pass/fail set means order dependence;
+investigate instead of accepting the pass count.
 
 ## CI matrix (`.github/workflows/ci.yml`)
 
-- `test`: Ubuntu, Windows, macOS × Python 3.10 and 3.14 × Node 22.14 (engines
-  floor) and 24. Installs `-e ".[dev]"`, runs the canonical suite, then the
-  installer layout test.
-- `intermediate`: Python 3.11–3.13 on Ubuntu, weekly schedule and manual
-  dispatch only.
-- `audit`: Python 3.14, installs the hashed `requirements-ci.txt` and runs
-  `pip_audit`.
-- `quality`: unchanged gates (provenance, skill lint, eval, catalog, encoding,
-  generated artifacts).
+- `test`: Ubuntu, Windows, macOS x Python 3.10 and 3.14 x Node 22.14 (engines
+  floor) and 24. Installs `-e ".[dev]"`, runs the canonical suite, then the installer
+  layout test.
+- `intermediate`: Python 3.11-3.13 on Ubuntu, weekly schedule and manual dispatch.
+- `audit`: Python 3.14, hashed `requirements-ci.txt`, `pip_audit`.
+- `quality`: `check.py --fast`, ruff/format/mypy, coverage, installer, provenance
+  (`nox.sh`), generated-artifact drift.
+- `package`: Ubuntu and Windows, builds the wheel/sdist with the pinned backend
+  and runs `check_artifacts.py`.
 
-All actions are SHA-pinned in the existing style.
+Tag pushes do not run CI: `push.tags-ignore` excludes `v*`, so a release does not
+start a second 12-job matrix.
 
 ## Tooling pins
 
-- `pyproject.toml` dev extra: `pytest==8.4.2`.
+- `pyproject.toml` dev extra: `pytest==8.4.2`, `pytest-cov==7.1.0`,
+  `ruff==0.17.2`, `mypy==2.4.0`.
+- `requirements-release.txt`: `build==1.6.1`, `twine==7.0.0`,
+  `setuptools==84.2.1`, `wheel==0.48.0`.
 - `requirements-ci.in` / `requirements-ci.txt`: hashed `pip-audit==2.10.1`,
-  `ftfy==6.3.1`, `pytest==8.4.2`. Regenerate with:
+  `ftfy==6.3.1`, `pytest==8.4.2`. `requirements-ci.txt` is the only committed lock;
+  no `uv.lock` is tracked and no workflow consumes one.
+- The lock targets Python >=3.11 (its `filelock==4.2.4` pin excludes 3.10); the 3.10 test
+  leg installs the `.[dev]` extra instead.
 
-  ```bash
-  uv pip compile requirements-ci.in --generate-hashes --universal -o requirements-ci.txt
-  ```
-
-  The lock targets Python >=3.11 (its `filelock==4.2.4` pin excludes 3.10);
-  the 3.10 test leg installs the `.[dev]` extra instead.
-
-## Supply-chain inventory approach (T47, partial)
+## Supply-chain inventory approach
 
 - **Shipped Python inventory.** In a clean environment run
-  `python -m pip install -e .` then `python -m pip list --format=freeze`, and
-  record the date and Python version. Compare that inventory with the resolved
-  environment of the CI `audit` job; the runtime floors in `pyproject.toml`
-  mean the resolved set can move between installs.
-- **Advisory review.** `pip_audit` in the hashed audit job is the recurring
-  scan. Revalidate any finding against primary sources (advisory database
-  entries, upstream security policy, release notes) before changing a pin, and
-  record the reviewer, reason, and review date. A clean scan is not evidence
-  that a version is safe in general.
-- **Action pinning.** Every GitHub Action in `ci.yml` is pinned to a commit SHA
-  with a version comment; Dependabot groups update proposals for review rather
-  than auto-merging floating tags.
-- **A pin is not proof of safety.** An exact pin (`litellm==1.106.2`) or a
-  hashed lock prevents silent substitution and drift; it does not prove the
-  pinned artifact is free of vulnerabilities or that the project is the only
-  user of it. Exceptions need a reason, owner, and expiry.
+  `python -m pip install -e .` then `python -m pip list --format=freeze`, and record
+  the date and Python version. Compare it with the CI `audit` job resolution; the
+  runtime floors in `pyproject.toml` mean the resolved set can move.
+- **Advisory review.** `pip_audit` is the recurring scan. Revalidate findings
+  against primary sources before changing a pin and record reviewer, reason and
+  date. A clean scan is not evidence that a version is safe in general.
+- **Action pinning.** Every GitHub Action is pinned to a commit SHA with a version
+  comment; Dependabot groups update proposals for review.
+- **A pin is not proof of safety.** An exact pin or hashed lock prevents silent
+  substitution and drift; it does not prove the artifact is free of
+  vulnerabilities. Exceptions need a reason, owner, and expiry.
   `scripts/nox.sh` is a lint heuristic, not authorship or license proof.
-- This document records the approach only. No dependency versions were changed
-  to produce it.

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "global_drop_allowance": 0.05,
+  "mrr_drop_allowance": 0.05,
+  "per_skill_min_cases": 2,
+  "per_skill_floor_drop": 1,
+  "splits_gated": [
+    "all",
+    "dev",
+    "holdout"
+  ],
+  "absolute_top1_min": 0,
+  "absolute_top3_min": 0,
+  "_notes": [
+    "Global rates may drop by at most 5 points against the committed baseline (same corpus hash).",
+    "A skill with at least per_skill_min_cases cases may lose at most per_skill_floor_drop top-1 hits.",
+    "absolute_* floors are off (0.0) until trigger derivation is improved; the 60%/85% plan targets are post-fix goals, not today's gate.",
+    "Any corpus change requires a reviewed --update-baseline run; the gate fails on a corpus hash mismatch."
+  ]
+}

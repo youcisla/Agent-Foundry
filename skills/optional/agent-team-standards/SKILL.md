@@ -17,7 +17,9 @@ A manifest records which skills and versions a project expects. The shipped
 script compares a live skills tree with that manifest. It does not install,
 upgrade, or remove anything.
 
-## What ships
+## Procedure
+
+### What ships
 
 `skills/optional/agent-team-standards/scripts/ats.py` (standard library only).
 

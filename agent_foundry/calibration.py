@@ -1,4 +1,5 @@
 """Judge calibration: compare stored judge scores with human feedback."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -32,13 +33,16 @@ def calibration_report(db_path: Path, *, bins: int = 5) -> dict:
         low = index * width
         high = low + width
         values = [
-            float(feedback) for score, feedback in rows
+            float(feedback)
+            for score, feedback in rows
             if low <= float(score) < high or (index == bins - 1 and float(score) == 10.0)
         ]
-        buckets.append({
-            "low": round(low, 2),
-            "high": round(high, 2),
-            "samples": len(values),
-            "mean_feedback": round(sum(values) / len(values), 4) if values else None,
-        })
+        buckets.append(
+            {
+                "low": round(low, 2),
+                "high": round(high, 2),
+                "samples": len(values),
+                "mean_feedback": round(sum(values) / len(values), 4) if values else None,
+            }
+        )
     return {"bins": buckets, "samples": len(rows)}

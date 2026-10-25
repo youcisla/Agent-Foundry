@@ -15,11 +15,10 @@ status: active
 
 The plan is only as good as the data it's based on. Static analysis reveals code structure; live data reveals where users actually churn.
 
-## Auto-trigger
+## When to Use
 
 Activates on any prompt containing "plan", "fix", "improve", "build", "redesign", "add feature", "optimize", "priority".
 
-## When to Use
 
 - Before creating any plan or roadmap
 - Before deciding what to fix first
@@ -68,8 +67,7 @@ Implication: [phase sequence change]
 Sources: [DB query / API / logs]
 ```
 
-## Anti-pattern
-
+## Anti-patterns
 Planning based on the order things were requested. The user asked for feature X but the data says Y is the bottleneck — fix Y first.
 
 - Planning from the requested order instead of measured impact.
@@ -81,6 +79,10 @@ Planning based on the order things were requested. The user asked for feature X 
 - `bottleneck-gating` — uses this measurement to set phase gates
 - `pushback-when-wrong` — delivers the "your order is wrong" message
 
+
+## References
+
+- [benchmark](references/benchmark.md)
 
 ## Verification Checklist
 

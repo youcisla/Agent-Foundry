@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>book-to-skill - Agent Foundry</title>
+<meta name="description" content="Turn a book, PDF, or long article into a skill draft with reference chapters and a glossary. Use when converting long-form source material into a reviewable draft rather than a finished skill.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/book-to-skill">
+<meta property="og:type" content="website">
+<meta property="og:title" content="book-to-skill - Agent Foundry">
+<meta property="og:description" content="Turn a book, PDF, or long article into a skill draft with reference chapters and a glossary. Use when converting long-form source material into a reviewable draft rather than a finished skill.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/book-to-skill">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>book-to-skill</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>book-to-skill</h1><p class="lead">Turn a book, PDF, or long article into a skill draft with reference chapters and a glossary. Use when converting long-form source material into a reviewable draft rather than a finished skill.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>1.0.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>73 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/book-to-skill/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>book-to-skill</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Book to Skill</h2>
+<p>Extracts a long document into chapter references, a glossary skeleton, and a minimal <code>SKILL.md</code>. The output is a draft. A human writes the procedure and passes the quality gates.</p>
+<h3>Procedure</h3>
+<h4>What ships</h4>
+<p><code>skills/optional/book-to-skill/scripts/book_to_skill.py</code>.</p>
+<p>PDF input requires <code>pypdf</code> (<code>pip install pypdf</code>). Markdown, text, and URLs use the standard library. URL input fetches the document once.</p>
+<h3>Usage</h3>
+<pre><code class="language-bash">python skills/optional/book-to-skill/scripts/book_to_skill.py \
+  --input=book.pdf --skill-name=my-book --output-dir=plans/skills/drafts/my-book
+python skills/optional/book-to-skill/scripts/book_to_skill.py \
+  --input=chapter.md --output-dir=plans/skills/drafts/my-chapter</code></pre>
+<p>There is no <code>extract</code> subcommand: pass the flags directly. Drafts belong under the gitignored <code>plans/skills/drafts/</code> tree. The script does not enforce the destination, so choose it deliberately; never point it at <code>skills/</code>.</p>
+<h3>What it actually produces</h3>
+<ul><li>Up to 30 sections, split on Markdown H1/H2 headings or PDF page headings</li><li><code>references/ch-NN-&lt;slug&gt;.md</code> for each section</li><li><code>assets/glossary.json</code> with bolded capitalized terms (definitions empty)</li><li><code>assets/summary.json</code> with section and term counts</li><li>A minimal <code>SKILL.md</code> containing an outline, key concepts, and reference links</li></ul>
+<p>It does not generate 3-7 instructions per chapter, does not validate the draft, and does not add <code>license</code>, <code>author</code>, <code>status</code>, or <code>source</code> metadata.</p>
+<h3>Human completion pass</h3>
+<ol><li>Add frontmatter: <code>license</code>, <code>author</code>, <code>status: draft</code>, <code>source: local</code>.</li><li>State one trigger sentence, then a procedure with verifiable steps.</li><li>Add at least two anti-patterns and at least two verification checks.</li><li>Run <code>./.venv/Scripts/python.exe scripts/foundry-eval.py --target &lt;draft&gt;/SKILL.md</code>.</li><li>Promote only after the evaluator passes and a human reviews the draft.</li></ol>
+<h3>Anti-patterns</h3>
+<ul><li>Copying chapter text verbatim instead of distilling procedures.</li><li>Shipping the generated shell as a finished skill.</li><li>Converting copyrighted material without checking the license.</li><li>Placing drafts in <code>skills/</code>, where discovery and packaging will pick them up.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Every reference chapter is present and non-empty.</li><li>[ ] The glossary is reviewed and definitions are filled in or removed.</li><li>[ ] The draft has a single trigger, procedure, anti-patterns, and checks.</li><li>[ ] <code>foundry-eval</code> passes before the draft leaves <code>plans/</code>.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/book-to-skill/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -3,6 +3,11 @@ name: af-orchestrator
 description: "Orchestrator agent that dispatches subtasks to specialized agents and skills."
 model: opus
 tools: [read, bash, delegate_task]
+version: 0.1.0
+author: Agent Foundry Contributors
+license: MIT
+status: active
+source: local
 ---
 
 # af-orchestrator

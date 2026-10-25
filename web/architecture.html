@@ -1,74 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime</title>
-  <link rel="canonical" href="https://youcisla-agents.vercel.app/architecture">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Agent Foundry">
-  <meta property="og:title" content="Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime">
-  <meta property="og:description" content="Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.">
-  <meta property="og:url" content="https://youcisla-agents.vercel.app/architecture">
-  <meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="640">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime">
-  <meta name="twitter:description" content="Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.">
-  <meta name="twitter:image" content="https://youcisla-agents.vercel.app/social-preview.png">
-  <meta name="description" content="Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <script src="icons.js"></script>
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  "name": "Agent Foundry Architecture - npm, PyPI, MCP, Local Runtime",
-  "description": "Agent Foundry architecture: npm, GitHub Packages, PyPI, MCP registry, the local FastAPI daemon, and the skill and graph data model.",
-  "url": "https://youcisla-agents.vercel.app/architecture",
-  "isPartOf": {
-    "@id": "https://youcisla-agents.vercel.app/#website"
-  },
-  "about": {
-    "@id": "https://youcisla-agents.vercel.app/#software"
-  }
-}
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture - Agent Foundry</title>
+<meta name="description" content="Agent Foundry architecture: static site, Markdown skill corpus, harness installer, and an optional local Python runtime with a loopback daemon and MCP server.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/architecture">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Architecture - Agent Foundry">
+<meta property="og:description" content="Agent Foundry architecture: static site, Markdown skill corpus, harness installer, and an optional local Python runtime with a loopback daemon and MCP server.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/architecture">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
 </head>
-<body>
-  <nav>
-    <div class="container">
-      <a href="/" class="logo"><span class="logo-icon">AF</span> Agent Foundry</a>
-      <button class="menu-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu"><span class="icon-svg">menu</span></button>
-      <div class="nav-links">
-        <a href="/why" class="nav-link">Why</a>
-        <a href="/catalog" class="nav-link">Catalog</a>
-        <a href="/graph" class="nav-link">Graph</a>
-        <a href="/audit" class="nav-link">Audit</a>
-        <a href="/architecture" class="nav-link" style="color:var(--text)">Architecture</a>
-      </div>
-      <span class="spacer"></span>
-      <a href="https://github.com/youcisla/Agent-Foundry" class="gh-stars" aria-label="GitHub repository" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </nav>
-
-  <main style="min-height:calc(100vh - 72px)">
-    <section class="container" style="max-width:900px;margin:0 auto;padding:36px 20px 24px">
-      <h1>Agent Foundry architecture</h1>
-      <p>Agent Foundry ships through four channels: public npm (<code>@youcisla/agent-foundry</code>), GitHub Packages, PyPI (<code>agent-foundry-runtime</code>), and the MCP Registry (<code>io.github.youcisla/agent-foundry</code>). The same version is published to every channel by one release workflow.</p>
-      <p>The local runtime is a Python package. It provides a FastAPI daemon on <code>127.0.0.1:8765</code>, a SQLite execution log, a deterministic skill index, and an MCP stdio server. Nothing runs in the cloud.</p>
-      <p>Skills and agents are plain Markdown with YAML frontmatter. The knowledge graph is generated from the codebase and feeds graph-aware planning, so related skills rank higher for a prompt.</p>
-      <p><a href="https://www.npmjs.com/package/@youcisla/agent-foundry" target="_blank" rel="noopener">npm package</a> · <a href="https://pypi.org/project/agent-foundry-runtime/" target="_blank" rel="noopener">PyPI package</a> · <a href="https://github.com/youcisla/Agent-Foundry" target="_blank" rel="noopener">source</a></p>
-    </section>
-    <iframe src="architecture-diagram.html" title="Agent Foundry architecture diagram"
-      style="width:100%;height:calc(100vh - 360px);min-height:520px;border:0;display:block;background:#0b0d10"></iframe>
-  </main>
+<body class="architecture">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture" aria-current="page">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap"><header class="page-head"><h1>Architecture</h1><p class="lead">A small static site, a Markdown corpus, and an optional local runtime. Nothing on this site executes third-party JavaScript, and the runtime never calls home.</p></header><section class="section"><div class="wrap"><h2>How it fits together</h2><figure class="diagram-figure"><svg class="diagram" viewBox="0 0 784 156" role="img" aria-labelledby="arch-title"><title id="arch-title">Architecture: packages feed the installer, which writes skills and agents into harness roots; the local runtime exposes a daemon and MCP server and logs to SQLite</title><defs><marker id="dg-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z"/></marker></defs><line x1="160" y1="40" x2="210" y2="40" class="dg-edge" marker-end="url(#dg-arrow)"/><line x1="360" y1="40" x2="410" y2="40" class="dg-edge" marker-end="url(#dg-arrow)"/><line x1="560" y1="40" x2="610" y2="40" class="dg-edge" marker-end="url(#dg-arrow)"/><line x1="485" y1="64" x2="485" y2="96" class="dg-edge" marker-end="url(#dg-arrow)"/><line x1="410" y1="120" x2="360" y2="120" class="dg-edge" marker-end="url(#dg-arrow)"/><line x1="210" y1="120" x2="160" y2="120" class="dg-edge" marker-end="url(#dg-arrow)"/><line x1="560" y1="120" x2="610" y2="120" class="dg-edge" marker-end="url(#dg-arrow)"/><g class="dg-node "><rect x="10" y="16" width="150" height="48" rx="8"/><text x="85" y="44" text-anchor="middle">npm / PyPI / MCP</text></g><g class="dg-node "><rect x="210" y="16" width="150" height="48" rx="8"/><text x="285" y="44" text-anchor="middle">Installer</text></g><g class="dg-node "><rect x="410" y="16" width="150" height="48" rx="8"/><text x="485" y="44" text-anchor="middle">Skills and agents</text></g><g class="dg-node "><rect x="610" y="16" width="160" height="48" rx="8"/><text x="690" y="44" text-anchor="middle">Harness roots</text></g><g class="dg-node alt"><rect x="410" y="96" width="150" height="48" rx="8"/><text x="485" y="124" text-anchor="middle">Local runtime</text></g><g class="dg-node alt"><rect x="210" y="96" width="150" height="48" rx="8"/><text x="285" y="124" text-anchor="middle">FastAPI daemon</text></g><g class="dg-node alt"><rect x="10" y="96" width="150" height="48" rx="8"/><text x="85" y="124" text-anchor="middle">MCP stdio</text></g><g class="dg-node alt"><rect x="610" y="96" width="160" height="48" rx="8"/><text x="690" y="124" text-anchor="middle">SQLite log</text></g></svg><figcaption>Packages and the installer write skills into harness roots; the runtime is independent.</figcaption><details class="text-version"><summary>Text version of the diagram</summary><ol><li>The npm, PyPI, and MCP registry channels publish the same version.</li><li>The installer writes skills and agents as direct children of a harness root.</li><li>Each harness discovers the Markdown skills with its own rules.</li><li>The optional Python runtime serves a local daemon and an MCP stdio server.</li><li>Execution metadata is stored in a local SQLite database.</li></ol></details></figure><p>The site itself is generated from the same records: a Python build script renders static HTML, CSS, one small JavaScript file, inline SVG diagrams, a catalog manifest, and a sitemap.</p></div></section><section class="section"><div class="wrap"><h2>Channels</h2><div class="grid three"><div class="card"><h3>npm</h3><p><code>@youcisla/agent-foundry</code> installs the skill corpus and the harness installer. The runtime has its own Python distribution.</p></div><div class="card"><h3>PyPI</h3><p><code>agent-foundry-runtime</code> provides the CLI, the local daemon, and the MCP stdio server. It contains no skill content; install the corpus separately.</p></div><div class="card"><h3>MCP registry</h3><p><code>io.github.youcisla/agent-foundry</code> points at the same runtime server so MCP clients can start it without a manual command.</p></div></div></div></section><section class="section"><div class="wrap"><h2>Components</h2><div class="grid two"><div><h3>Corpus</h3><p>Skills under <code>skills/core</code> and <code>skills/optional</code>, each <code>&lt;id&gt;/SKILL.md</code> with YAML frontmatter. Agents under <code>agents/&lt;id&gt;/AGENT.md</code>. The installer requires each skill to be a direct child of the harness root.</p><h3>Runtime</h3><p>A Python package with a FastAPI daemon bound to loopback, a SQLite execution log, a deterministic indexer, and an MCP server. The daemon is started lazily by CLI commands.</p></div><div><h3>Site build</h3><p>One generator reads the tracked corpus and a metrics file, renders safe Markdown and static pages, and publishes a manifest of hashed output files. Runtime JavaScript on the site is limited to navigation, filtering, and copying commands.</p><h3>Trust boundary</h3><p>Execution content, provider keys, and local paths stay outside the site. The published directory is allowlisted and checked for personal paths and receipt-like files.</p></div></div></div></section><section class="section"><div class="wrap"><h2>Harness roots</h2><table class="data-table"><thead><tr><th>Adapter</th><th>Root</th></tr></thead><tbody><tr><td>Claude Code</td><td><code>~/.claude/skills/&lt;skill&gt;</code></td></tr><tr><td>Codex CLI</td><td><code>~/.agents/skills/&lt;skill&gt;</code></td></tr><tr><td>Cursor</td><td><code>~/.cursor/skills/&lt;skill&gt;</code></td></tr><tr><td>Hermes</td><td><code>~/.hermes/skills/agent-foundry/&lt;skill&gt;</code></td></tr><tr><td>Gemini CLI</td><td><code>~/.gemini/skills/&lt;skill&gt;</code></td></tr><tr><td>OpenCode</td><td><code>~/.config/opencode/skills/&lt;skill&gt;</code></td></tr><tr><td>Antigravity</td><td><code>~/.gemini/config/skills/&lt;skill&gt;</code></td></tr><tr><td>CodeBuddy</td><td><code>~/.codebuddy/skills/&lt;skill&gt;</code></td></tr><tr><td>JoyCode</td><td><code>~/.joycode/skills/&lt;skill&gt;</code></td></tr><tr><td>Qwen Code</td><td><code>~/.qwen/skills/&lt;skill&gt;</code></td></tr><tr><td>Kimi CLI</td><td><code>~/.kimi-code/skills/&lt;skill&gt;</code></td></tr><tr><td>OpenClaw</td><td><code>~/.openclaw/skills/agent-foundry/&lt;skill&gt;</code></td></tr><tr><td>Claude Code (project)</td><td><code>&lt;project&gt;/.claude/skills/&lt;skill&gt;</code></td></tr><tr><td>Zed</td><td><code>~/.agents/skills/&lt;skill&gt;</code></td></tr></tbody></table><p class="fine">Roots are maintained by the installer; run <code>node scripts/install.js --list</code> for the current list.</p></div></section><p>Version <strong><span data-metric="version">0.6.0</span></strong>. Read the <a href="/docs">documentation</a> for setup and configuration, or the <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">source</a> for implementation details.</p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
 </body>
 </html>

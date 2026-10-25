@@ -12,8 +12,9 @@ INDEX="$ROOT/hooks/skill-index.txt"
 
 cat <<'EOF'
 <agent-foundry>
-Agent Foundry skills are available. If there is even a 1% chance one applies to
-the task, invoke it before acting. Prefer one focused skill over many.
+Agent Foundry skills are listed below. Routing guidance: scan this index and
+load at most the one or two skill bodies whose trigger matches the task. Prefer
+loading none over a weak match; do not load a skill just because it exists.
 EOF
 
 if [ -f "$INDEX" ]; then

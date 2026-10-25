@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>token-compression - Agent Foundry</title>
+<meta name="description" content="Compress large tool outputs, logs, and retrieved chunks before they crowd out context, while preserving the lines that carry decisions. Use when one tool result is large enough to dominate the working context.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/token-compression">
+<meta property="og:type" content="website">
+<meta property="og:title" content="token-compression - Agent Foundry">
+<meta property="og:description" content="Compress large tool outputs, logs, and retrieved chunks before they crowd out context, while preserving the lines that carry decisions. Use when one tool result is large enough to dominate the working context.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/token-compression">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>token-compression</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>token-compression</h1><p class="lead">Compress large tool outputs, logs, and retrieved chunks before they crowd out context, while preserving the lines that carry decisions. Use when one tool result is large enough to dominate the working context.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>79 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/token-compression/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>token-compression</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Token Compression</h2>
+<p>Instruction-only compression discipline. No proxy, MCP server, or library ships with this skill. If you adopt an external compressor, verify it on your data before trusting it.</p>
+<h3>Procedure</h3>
+<ol><li><strong>Measure first.</strong> Count characters or tokens for the raw result. If it is</li></ol>
+<p>already small enough to reason over, stop.</p>
+<ol><li><strong>Classify the content.</strong> Structured JSON, logs, prose, code, or a mix. The</li></ol>
+<p>class determines the safe reduction.</p>
+<ol><li><strong>Prefer lossless structure.</strong> Project JSON fields, filter log levels, keep</li></ol>
+<p>head and tail with an explicit marker, deduplicate repeated lines.</p>
+<ol><li><strong>Summarize last.</strong> Semantic summaries lose detail; use them only when the</li></ol>
+<p>exact wording is not load-bearing, and keep a pointer to the raw artifact.</p>
+<ol><li><strong>Keep decisive evidence verbatim.</strong> Error messages, stack traces, request</li></ol>
+<p>IDs, file paths, and the lines a decision depends on survive unchanged.</p>
+<ol><li><strong>Record what was dropped.</strong> State the reduction method and the volume in</li></ol>
+<p>the output so a later reader can judge completeness.</p>
+<ol><li><strong>Re-check the answer.</strong> Confirm the compressed form still supports every</li></ol>
+<p>claim you make from it.</p>
+<h3>Choosing a tool</h3>
+<p>If you use an external compressor, test it against a sample where you know the correct answer. Reject it if it drops error lines, breaks JSON keys, or cannot reproduce the raw input. Keep the raw output until the task is finished.</p>
+<h3>Good candidates</h3>
+<ul><li>API responses where only a few fields matter</li><li>Logs where the error level and adjacent context suffice</li><li>Large diffs where file names and changed hunks matter more than full context</li><li>Retrieved chunks that repeat the same passage</li></ul>
+<h3>Poor candidates</h3>
+<ul><li>A short output you have not read yet</li><li>Content you cannot replay, such as a one-shot stream</li><li>Data where exact wording or formatting is the evidence</li></ul>
+<h3>Worked example</h3>
+<p>A log compressed without losing the error line that drives the fix.</p>
+<pre><code class="language-text">raw: 8,200 lines
+kept: timestamp, ERROR lines, request ids, final summary
+dropped: INFO/DEBUG lines, duplicate stack frames
+compressed: 74 lines; pointer: artifacts/logs/run-42.gz</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Compressing before reading the error.</li><li>Using compression instead of backend pagination or a narrower query.</li><li>Summarizing streaming output that cannot be retrieved again.</li><li>Reporting a reduction percentage without checking answer quality.</li><li>Discarding the raw artifact while the task still depends on it.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The raw size and the reduction method are recorded. (step 1)</li><li>[ ] Every error line and identifier survives the compressed form. (step 5)</li><li>[ ] The compressed output reproduces the answer you relied on. (step 4)</li><li>[ ] The raw artifact remains available until the task closes. (step 4)</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/token-compression/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

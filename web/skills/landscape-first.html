@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>landscape-first - Agent Foundry</title>
+<meta name="description" content="Before building anything in a competitive space, research 5-10 competitors: pricing, UX patterns, positioning, weaknesses. Extract what to steal, adapt, or avoid. Every project should do this before the first feature commit. Use when starting a feature in a competitive space.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/landscape-first">
+<meta property="og:type" content="website">
+<meta property="og:title" content="landscape-first - Agent Foundry">
+<meta property="og:description" content="Before building anything in a competitive space, research 5-10 competitors: pricing, UX patterns, positioning, weaknesses. Extract what to steal, adapt, or avoid. Every project should do this before the first feature commit. Use when starting a feature in a competitive space.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/landscape-first">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>landscape-first</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>landscape-first</h1><p class="lead">Before building anything in a competitive space, research 5-10 competitors: pricing, UX patterns, positioning, weaknesses. Extract what to steal, adapt, or avoid. Every project should do this before the first feature commit. Use when starting a feature in a competitive space.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>96 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/landscape-first/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/bottleneck-gating">bottleneck-gating</a> <a href="/skills/measure-first">measure-first</a> <a href="/skills/pushback-when-wrong">pushback-when-wrong</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>landscape-first</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Landscape First</h2>
+<p>Never build in a vacuum. Research what competitors do, how they price it, and where they're weak.</p>
+<h3>When to Use</h3>
+<p>Activates on "competitor", "market", "landscape", "research", "build feature", "launch", "redesign", "pricing", "positioning".</p>
+<ul><li>Before building a new product or feature</li><li>When asked to design pricing or positioning</li><li>Before a redesign (what patterns work in the space?)</li><li>When evaluating product-market fit</li><li>Quarterly: re-pull the battlecard (markets move fast)</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Identify 5-10 relevant competitors</h4>
+<p>Search broadly:</p>
+<ul><li>"pairs with: our category"</li><li>"competitors to: our product"</li><li>"alternatives to: use case"</li><li>"category + app", "category + pricing"</li></ul>
+<p>Include: market leaders, fast-growing challengers, adjacent players.</p>
+<h4>2 — Research each competitor (browser)</h4>
+<p>For each, capture in a table:</p>
+<table><thead><tr><th>Player</th><th>What it is</th><th>Model &amp; price</th><th>UX strength</th><th>Weakness</th></tr></thead><tbody><tr><td>Name</td><td>1-line summary</td><td>Pricing + subscriptions</td><td>What they do better</td><td>What they miss</td></tr></tbody></table>
+<p>Use browser tools to navigate their pages, check pricing, signup flow.</p>
+<h4>3 — Extract 3 patterns to steal</h4>
+<p>Not everything is worth copying. Identify the 3 proven UX patterns that consistently show up — these are validated by the market.</p>
+<h4>4 — Extract 3 gaps to fill</h4>
+<p>What do users complain about? What features are missing? What pricing tiers don't exist?</p>
+<h4>5 — Document the battlecard</h4>
+<p>Save the table + extracted patterns as <code>competitive/&lt;date&gt;-landscape.md</code>. Reference it in every planning session.</p>
+<h3>Worked example</h3>
+<p>One battlecard row, with the verification date recorded.</p>
+<pre><code class="language-text">| Player | Model &amp; price | Strength | Weakness |
+|---|---|---|---|
+| Acme | $29/seat/mo | Fast onboarding | No audit log |
+
+Source date: 2026-10-25; pricing page captured once and linked in the battlecard.</code></pre>
+<h3>Anti-patterns</h3>
+<p>Building in a vacuum because "we know our users." You know YOUR users. The landscape shows you who's winning them away.</p>
+<ul><li>Building from memory of the market without current pages.</li><li>Listing competitors without pricing or weakness.</li><li>Copying a pattern without naming why it works.</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>measure-first</code> — supplements with usage data of your own product</li><li><code>pushback-when-wrong</code> — surfaces "users want X because competitor Y has it"</li><li><code>bottleneck-gating</code> — landscape gaps feed the bottleneck analysis</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] 5-10 competitors are listed with a source date. (step 1)</li><li>[ ] Each row has model, price, strength, and weakness. (step 2)</li><li>[ ] Three proven patterns and three gaps are named. (step 3)</li><li>[ ] The battlecard path is recorded. (step 5)</li><li>[ ] Claims that could not be verified are marked. (step 2)</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/landscape-first/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

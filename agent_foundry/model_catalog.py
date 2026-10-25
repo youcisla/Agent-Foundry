@@ -4,6 +4,7 @@ The catalog is intentionally small: Agent Foundry routes skills, it does not
 host models. Aliases keep config and CLI ergonomic; full IDs stay stable for
 logs and receipts.
 """
+
 from __future__ import annotations
 
 from typing import Any

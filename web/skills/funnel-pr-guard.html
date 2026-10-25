@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>funnel-pr-guard - Agent Foundry</title>
+<meta name="description" content="Every PR that touches the front door must state which funnel step it changes and by how much. PR review discipline for landing, auth, onboarding, and signup flows. Use when reviewing a change that touches conversion-critical paths, landing, auth, onboarding, or pricing pages.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/funnel-pr-guard">
+<meta property="og:type" content="website">
+<meta property="og:title" content="funnel-pr-guard - Agent Foundry">
+<meta property="og:description" content="Every PR that touches the front door must state which funnel step it changes and by how much. PR review discipline for landing, auth, onboarding, and signup flows. Use when reviewing a change that touches conversion-critical paths, landing, auth, onboarding, or pricing pages.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/funnel-pr-guard">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>funnel-pr-guard</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>funnel-pr-guard</h1><p class="lead">Every PR that touches the front door must state which funnel step it changes and by how much. PR review discipline for landing, auth, onboarding, and signup flows. Use when reviewing a change that touches conversion-critical paths, landing, auth, onboarding, or pricing pages.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>98 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/funnel-pr-guard/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>funnel-pr-guard</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Funnel PR Guard</h2>
+<p>Every PR that touches the front door must state which funnel step it changes and by how much.</p>
+<h3>When to Use</h3>
+<ul><li>Diff touching landing, auth, onboarding, invite, or loading screens</li><li>Adding funnel/tracking events</li><li>Any PR that could affect signup → activation conversion</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Identify the funnel step affected</h4>
+<p>Generic funnel steps for any web app:</p>
+<pre><code>visitor → signup_started → signed_up → activated → core_engagement → retention</code></pre>
+<p>State in the PR body which step(s) the change affects.</p>
+<h4>2 — Ensure tracking table exists</h4>
+<pre><code class="language-sql">create table public.funnel_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event text not null,
+  meta jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.funnel_events enable row level security;
+create policy &quot;insert own&quot; on public.funnel_events for insert to authenticated
+  with check (auth.uid() = user_id);</code></pre>
+<h4>3 — Fire-and-forget, no sensitive content</h4>
+<pre><code class="language-typescript">supabase.from(&#x27;funnel_events&#x27;).insert({
+  user_id: session.user.id,
+  event: &#x27;event_name&#x27;,
+  meta: { version: &#x27;v2&#x27; }
+}).then().catch(() =&gt; {})</code></pre>
+<p>Rule: <code>meta</code> must never contain user content, PII, or proprietary data. IDs and event names only.</p>
+<h4>4 — Weekly funnel query</h4>
+<pre><code class="language-sql">select event, count(*) as total, count(distinct user_id) as unique_users,
+  min(created_at) as first_seen, max(created_at) as last_seen
+from public.funnel_events
+where created_at &gt; now() - interval &#x27;7 days&#x27;
+group by 1 order by 2 desc;</code></pre>
+<h4>5 — Gate check before merging</h4>
+<p>Before merging, confirm:</p>
+<ul><li>Funnel step stated in PR body with expected direction</li><li>funnel_events table exists (or migration created it)</li><li>No user content in event meta</li><li>Rollback: feature flag (env var or toggle)</li><li>Data shows the expected change after N users flow through</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>A front-door PR with no funnel step in the body.</li><li><code>meta</code> carrying user text, PII, or proprietary data.</li><li>A conversion change with no rollback path.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Affected funnel step and expected direction are in the PR.</li><li>[ ] <code>funnel_events</code> exists or its migration ships.</li><li>[ ] Event meta contains only IDs and event names.</li><li>[ ] A flag or toggle can roll back the change.</li><li>[ ] Post-merge data is compared with the expected direction.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/funnel-pr-guard/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

@@ -8,6 +8,8 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+example: none
+example_reason: The evidence is the inspected source itself; a canned example would stale immediately.
 ---
 
 # Inspect Before Build

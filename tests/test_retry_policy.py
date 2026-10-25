@@ -25,9 +25,16 @@ class RetryPolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db = Path(d) / "log.db"
             for _ in range(3):
-                log_execution(db, skill_id="s", prompt="p", output="o",
-                              tokens_used=1, duration_seconds=0.1,
-                              success=True, model="m")
+                log_execution(
+                    db,
+                    skill_id="s",
+                    prompt="p",
+                    output="o",
+                    tokens_used=1,
+                    duration_seconds=0.1,
+                    success=True,
+                    model="m",
+                )
             self.assertIsNone(success_rate(db, skill_id="s", min_samples=10))
             rate = success_rate(db, skill_id="s", min_samples=2)
             self.assertAlmostEqual(rate, 4.0 / 5.0)

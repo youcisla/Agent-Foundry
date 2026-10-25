@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plan-before-code - Agent Foundry</title>
+<meta name="description" content="No implementation without an agreed spec for non-trivial work. Brainstorm, write the spec, confirm it, then code. Use before any feature, component, behavior change, or refactor with more than one reasonable approach.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/plan-before-code">
+<meta property="og:type" content="website">
+<meta property="og:title" content="plan-before-code - Agent Foundry">
+<meta property="og:description" content="No implementation without an agreed spec for non-trivial work. Brainstorm, write the spec, confirm it, then code. Use before any feature, component, behavior change, or refactor with more than one reasonable approach.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/plan-before-code">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>plan-before-code</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>plan-before-code</h1><p class="lead">No implementation without an agreed spec for non-trivial work. Brainstorm, write the spec, confirm it, then code. Use before any feature, component, behavior change, or refactor with more than one reasonable approach.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>98 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/plan-before-code/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>plan-before-code</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Plan Before Code</h2>
+<p>The gate between an idea and a change. It is proportional: the spec for a small change is a paragraph, not a document.</p>
+<h3>Procedure</h3>
+<h4>1 - Decide whether the gate applies</h4>
+<p>Apply it when the work is non-trivial, has more than one reasonable approach, is hard to reverse, or the user has not already authorized the change.</p>
+<p>Skip it when:</p>
+<ul><li>The change is a one-line typo or a trivial mechanical edit.</li><li>The user already provided a clear, complete spec and authorized the work.</li><li>The artifact is a throwaway script that will be deleted immediately.</li></ul>
+<p>Do not demand a second approval the user has already given.</p>
+<h4>2 - Clarify only the real gaps</h4>
+<p>Ask one question at a time, and only when the answer changes the design. If the request is clear, state your assumptions and continue. Do not dump a checklist of questions to appear thorough.</p>
+<p>When approaches differ materially, name two or three with tradeoffs and a recommendation.</p>
+<h4>3 - Draft the spec</h4>
+<p>Save under <code>plans/specs/</code> or the project's existing spec location. Sections:</p>
+<ul><li><strong>Goal</strong>: one sentence</li><li><strong>Success criteria</strong>: observable, not vibes</li><li><strong>Non-goals</strong>: what is explicitly excluded</li><li><strong>Approach</strong>: chosen path and rationale</li><li><strong>Steps</strong>: ordered, each with a check</li><li><strong>Risks</strong>: what could fail and the mitigation</li><li><strong>Open questions</strong>: unresolved items</li></ul>
+<h4>4 - Confirm when confirmation is needed</h4>
+<p>Ask for review when the decision is genuinely user-owned or irreversible. When the user already authorized the work and the spec matches their request, record the spec and proceed.</p>
+<h4>5 - Implement and keep the spec honest</h4>
+<p>Follow the steps. If reality diverges, update the spec before changing the implementation again. Report where the spec changed.</p>
+<h3>Why it works</h3>
+<ul><li>Surfaces unstated assumptions before they become code.</li><li>Gives the work a reference when it gets fuzzy.</li><li>Makes a bad approach cheap to abandon.</li></ul>
+<h3>Worked example</h3>
+<p>A spec skeleton small enough to confirm before code exists.</p>
+<pre><code class="language-text">Spec: add cmd export --json.
+Success: exit 0 and valid JSON on 3 fixtures.
+Non-goals: remote upload, resumable export.
+Step 1: parse args -&gt; test parse_args.</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Applying a heavyweight spec process to a typo.</li><li>Requiring approval after the user has already authorized the work.</li><li>Writing a spec that restates the request without success criteria.</li><li>Treating the spec as immutable when the source disagrees.</li><li>Asking ten clarifying questions whose answers do not change the design.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The gate was applied proportionally, or a skip reason is stated. (step 1)</li><li>[ ] Success criteria are observable. (step 3)</li><li>[ ] Non-goals are explicit. (step 3)</li><li>[ ] Each implementation step has a verification. (step 5)</li><li>[ ] The user was not asked to approve work they already authorized. (step 4)</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/plan-before-code/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

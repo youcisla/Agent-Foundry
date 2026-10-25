@@ -9,8 +9,8 @@ def _skill(root: Path, parts: str, name: str = "d") -> None:
     folder = root.joinpath(*parts.split("/"))
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "SKILL.md").write_text(
-        f"---\nname: {name}\ndescription: test skill\n---\nbody\n",
-        encoding="utf-8")
+        f"---\nname: {name}\ndescription: test skill\n---\nbody\n", encoding="utf-8"
+    )
 
 
 class SkillIndexTests(unittest.TestCase):
@@ -34,6 +34,7 @@ class SkillIndexTests(unittest.TestCase):
 class IndexLifecycleTests(unittest.TestCase):
     def test_duplicate_ids_reported_not_overwritten(self):
         from agent_foundry.indexer import build_index
+
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _skill(root, "x/dup", "dup")
@@ -47,6 +48,7 @@ class IndexLifecycleTests(unittest.TestCase):
 
     def test_malformed_skill_is_reported(self):
         from agent_foundry.indexer import build_index
+
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             folder = root / "broken"
@@ -57,6 +59,7 @@ class IndexLifecycleTests(unittest.TestCase):
 
     def test_addition_invalidates_cached_index(self):
         from agent_foundry.indexer import _stats_match, build_index, write_index
+
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "skills"
             _skill(root, "one", "one")
@@ -65,11 +68,13 @@ class IndexLifecycleTests(unittest.TestCase):
             self.assertTrue(_stats_match(idx))
             # Filesystem mtimes can be coarse; force a distinct root time.
             import os
+
             os.utime(root, ns=(idx.root_mtime_ns + 10_000_000,) * 2)
             self.assertFalse(_stats_match(idx))
 
     def test_flat_optional_skill_category(self):
         from agent_foundry.indexer import build_index
+
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "skills"
             _skill(root, "optional/alpha", "alpha")

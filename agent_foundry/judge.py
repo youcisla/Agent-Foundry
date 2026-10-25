@@ -1,4 +1,5 @@
 """Judge: score an output against a rubric using af-critic."""
+
 from __future__ import annotations
 
 import json
@@ -9,7 +10,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 from .models import TokenEstimate
-
 
 # When the LLM-judge runs on a known small rubric, these defaults are fine.
 DEFAULT_JUDGE_INPUT_HARD = 200
@@ -22,8 +22,7 @@ def estimate_judge_cost(output_chars: int) -> TokenEstimate:
     return TokenEstimate(input=inp, output=DEFAULT_JUDGE_OUTPUT)
 
 
-JudgeStatus = Literal["ok", "unparseable", "call_failed", "timeout",
-                      "rubric_missing"]
+JudgeStatus = Literal["ok", "unparseable", "call_failed", "timeout", "rubric_missing"]
 
 RUBRIC_VERSION = "2026-10-25"
 RUBRIC_PATH = Path(__file__).with_name("judge_rubric.md")
@@ -61,8 +60,7 @@ def normalise_scores(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
     clean["verdict"] = verdict
     clean["quality"] = round(quality / 10.0, 4)
     clean["rubric_version"] = RUBRIC_VERSION
-    clean["verdict_mismatch"] = bool(
-        raw_verdict is not None and raw_verdict not in (verdict,))
+    clean["verdict_mismatch"] = bool(raw_verdict is not None and raw_verdict not in (verdict,))
     if isinstance(raw.get("rationale"), str):
         clean["rationale"] = raw["rationale"][:500]
     return clean, None
@@ -71,6 +69,7 @@ def normalise_scores(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
 @dataclass
 class JudgeResult:
     """One judge attempt. `status` is independent from the score value."""
+
     status: JudgeStatus
     scores: dict[str, Any] | None = None
     duration_s: float = 0.0
@@ -124,7 +123,7 @@ def _extract_json_object(text: str) -> dict[str, Any] | None:
                 depth -= 1
                 if depth == 0:
                     try:
-                        data = json.loads(stripped[start:i + 1])
+                        data = json.loads(stripped[start : i + 1])
                         if isinstance(data, dict):
                             return data
                     except json.JSONDecodeError:
@@ -180,7 +179,7 @@ def judge_output(
             last_error = f"timeout: {exc}"
             status = "timeout"
             continue
-        except Exception as exc:  # noqa: BLE001 - status must be observable
+        except Exception as exc:
             last_error = str(exc)
             status = "call_failed"
             continue
@@ -190,23 +189,36 @@ def judge_output(
         dur = time.time() - t0
         if parsed is None:
             return JudgeResult(
-                status="unparseable", duration_s=round(dur, 3), model=model,
-                error="judge output was not a JSON object", attempts=attempt,
+                status="unparseable",
+                duration_s=round(dur, 3),
+                model=model,
+                error="judge output was not a JSON object",
+                attempts=attempt,
             )
         clean, error = normalise_scores(parsed)
-        if error:
+        if error or clean is None:
             return JudgeResult(
-                status="unparseable", duration_s=round(dur, 3), model=model,
-                error=error, attempts=attempt,
+                status="unparseable",
+                duration_s=round(dur, 3),
+                model=model,
+                error=error or "invalid scores",
+                attempts=attempt,
             )
         clean["_judge_duration_seconds"] = round(dur, 3)
         return JudgeResult(
-            status="ok", scores=clean, duration_s=round(dur, 3),
-            model=model, attempts=attempt,
-            quality=clean["quality"], verdict=clean["verdict"],
+            status="ok",
+            scores=clean,
+            duration_s=round(dur, 3),
+            model=model,
+            attempts=attempt,
+            quality=clean["quality"],
+            verdict=clean["verdict"],
         )
 
     return JudgeResult(
-        status=status, duration_s=round(time.time() - t0, 3), model=model,
-        error=last_error, attempts=attempts,
+        status=status,
+        duration_s=round(time.time() - t0, 3),
+        model=model,
+        error=last_error,
+        attempts=attempts,
     )

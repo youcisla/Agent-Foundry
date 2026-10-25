@@ -1,4 +1,5 @@
 """T16: session turns are transactional and conflict-aware."""
+
 import dataclasses
 import tempfile
 import threading
@@ -14,16 +15,23 @@ from agent_foundry.logging_db import (
     create_loop_session,
     get_loop_session,
 )
-from agent_foundry.models import LoopResumeRequest
 from agent_foundry.loop import resume_loop
+from agent_foundry.models import LoopResumeRequest
 
 
 def _fake_index():
-    skill = type("Skill", (), {
-        "id": "generic-reasoning", "name": "Generic", "description": "generic",
-        "location": "", "sha256": "",
-        "estimated_token_cost": {"input": 1, "output": 1},
-    })()
+    skill = type(
+        "Skill",
+        (),
+        {
+            "id": "generic-reasoning",
+            "name": "Generic",
+            "description": "generic",
+            "location": "",
+            "sha256": "",
+            "estimated_token_cost": {"input": 1, "output": 1},
+        },
+    )()
     return type("Idx", (), {"skills": [skill], "skill_paths": {}})()
 
 
@@ -36,9 +44,12 @@ class SessionClaimTests(unittest.TestCase):
             self.assertFalse(claim_loop_session(db, sid, 0, "b", ttl_seconds=30))
             # Force expiry without waiting.
             import sqlite3
+
             conn = sqlite3.connect(str(db))
-            conn.execute("UPDATE loop_sessions SET claim_expires = ? WHERE id = ?",
-                         ("2000-01-01T00:00:00+00:00", sid))
+            conn.execute(
+                "UPDATE loop_sessions SET claim_expires = ? WHERE id = ?",
+                ("2000-01-01T00:00:00+00:00", sid),
+            )
             conn.commit()
             conn.close()
             self.assertTrue(claim_loop_session(db, sid, 0, "b", ttl_seconds=30))
@@ -49,8 +60,9 @@ class SessionClaimTests(unittest.TestCase):
             sid = create_loop_session(db, "p", "generic-reasoning", history=[])
             self.assertTrue(claim_loop_session(db, sid, 0, "a"))
             self.assertFalse(commit_loop_turn(db, sid, "wrong", status="completed"))
-            self.assertTrue(commit_loop_turn(db, sid, "a", status="completed",
-                                             output="ok", increment_turn=True))
+            self.assertTrue(
+                commit_loop_turn(db, sid, "a", status="completed", output="ok", increment_turn=True)
+            )
             session = get_loop_session(db, sid)
             self.assertEqual(session["revision"], 1)
             self.assertEqual(session["turns"], 1)
@@ -63,8 +75,7 @@ class SessionClaimTests(unittest.TestCase):
             cfg = Config.load(Path(d) / "missing.toml")
             cfg = dataclasses.replace(
                 cfg,
-                core=dataclasses.replace(
-                    cfg.core, spill_enabled=False, policy_mode="off"),
+                core=dataclasses.replace(cfg.core, spill_enabled=False, policy_mode="off"),
             )
             calls = []
             barrier = threading.Barrier(2)
@@ -79,12 +90,14 @@ class SessionClaimTests(unittest.TestCase):
             results = []
 
             def worker():
-                req = LoopResumeRequest(session_id=sid, prompt="next",
-                                        expected_revision=0)
-                with patch("agent_foundry.loop.get_index_cached",
-                           return_value=_fake_index()), \
-                        patch("agent_foundry.loop.complete_chain",
-                              side_effect=fake_complete):
+                req = LoopResumeRequest(session_id=sid, prompt="next", expected_revision=0)
+                with (
+                    patch(
+                        "agent_foundry.loop.get_index_cached",
+                        return_value=_fake_index(),
+                    ),
+                    patch("agent_foundry.loop.complete_chain", side_effect=fake_complete),
+                ):
                     barrier.wait(timeout=5)
                     results.append(resume_loop(req, cfg=cfg, db_path=db))
 
@@ -96,8 +109,7 @@ class SessionClaimTests(unittest.TestCase):
 
             self.assertEqual(len(calls), 1)
             successes = [r for r in results if r.success]
-            conflicts = [r for r in results
-                         if r.failure_kind == "session_conflict"]
+            conflicts = [r for r in results if r.failure_kind == "session_conflict"]
             self.assertEqual(len(successes), 1)
             self.assertEqual(len(conflicts), 1)
             session = get_loop_session(db, sid)

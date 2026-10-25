@@ -1,4 +1,5 @@
 """T19/T20: every attempt is metered, costs carry provenance, budgets stop calls."""
+
 import dataclasses
 import sqlite3
 import tempfile
@@ -18,11 +19,18 @@ from agent_foundry.models import CallRecord, ExecuteRequest, LoopRequest
 
 
 def _fake_index():
-    skill = type("Skill", (), {
-        "id": "generic-reasoning", "name": "Generic", "description": "generic",
-        "location": "", "sha256": "",
-        "estimated_token_cost": {"input": 1, "output": 1},
-    })()
+    skill = type(
+        "Skill",
+        (),
+        {
+            "id": "generic-reasoning",
+            "name": "Generic",
+            "description": "generic",
+            "location": "",
+            "sha256": "",
+            "estimated_token_cost": {"input": 1, "output": 1},
+        },
+    )()
     return type("Idx", (), {"skills": [skill], "skill_paths": {}})()
 
 
@@ -30,8 +38,7 @@ def _loop_cfg(tmp: str) -> Config:
     cfg = Config.load(Path(tmp) / "missing.toml")
     return dataclasses.replace(
         cfg,
-        core=dataclasses.replace(
-            cfg.core, spill_enabled=False, policy_mode="off"),
+        core=dataclasses.replace(cfg.core, spill_enabled=False, policy_mode="off"),
     )
 
 
@@ -42,13 +49,13 @@ class CallMeterTests(unittest.TestCase):
         def fake(messages, *, model, **kwargs):
             if model == "primary-model":
                 raise ValueError("boom")
-            return ("ok", 10, 0.5,
-                    {"prompt_tokens": 6, "completion_tokens": 4})
+            return ("ok", 10, 0.5, {"prompt_tokens": 6, "completion_tokens": 4})
 
         with patch("agent_foundry.executor.complete", side_effect=fake):
-            text, tokens, cost, used, attempts, usage = complete_chain(
+            text, _tokens, _cost, used, _attempts, _usage = complete_chain(
                 [{"role": "user", "content": "hi"}],
-                models=["primary-model", "fallback-model"], calls=calls,
+                models=["primary-model", "fallback-model"],
+                calls=calls,
             )
         self.assertEqual(text, "ok")
         self.assertEqual(used, "fallback-model")
@@ -63,10 +70,8 @@ class CallMeterTests(unittest.TestCase):
 
     def test_missing_usage_is_not_reported_and_not_free(self):
         calls: list[CallRecord] = []
-        with patch("agent_foundry.executor.complete",
-                   return_value=("ok", 10, 0.005)):
-            complete_chain([{"role": "user", "content": "hi"}],
-                           models=["m"], calls=calls)
+        with patch("agent_foundry.executor.complete", return_value=("ok", 10, 0.005)):
+            complete_chain([{"role": "user", "content": "hi"}], models=["m"], calls=calls)
         # A cost without usage is a price-derived estimate, never "reported".
         self.assertEqual(calls[0].cost_status, "estimated")
         total, status = accounting_for(calls, 0.0, {})
@@ -75,10 +80,8 @@ class CallMeterTests(unittest.TestCase):
 
     def test_no_usage_and_no_cost_is_unknown(self):
         calls: list[CallRecord] = []
-        with patch("agent_foundry.executor.complete",
-                   return_value=("ok", 0, 0.0)):
-            complete_chain([{"role": "user", "content": "hi"}],
-                           models=["m"], calls=calls)
+        with patch("agent_foundry.executor.complete", return_value=("ok", 0, 0.0)):
+            complete_chain([{"role": "user", "content": "hi"}], models=["m"], calls=calls)
         self.assertEqual(calls[0].cost_status, "unknown")
         total, status = accounting_for(calls, 0.0, {})
         self.assertEqual(total, 0.0)
@@ -88,22 +91,28 @@ class CallMeterTests(unittest.TestCase):
         reported = CallRecord(cost_usd=0.2, cost_status="reported")
         unknown = CallRecord(cost_usd=0.0, cost_status="unknown")
         self.assertEqual(summarize_calls([reported])["cost_status"], "reported")
-        self.assertEqual(
-            summarize_calls([reported, unknown])["cost_status"], "unknown")
-        self.assertAlmostEqual(summarize_calls([reported, unknown])["cost_usd"],
-                               0.2)
+        self.assertEqual(summarize_calls([reported, unknown])["cost_status"], "unknown")
+        self.assertAlmostEqual(summarize_calls([reported, unknown])["cost_usd"], 0.2)
 
 
 class ExecuteAccountingTests(unittest.TestCase):
     def test_success_persists_cost_status_and_call_records(self):
         with tempfile.TemporaryDirectory() as d:
             db = Path(d) / "log.db"
-            with patch("agent_foundry.executor.complete",
-                       return_value=("answer", 10, 0.25,
-                                     {"prompt_tokens": 6, "completion_tokens": 4})):
+            with patch(
+                "agent_foundry.executor.complete",
+                return_value=(
+                    "answer",
+                    10,
+                    0.25,
+                    {"prompt_tokens": 6, "completion_tokens": 4},
+                ),
+            ):
                 resp = execute(
                     ExecuteRequest(skill_id="generic-reasoning", prompt="hi"),
-                    model="test-model", skill_paths={}, db_path=db,
+                    model="test-model",
+                    skill_paths={},
+                    db_path=db,
                 )
             self.assertTrue(resp.success)
             self.assertEqual(resp.cost_status, "reported")
@@ -111,9 +120,7 @@ class ExecuteAccountingTests(unittest.TestCase):
 
             conn = sqlite3.connect(db)
             try:
-                row = conn.execute(
-                    "SELECT id, cost_status, calls_json FROM executions"
-                ).fetchone()
+                row = conn.execute("SELECT id, cost_status, calls_json FROM executions").fetchone()
             finally:
                 conn.close()
             self.assertEqual(row[1], "reported")
@@ -126,11 +133,12 @@ class ExecuteAccountingTests(unittest.TestCase):
     def test_missing_usage_is_estimated_not_reported(self):
         with tempfile.TemporaryDirectory() as d:
             db = Path(d) / "log.db"
-            with patch("agent_foundry.executor.complete",
-                       return_value=("answer", 10, 0.005)):
+            with patch("agent_foundry.executor.complete", return_value=("answer", 10, 0.005)):
                 resp = execute(
                     ExecuteRequest(skill_id="generic-reasoning", prompt="hi"),
-                    model="test-model", skill_paths={}, db_path=db,
+                    model="test-model",
+                    skill_paths={},
+                    db_path=db,
                 )
             self.assertEqual(resp.cost_status, "estimated")
             self.assertAlmostEqual(resp.cost_usd, 0.005)
@@ -141,7 +149,9 @@ class ExecuteAccountingTests(unittest.TestCase):
             with patch("agent_foundry.executor.complete") as complete:
                 resp = execute(
                     ExecuteRequest(skill_id="generic-reasoning", prompt="hi"),
-                    model="test-model", skill_paths={}, db_path=db,
+                    model="test-model",
+                    skill_paths={},
+                    db_path=db,
                     max_tokens=50,
                     options={"per_call_token_budget": 1},
                 )
@@ -151,9 +161,7 @@ class ExecuteAccountingTests(unittest.TestCase):
             self.assertEqual(resp.cost_status, "unknown")
             conn = sqlite3.connect(db)
             try:
-                row = conn.execute(
-                    "SELECT failure_kind, cost_status FROM executions"
-                ).fetchone()
+                row = conn.execute("SELECT failure_kind, cost_status FROM executions").fetchone()
             finally:
                 conn.close()
             self.assertEqual(row, ("budget", "unknown"))
@@ -164,15 +172,26 @@ class PersistContentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db = Path(d) / "log.db"
             spill = Path(d) / "spill"
-            with patch("agent_foundry.executor.complete",
-                       return_value=("0123456789", 10, 0.1,
-                                     {"prompt_tokens": 6, "completion_tokens": 4})):
+            with patch(
+                "agent_foundry.executor.complete",
+                return_value=(
+                    "0123456789",
+                    10,
+                    0.1,
+                    {"prompt_tokens": 6, "completion_tokens": 4},
+                ),
+            ):
                 resp = execute(
                     ExecuteRequest(skill_id="generic-reasoning", prompt="secret"),
-                    model="test-model", skill_paths={}, db_path=db,
-                    options={"persist_content": False, "spill_enabled": True,
-                             "spill_root": str(spill),
-                             "output_preview_chars": 5},
+                    model="test-model",
+                    skill_paths={},
+                    db_path=db,
+                    options={
+                        "persist_content": False,
+                        "spill_enabled": True,
+                        "spill_root": str(spill),
+                        "output_preview_chars": 5,
+                    },
                 )
             self.assertTrue(resp.success)
             self.assertEqual(resp.output, "01234")
@@ -181,9 +200,7 @@ class PersistContentTests(unittest.TestCase):
             self.assertFalse(spill.exists())
             conn = sqlite3.connect(db)
             try:
-                row = conn.execute(
-                    "SELECT prompt, output, output_ref FROM executions"
-                ).fetchone()
+                row = conn.execute("SELECT prompt, output, output_ref FROM executions").fetchone()
             finally:
                 conn.close()
             self.assertEqual(row, ("", "", None))
@@ -194,19 +211,21 @@ class LoopAccountingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             db = Path(d) / "log.db"
             cfg = _loop_cfg(d)
-            with patch("agent_foundry.loop.get_index_cached") as get_index, \
-                    patch("agent_foundry.loop._pick_skill") as pick, \
-                    patch("agent_foundry.loop.complete_chain",
-                          return_value=("answer", 5, 0.001, "used-model", 1, {})), \
-                    patch("agent_foundry.logging_db.create_loop_session",
-                          return_value=1), \
-                    patch("agent_foundry.logging_db.claim_loop_session",
-                          return_value=True), \
-                    patch("agent_foundry.logging_db.start_attempt",
-                          return_value=None):
+            with (
+                patch("agent_foundry.loop.get_index_cached") as get_index,
+                patch("agent_foundry.loop._pick_skill") as pick,
+                patch(
+                    "agent_foundry.loop.complete_chain",
+                    return_value=("answer", 5, 0.001, "used-model", 1, {}),
+                ),
+                patch("agent_foundry.logging_db.create_loop_session", return_value=1),
+                patch("agent_foundry.logging_db.claim_loop_session", return_value=True),
+                patch("agent_foundry.logging_db.start_attempt", return_value=None),
+            ):
                 get_index.return_value = _fake_index()
                 pick.return_value = ("generic-reasoning", [], None)
                 from agent_foundry.loop import run_loop
+
                 resp = run_loop(LoopRequest(prompt="hi"), cfg=cfg, db_path=db)
             self.assertTrue(resp.success)
             self.assertEqual(resp.model, "used-model")
@@ -214,9 +233,7 @@ class LoopAccountingTests(unittest.TestCase):
             self.assertEqual(resp.cost_status, "estimated")
             conn = sqlite3.connect(db)
             try:
-                row = conn.execute(
-                    "SELECT cost_usd, model, cost_status FROM executions"
-                ).fetchone()
+                row = conn.execute("SELECT cost_usd, model, cost_status FROM executions").fetchone()
             finally:
                 conn.close()
             self.assertAlmostEqual(row[0], 0.001)

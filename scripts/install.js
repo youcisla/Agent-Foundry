@@ -26,7 +26,7 @@
 
 import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync, linkSync, cpSync,
          readdirSync, statSync, copyFileSync, readFileSync, writeFileSync,
-         realpathSync, unlinkSync, readlinkSync } from 'node:fs';
+         realpathSync, unlinkSync, readlinkSync, openSync, closeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { homedir, platform, arch } from 'node:os';
@@ -222,6 +222,10 @@ function insideRepo(p) {
 // version 3 adds a per-entry file inventory so copied trees can be proven
 // unchanged before removal.
 const MANIFEST_VERSION = 3;
+const LOCK_NAME = '.agent-foundry-install.lock';
+const LOCK_TIMEOUT_MS = 15000;
+const LOCK_RETRY_MS = 50;
+const STALE_LOCK_MS = 120000;
 const SKILL_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const RESERVED_NAMES = new Set([
   'con', 'prn', 'aux', 'nul',
@@ -430,8 +434,73 @@ function installSkills(root, dry, { group = '', label = '' } = {}) {
     return true;
   }
 
-  ensureDir(target);
+  try {
+    ensureDir(target);
+  } catch (e) {
+    err(`cannot create ${target}: ${e.message}`);
+    err('        check directory permissions or choose a writable harness root.');
+    return false;
+  }
 
+  // Two installers racing on the same root used to interleave marker writes.
+  // Serialize per target, re-read the marker under the lock, and release it
+  // even when a marker error aborts the run.
+  return withTargetLock(target, () => {
+    let current;
+    try {
+      current = readManaged(target);
+    } catch (e) {
+      if (e instanceof MarkerError) {
+        markerGuidance(target, e.message);
+        return false;
+      }
+      throw e;
+    }
+    return installLockedSkills(target, sources, names, label, current);
+  });
+}
+
+/**
+ * Take an exclusive per-root lock so concurrent installer runs serialize.
+ * A lock older than STALE_LOCK_MS is treated as abandoned and replaced.
+ */
+function withTargetLock(target, fn) {
+  const lock = join(target, LOCK_NAME);
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  let fd = null;
+  while (fd === null) {
+    try {
+      fd = openSync(lock, 'wx');
+    } catch (e) {
+      if (e.code !== 'EEXIST') {
+        err(`cannot lock ${target}: ${e.message}`);
+        return false;
+      }
+      const stat = lstatOrNull(lock);
+      if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
+        rmIfExists(lock);
+        continue;
+      }
+      if (Date.now() > deadline) {
+        err(`timed out waiting for another installer run in ${target}`);
+        return false;
+      }
+      sleepMs(LOCK_RETRY_MS);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    try { closeSync(fd); } catch {}
+    rmIfExists(lock);
+  }
+}
+
+function sleepMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function installLockedSkills(target, sources, names, label, previous) {
   // Drop entries this installer owned that no longer exist upstream. Only
   // unchanged, fully recorded trees are removed; anything else is preserved.
   for (const stale of previous.skills) {
@@ -583,7 +652,10 @@ function copyFiles(srcDir, dstDir, dry, { ext = null, label = '' } = {}) {
 
 // ---------- harness installers ----------
 // Status values:
-//   'tested'      — installer + indexer smoke test passes; 41 skills land at the documented root
+//   'tested'      — scripts/test-install.js installs 41 skills at the documented
+//                   root and asserts the marker; the indexer smoke-test.py is
+//                   additionally executed for claude-code, codex and cursor when
+//                   a Python interpreter is available (see docs/harness-compatibility.md).
 //   'coming-soon' — adapter not yet implemented (refuses to install, prints note)
 const HARNESSES = {
   'claude-code': {
@@ -871,7 +943,13 @@ log(`Repo:   ${REPO}`);
 log(`Mode:   ${opts.dryRun ? 'dry-run' : 'install'}`);
 log('');
 
-let ok = installer.install(opts.dryRun);
+let ok = false;
+try {
+  ok = installer.install(opts.dryRun);
+} catch (e) {
+  // A filesystem error must become an actionable failure, not a stack trace.
+  err(`install failed: ${e.message}`);
+}
 
 if (ok && opts.dryRun) {
   log(`Would ${opts.copy ? 'copy' : 'link'} ${skillSources().length} skills -> ${INDEX_SKILLS()} (CLI index)`);

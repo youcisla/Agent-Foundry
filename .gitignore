@@ -16,6 +16,12 @@ node_modules/
 __pycache__/
 *.pyc
 .pytest_cache/
+.pytest-tmp/
+.pytest-tmp*/
+.check-tmp*/
+.coverage
+.coverage.*
+.check-tmp/
 *.swp
 *.bak
 .idea/
@@ -30,13 +36,11 @@ graphify-out/
 # Archify delivery receipts (absolute local paths)
 web/*.delivery.json
 
-# Python
-__pycache__/
-*.pyc
+# Python build/type/lint caches (bytecode and pytest caches above)
 *.egg-info/
-.pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.uvcache/
 dist/
 build/
 .venv/
@@ -49,7 +53,8 @@ web/demo/*/renders/
 web/assets/preview-*.png
 web/demo/*/snapshots/
 
-# uv
+# Resolver-local lockfiles are not part of the repository: the enforced lock is
+# the hashed requirements-ci.txt (CI audit job), so a stray uv.lock must stay out.
 uv.lock
 
 # Environment files (secrets, API keys)
@@ -60,6 +65,9 @@ uv.lock
 # Generated (indexer rebuilds on demand)
 skills/index.json
 
+# Private skill drafts (scripts/new-skill.py --draft); promote before committing
+.agent-foundry-drafts/
+
 # Playwright MCP artifacts
 .playwright-mcp/
 
@@ -68,3 +76,5 @@ skills/index.json
 
 # Claude Code local overrides (keep settings.json tracked)
 .claude/settings.local.json
+# Generated paired-evaluation artifacts (force-add a deliberate study run)
+data/evals/*.json

@@ -4,6 +4,7 @@ The digest is bit-exact: same skill bytes, messages, model chain, sampling
 parameters, schema, and output must produce the same string. Timestamps and
 durations are deliberately excluded.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -27,11 +28,17 @@ def git_sha() -> str:
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=2, check=False,
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
         )
         status = subprocess.run(
             ["git", "status", "--porcelain"],
-            capture_output=True, text=True, timeout=2, check=False,
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -43,10 +50,7 @@ def git_sha() -> str:
 
 def canonical_messages(messages: list[dict]) -> list[dict]:
     """Keep only role/content pair order; drop provider-only keys."""
-    return [
-        {"role": str(m.get("role", "")), "content": m.get("content", "")}
-        for m in messages
-    ]
+    return [{"role": str(m.get("role", "")), "content": m.get("content", "")} for m in messages]
 
 
 def canonical_json(value: Any) -> str:
@@ -129,6 +133,7 @@ def run_config(
         "temperature": temperature,
         "schema_sha256": (
             hashlib.sha256(canonical_json(schema).encode("utf-8")).hexdigest()
-            if schema is not None else None
+            if schema is not None
+            else None
         ),
     }

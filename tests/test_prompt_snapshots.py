@@ -19,8 +19,7 @@ SCHEMA = {
 
 def _render(case: str) -> str:
     if case == "skill":
-        messages, _ = build_messages("api-design", "design a payments API",
-                                     SKILL_PATHS)
+        messages, _ = build_messages("api-design", "design a payments API", SKILL_PATHS)
     elif case == "fallback":
         messages, _ = build_messages("generic-reasoning", "hello", {})
     elif case == "schema":
@@ -43,6 +42,8 @@ class PromptSnapshotTests(unittest.TestCase):
             if update:
                 path.write_text(rendered, encoding="utf-8")
                 continue
-            self.assertTrue(path.exists(), f"missing snapshot {path}; run with UPDATE_PROMPT_SNAPSHOTS=1")
-            self.assertEqual(path.read_text(encoding="utf-8"), rendered,
-                             f"prompt drift in {case}")
+            self.assertTrue(
+                path.exists(),
+                f"missing snapshot {path}; run with UPDATE_PROMPT_SNAPSHOTS=1",
+            )
+            self.assertEqual(path.read_text(encoding="utf-8"), rendered, f"prompt drift in {case}")

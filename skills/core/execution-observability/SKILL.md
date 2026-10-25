@@ -8,18 +8,18 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Execution Observability
 
 An execution you cannot inspect is an execution you cannot debug, bill, or trust.
 
-## Auto-trigger
+## When to Use
 
 - New code path calls a model, or a routing decision changes behavior.
 - The user asks why a run was slow, expensive, or wrong, or an audit needs evidence.
 
-## When to Use
 
 - After wiring an executor, loop, or batch runner.
 - When cost or quality regressions appear.
@@ -70,6 +70,15 @@ The useful questions are joins:
 
 If the record cannot answer these, add fields before adding dashboards.
 
+## Worked example
+
+Two stored records: one successful execution and one failed attempt.
+
+```text
+{"ts": "2026-10-25T09:00:00Z", "skill_id": "verify-first", "model": "m1", "tokens": 1234, "cost_usd": 0.004, "duration_s": 2.1, "success": true, "fallback": false, "schema_valid": true}
+{"ts": "2026-10-25T09:01:00Z", "skill_id": "verify-first", "model": "m2", "success": false, "error": "timeout", "prompt_hash": "sha256:..."}
+```
+
 ## Anti-patterns
 
 - Logging prompts or secrets "for debugging".
@@ -78,14 +87,18 @@ If the record cannot answer these, add fields before adding dashboards.
 - No model field, so cost changes are unattributable.
 - A history endpoint that returns everything with no limit.
 
+## References
+
+- [fields](references/fields.md)
+
 ## Verification Checklist
 
-- [ ] Every execution path writes one record
-- [ ] Failures are recorded with their error
-- [ ] Prompts are hashed, not stored
-- [ ] The model and fallback flag are present
-- [ ] History reads are bounded and exclude full output bodies
 
+- [ ] Every execution path writes one record. (step 1)
+- [ ] Failures are recorded with their error. (step 3)
+- [ ] Prompts are hashed, not stored. (step 2)
+- [ ] The model and fallback flag are present. (step 1)
+- [ ] History reads are bounded and exclude full output bodies. (step 4)
 ## Record Contract
 
 - Record `trace_digest` over canonical messages, model chain, seed, temperature, schema, skill hash, runtime version, and output.

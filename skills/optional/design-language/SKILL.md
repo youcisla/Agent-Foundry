@@ -8,13 +8,16 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Design Language
 
 A skill for when you generate UI. Six principles. Apply on every visual output.
 
-## The 6 principles
+## Procedure
+
+### The 6 principles
 
 ### 1. Restraint over decoration
 
@@ -63,6 +66,15 @@ Show the design to someone for 3 seconds. Ask "what does this do?"
 - The user wants a 1:1 clone of an existing design (replicate, don't redesign)
 
 
+## Worked example
+
+Three near-identical spacing values replaced by one scale.
+
+```text
+Before: 13px, 17px, 22px gaps on the same panel.
+After: 8px (1), 24px (3) from a 4-step spacing scale; the odd values deleted.
+```
+
 ## Anti-patterns
 
 - A second type scale, spacing scale, or accent hue without a reason.
@@ -72,8 +84,9 @@ Show the design to someone for 3 seconds. Ask "what does this do?"
 
 ## Verification Checklist
 
-- [ ] One type scale, spacing scale, and motion language.
-- [ ] Primary action is distinguished by size and contrast.
-- [ ] Contrast meets WCAG AA for text and UI.
-- [ ] Focus rings and keyboard paths are visible.
-- [ ] `prefers-reduced-motion` is honored.
+
+- [ ] One type scale, spacing scale, and motion language. (step 2)
+- [ ] Primary action is distinguished by size and contrast. (step 4)
+- [ ] Contrast meets WCAG AA for text and UI. (step 4)
+- [ ] Focus rings and keyboard paths are visible. (step 1)
+- [ ] prefers-reduced-motion is honored. (step 6)

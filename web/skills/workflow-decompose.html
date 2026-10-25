@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>workflow-decompose - Agent Foundry</title>
+<meta name="description" content="Decompose any workflow into a DAG: trigger → conditions → actions → retries → observability. Mental model for n8n, Temporal, Airflow, GitHub Actions, or hand-rolled scripts. Use when designing or debugging an automation.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/workflow-decompose">
+<meta property="og:type" content="website">
+<meta property="og:title" content="workflow-decompose - Agent Foundry">
+<meta property="og:description" content="Decompose any workflow into a DAG: trigger → conditions → actions → retries → observability. Mental model for n8n, Temporal, Airflow, GitHub Actions, or hand-rolled scripts. Use when designing or debugging an automation.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/workflow-decompose">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>workflow-decompose</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>workflow-decompose</h1><p class="lead">Decompose any workflow into a DAG: trigger → conditions → actions → retries → observability. Mental model for n8n, Temporal, Airflow, GitHub Actions, or hand-rolled scripts. Use when designing or debugging an automation.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>93 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/workflow-decompose/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>workflow-decompose</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Workflow Decompose</h2>
+<p>Decompose any workflow into a reusable DAG. Same model works for cron, n8n, GitHub Actions, or scripts.</p>
+<h3>Procedure</h3>
+<h4>The DAG Model</h4>
+<p>Every workflow is a directed acyclic graph with five node types:</p>
+<pre><code>[trigger] → [condition] → [action] → [retry] → [observe]</code></pre>
+<table><thead><tr><th>Type</th><th>Purpose</th><th>Example</th></tr></thead><tbody><tr><td>Trigger</td><td>Starts the workflow</td><td>Cron, webhook, event, manual</td></tr><tr><td>Condition</td><td>Gate; skip branch if false</td><td>"user has paid plan"</td></tr><tr><td>Action</td><td>Does the work</td><td>API call, DB write, email</td></tr><tr><td>Retry</td><td>Recovery on failure</td><td>Backoff, max attempts, DLQ</td></tr><tr><td>Observe</td><td>Logs, metrics, alerts</td><td>Log to DB, emit metric, page</td></tr></tbody></table>
+<h3>Worked Example: "Send weekly digest"</h3>
+<pre><code>Trigger:  cron(0 9 * * 1)
+Condition: db.users.count(active_in_last_7d &gt; 0)
+Action:    fetch eligible_users
+Condition: eligible_users.length &gt; 0
+Action:    render digest HTML
+Action:    send via email provider
+Retry:     exponential backoff, 3 attempts, fail → DLQ
+Observe:   log sent_count, failed_count, duration_ms
+Observe:   emit metric(&#x27;digest.sent&#x27;)
+Observe:   if failed_count &gt; 0 → alert</code></pre>
+<h3>Trigger Design</h3>
+<table><thead><tr><th>Trigger</th><th>Use when</th><th>Watch out for</th></tr></thead><tbody><tr><td>Cron</td><td>Time-based, batch</td><td>Timezone drift, DST</td></tr><tr><td>Webhook</td><td>External event</td><td>Replay, ordering, idempotency</td></tr><tr><td>Event bus</td><td>Internal service event</td><td>Schema evolution, lost events</td></tr><tr><td>Manual</td><td>On-demand</td><td>No automation, easy to forget</td></tr><tr><td>File watch</td><td>File lands in S3</td><td>Missed events, partial uploads</td></tr></tbody></table>
+<p>Rule: <strong>one trigger per workflow.</strong> Multiple triggers = multiple workflows.</p>
+<h3>Conditions</h3>
+<p>Conditions save you from:</p>
+<ul><li>Running on empty data ("send to 0 users")</li><li>Running outside business hours</li><li>Running during maintenance</li><li>Re-running an already-completed step</li></ul>
+<pre><code class="language-python">if eligible_users.empty:
+    logger.info(&quot;no eligible users; skipping&quot;)
+    return</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>A workflow with several triggers and no separation.</li><li>Retry without a max attempt or dead-letter path.</li><li>A condition with no observable skip reason.</li><li>Success with no metric or alert.</li></ul>
+<h3>References</h3>
+<ul><li>details</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] Trigger, conditions, actions, retry, and observe are explicit.</li><li>[ ] The workflow has one trigger.</li><li>[ ] Every branch has a skip or failure outcome.</li><li>[ ] Retry limits and dead-letter handling are defined.</li><li>[ ] Success emits a metric or log that can alert.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/workflow-decompose/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

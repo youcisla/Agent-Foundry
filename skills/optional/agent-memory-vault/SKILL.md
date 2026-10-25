@@ -17,7 +17,9 @@ A small JSONL-backed fact store for agents. It records keyed values per topic
 and returns recent context at the start of a later run. It is not a transcript
 log, a vector index, or a multi-writer database.
 
-## What ships
+## Procedure
+
+### What ships
 
 The script is `skills/optional/agent-memory-vault/scripts/memory.py`. It uses
 only the Python standard library (Python 3.10+).

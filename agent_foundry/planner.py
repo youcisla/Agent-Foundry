@@ -1,14 +1,14 @@
 """Planner: rank skills by prompt relevance + cost penalty + graph relationships."""
+
 from __future__ import annotations
 
 import hashlib
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from .config import PlannerConfig
-from .indexer import GENERIC_REASONING_ID, get_index_cached
 from .models import (
     PlanRequest,
     PlanResponse,
@@ -18,19 +18,48 @@ from .models import (
     TokenEstimate,
 )
 
-
-_STOPWORDS = frozenset({
-    "the", "and", "for", "that", "this", "with", "from", "how", "what",
-    "when", "why", "where", "which", "your", "have", "will", "can", "are",
-    "not", "but", "all", "was", "out", "use", "into", "any", "its", "our",
-})
+_STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "that",
+        "this",
+        "with",
+        "from",
+        "how",
+        "what",
+        "when",
+        "why",
+        "where",
+        "which",
+        "your",
+        "have",
+        "will",
+        "can",
+        "are",
+        "not",
+        "but",
+        "all",
+        "was",
+        "out",
+        "use",
+        "into",
+        "any",
+        "its",
+        "our",
+    }
+)
 
 
 def _keyword_overlap(prompt: str, skill: SkillManifest, limit: int = 3) -> int:
     """Cheap lexical fallback when trigger regexes miss. Count shared content words."""
     p = {w for w in re.findall(r"[a-z]{3,}", prompt.lower()) if w not in _STOPWORDS}
-    d = {w for w in re.findall(r"[a-z]{3,}", (skill.description or "").lower())
-         if w not in _STOPWORDS}
+    d = {
+        w
+        for w in re.findall(r"[a-z]{3,}", (skill.description or "").lower())
+        if w not in _STOPWORDS
+    }
     return min(limit, len(p & d))
 
 
@@ -62,9 +91,7 @@ def _name_in_prompt(prompt: str, skill: SkillManifest) -> bool:
     if name_lower and name_lower in p_lower:
         return True
     desc_lower = (skill.description or "").lower()
-    if desc_lower and desc_lower[:60] in p_lower:
-        return True
-    return False
+    return bool(desc_lower and desc_lower[:60] in p_lower)
 
 
 _GRAPH_CACHE: dict[str, tuple[float, dict[str, list[str]]]] = {}
@@ -98,8 +125,7 @@ def _graph_adjacency(graph_path: Path) -> dict[str, list[str]]:
     return adj
 
 
-def _graph_related(skill_id: str, graph_path: Path | None,
-                   depth: int = 1) -> list[str]:
+def _graph_related(skill_id: str, graph_path: Path | None, depth: int = 1) -> list[str]:
     """Return skill IDs connected in the knowledge graph (max 3 per depth)."""
     if not graph_path or not graph_path.exists():
         return []
@@ -135,13 +161,15 @@ def _semantic_scores(prompt: str, skills: list[SkillManifest], model_name: str) 
             if model is None or _SEM_CACHE.get("model_name") != model_name:
                 model = SentenceTransformer(model_name)
             vectors = model.encode([s.description for s in skills], normalize_embeddings=True)
-            _SEM_CACHE.update({
-                "key": signature,
-                "model": model,
-                "model_name": model_name,
-                "ids": [s.id for s in skills],
-                "vectors": [list(map(float, v)) for v in vectors],
-            })
+            _SEM_CACHE.update(
+                {
+                    "key": signature,
+                    "model": model,
+                    "model_name": model_name,
+                    "ids": [s.id for s in skills],
+                    "vectors": [list(map(float, v)) for v in vectors],
+                }
+            )
         except Exception:
             return {}
 
@@ -152,13 +180,14 @@ def _semantic_scores(prompt: str, skills: list[SkillManifest], model_name: str) 
         return {}
 
     out: dict[str, float] = {}
-    for sid, vec in zip(_SEM_CACHE["ids"], _SEM_CACHE["vectors"]):
-        out[sid] = sum(a * b for a, b in zip(q, vec))  # vectors are normalized
+    for sid, vec in zip(_SEM_CACHE["ids"], _SEM_CACHE["vectors"], strict=False):
+        out[sid] = sum(a * b for a, b in zip(q, vec, strict=False))  # vectors are normalized
     return out
 
 
-def _llm_rerank(prompt: str, results: list[tuple[float, PlanResult]],
-                model: str, top_k: int) -> list[tuple[float, PlanResult]]:
+def _llm_rerank(
+    prompt: str, results: list[tuple[float, PlanResult]], model: str, top_k: int
+) -> list[tuple[float, PlanResult]]:
     """Optional LLM ordering of the top candidates. Returns input on any failure."""
     try:
         import litellm
@@ -168,13 +197,19 @@ def _llm_rerank(prompt: str, results: list[tuple[float, PlanResult]],
             for _, r in results[:top_k]
         ]
         messages = [
-            {"role": "system",
-             "content": 'Reorder the candidate skills for the prompt. Return only JSON: {"order": ["id", ...]}.'},
-            {"role": "user",
-             "content": json.dumps({"prompt": prompt, "candidates": candidates})},
+            {
+                "role": "system",
+                "content": 'Reorder the candidate skills for the prompt. Return only JSON: {"order": ["id", ...]}.',
+            },
+            {
+                "role": "user",
+                "content": json.dumps({"prompt": prompt, "candidates": candidates}),
+            },
         ]
         resp = litellm.completion(
-            model=model, messages=messages, timeout=30,
+            model=model,
+            messages=messages,
+            timeout=30,
             response_format={"type": "json_object"},
         )
         data = json.loads(resp.choices[0].message.content or "{}")
@@ -190,19 +225,22 @@ MAX_RESULTS_LIMIT = 1000
 
 
 def _bounded_limit(value: int) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) \
-            or not 1 <= value <= MAX_RESULTS_LIMIT:
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= MAX_RESULTS_LIMIT:
         raise ValueError(
-            f"max_results must be an integer in [1, {MAX_RESULTS_LIMIT}], "
-            f"got {value!r}")
+            f"max_results must be an integer in [1, {MAX_RESULTS_LIMIT}], got {value!r}"
+        )
     return value
 
 
-def rank_skills(prompt: str, idx: SkillIndex, cfg: PlannerConfig,
-                graph_path: Path | None = None,
-                weights: dict[str, float] | None = None,
-                rerank_model: str | None = None,
-                limit: int | None = None) -> list[PlanResult]:
+def rank_skills(
+    prompt: str,
+    idx: SkillIndex,
+    cfg: PlannerConfig,
+    graph_path: Path | None = None,
+    weights: dict[str, float] | None = None,
+    rerank_model: str | None = None,
+    limit: int | None = None,
+) -> list[PlanResult]:
     """Return skills ranked by score (desc). Graph-aware: boosts skills related to the top match.
 
     `limit` is the request-specific top-N; it is applied exactly once, after
@@ -212,8 +250,9 @@ def rank_skills(prompt: str, idx: SkillIndex, cfg: PlannerConfig,
 
     semantic: dict[str, float] = {}
     if cfg.semantic_enabled:
-        semantic = _semantic_scores(prompt, [s for s in idx.skills if not s.is_fallback],
-                                    cfg.semantic_model)
+        semantic = _semantic_scores(
+            prompt, [s for s in idx.skills if not s.is_fallback], cfg.semantic_model
+        )
 
     for skill in idx.skills:
         if skill.is_fallback:
@@ -244,18 +283,20 @@ def rank_skills(prompt: str, idx: SkillIndex, cfg: PlannerConfig,
             input=int(skill.estimated_token_cost.get("input", 0)),
             output=int(skill.estimated_token_cost.get("output", 0)),
         )
-        results.append((
-            score,
-            PlanResult(
-                skill_id=skill.id,
-                name=skill.name,
-                description=skill.description,
-                score=round(score, 4),
-                matched_patterns=matched,
-                estimated_cost=cost,
-                location=skill.location,
-            ),
-        ))
+        results.append(
+            (
+                score,
+                PlanResult(
+                    skill_id=skill.id,
+                    name=skill.name,
+                    description=skill.description,
+                    score=round(score, 4),
+                    matched_patterns=matched,
+                    estimated_cost=cost,
+                    location=skill.location,
+                ),
+            )
+        )
 
     results.sort(key=lambda x: x[0], reverse=True)
 
@@ -293,14 +334,24 @@ def _safe_graph_path(raw: str | None) -> Path | None:
     return path
 
 
-def plan(request: PlanRequest, idx: SkillIndex, cfg: PlannerConfig,
-         weights: dict[str, float] | None = None,
-         rerank_model: str | None = None) -> PlanResponse:
+def plan(
+    request: PlanRequest,
+    idx: SkillIndex,
+    cfg: PlannerConfig,
+    weights: dict[str, float] | None = None,
+    rerank_model: str | None = None,
+) -> PlanResponse:
     graph_path = _safe_graph_path(request.graph_path)
     limit = _bounded_limit(request.max_results)
-    ranked = rank_skills(request.prompt, idx, cfg, graph_path=graph_path,
-                         weights=weights, rerank_model=rerank_model,
-                         limit=limit)
+    ranked = rank_skills(
+        request.prompt,
+        idx,
+        cfg,
+        graph_path=graph_path,
+        weights=weights,
+        rerank_model=rerank_model,
+        limit=limit,
+    )
     return PlanResponse(
         prompt=request.prompt,
         results=ranked,

@@ -82,7 +82,7 @@ def audit_skill(skill_md: Path) -> dict:
     text = skill_md.read_text(encoding="utf-8")
     fm_m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
     fm_text = fm_m.group(1) if fm_m else ""
-    body = text[fm_m.end():] if fm_m else text
+    body = text[fm_m.end() :] if fm_m else text
 
     record: dict = {
         "skill_path": str(skill_md.relative_to(REPO_ROOT)),
@@ -104,12 +104,14 @@ def audit_skill(skill_md: Path) -> dict:
             if phrase.lower() in body_lower:
                 # Find position for context
                 p = body_lower.find(phrase.lower())
-                snippet = body[max(0, p-10):p + len(phrase) + 30].replace(chr(10), " ")
-                record["phrase_hits"].append({
-                    "source": source_label,
-                    "phrase_len": len(phrase),
-                    "snippet": snippet[:120],
-                })
+                snippet = body[max(0, p - 10) : p + len(phrase) + 30].replace(chr(10), " ")
+                record["phrase_hits"].append(
+                    {
+                        "source": source_label,
+                        "phrase_len": len(phrase),
+                        "snippet": snippet[:120],
+                    }
+                )
 
     # 3. Verdict
     if record["phrase_hits"]:
@@ -128,20 +130,22 @@ def audit_skill(skill_md: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Per-skill provenance audit")
-    parser.add_argument("--target", default=None,
-                        help="skill dir or SKILL.md path (default: all skills)")
-    parser.add_argument("--json", action="store_true",
-                        help="emit JSON instead of human-readable text")
+    parser.add_argument(
+        "--target",
+        default=None,
+        help="skill dir or SKILL.md path (default: all skills)",
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit JSON instead of human-readable text"
+    )
     args = parser.parse_args()
 
     target = Path(args.target) if args.target else None
     targets = []
     if target is None:
-        for p in sorted(SKILLS_DIR.rglob("SKILL.md")):
-            targets.append(p)
+        targets.extend(sorted(SKILLS_DIR.rglob("SKILL.md")))
     elif target.is_dir():
-        for p in sorted(target.rglob("SKILL.md")):
-            targets.append(p)
+        targets.extend(sorted(target.rglob("SKILL.md")))
     elif target.is_file():
         targets.append(target)
     else:
@@ -169,7 +173,9 @@ def main():
         print("OK: No skills carry verbatim text from known upstreams.")
         print("    Safe to purge third-party credits per §2.12 (after human review).")
     else:
-        print(f"WARNING: {counts['review_required']} skill(s) carry candidates for verbatim upstream text:")
+        print(
+            f"WARNING: {counts['review_required']} skill(s) carry candidates for verbatim upstream text:"
+        )
         for r in records:
             if r["verdict"] == "review_required":
                 print(f"  - {r['skill_path']}")

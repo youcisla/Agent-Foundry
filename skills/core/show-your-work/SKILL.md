@@ -6,6 +6,7 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Show Your Work
@@ -50,6 +51,17 @@ uncertainty instead. A reviewer needs reproducibility, not a monologue.
 - source title and date for an external claim
 - "inference" when no direct source exists
 
+## Worked example
+
+A compact decision record with evidence, a rejected alternative, and an unknown.
+
+```text
+Decision: move retries out of the executor into the provider client.
+Evidence: executor.py:412-460 (retry loop), provider.py:88 (single attempt), issue #214.
+Rejected: keep retries in the executor; it couples budget accounting to transport.
+Unknown: whether the provider retries idempotent POSTs; owner asked to confirm.
+```
+
 ## Anti-patterns
 
 - A confident narrative with no citations.
@@ -60,8 +72,9 @@ uncertainty instead. A reviewer needs reproducibility, not a monologue.
 
 ## Verification Checklist
 
-- [ ] The decision is stated in one sentence.
-- [ ] Every factual claim has a citation or an inference label.
-- [ ] At least one rejected alternative is named with a reason.
-- [ ] Remaining uncertainty is explicit.
-- [ ] The record contains no request for hidden reasoning.
+
+- [ ] The decision is stated in one sentence. (step 1)
+- [ ] Every factual claim has a citation or an inference label. (step 2)
+- [ ] At least one rejected alternative is named with a reason. (step 3)
+- [ ] Remaining uncertainty is explicit. (step 4)
+- [ ] The record contains no request for hidden reasoning. (step 5)

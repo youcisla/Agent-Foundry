@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>engram-routing - Agent Foundry</title>
+<meta name="description" content="Use an approved, hash-keyed routing instinct to annotate a repeated prompt before the planner ranks skills. Use when a prompt pattern recurs and routing should reuse prior evidence.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/engram-routing">
+<meta property="og:type" content="website">
+<meta property="og:title" content="engram-routing - Agent Foundry">
+<meta property="og:description" content="Use an approved, hash-keyed routing instinct to annotate a repeated prompt before the planner ranks skills. Use when a prompt pattern recurs and routing should reuse prior evidence.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/engram-routing">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>engram-routing</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>engram-routing</h1><p class="lead">Use an approved, hash-keyed routing instinct to annotate a repeated prompt before the planner ranks skills. Use when a prompt pattern recurs and routing should reuse prior evidence.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>90 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/engram-routing/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>engram-routing</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Engram Routing</h2>
+<p>The runtime includes an Engram-style lookup over approved routing instincts. It annotates the planner result, not replaces it, and is not a hard fast path.</p>
+<h3>Procedure</h3>
+<h4>What ships</h4>
+<ul><li><code>agent_foundry/logging_db/</code>: multi-head N-gram lookup, instinct storage</li><li><code>agent_foundry/daemon.py</code>: <code>GET /engram</code> and <code>/plan</code> annotation</li><li>CLI: <code>learn</code>, <code>instincts</code>, <code>instinct-approve</code></li></ul>
+<p>An instinct is a trigger pattern learned from execution history. It becomes eligible only after it is approved and its confidence clears the caller's threshold.</p>
+<h3>How lookup works</h3>
+<ol><li>Normalize the prompt and derive ordered N-gram heads.</li><li>Look up approved instincts by their stored hashes.</li><li>Require at least two heads to agree, except legacy single-head rows.</li><li>Prefer a project-scoped row only after it has enough samples.</li><li>Return the best match with a gate score from keyword overlap.</li></ol>
+<p>The daemon uses a higher confidence floor for <code>/plan</code> annotation than for a direct <code>/engram</code> query. Inspect the current constants in <code>daemon.py</code> rather than assuming a value.</p>
+<h3>Inspect and approve</h3>
+<pre><code class="language-bash">agent-foundry learn
+agent-foundry instincts
+agent-foundry instincts --approved
+agent-foundry instincts --explain &lt;id&gt;
+agent-foundry instinct-approve &lt;id&gt;</code></pre>
+<p><code>learn</code> analyzes the execution log and updates instinct confidence. It prints new and updated counts plus the learned patterns.</p>
+<p>Direct lookup:</p>
+<pre><code class="language-bash">curl &quot;http://127.0.0.1:8765/engram?prompt=review%20the%20auth%20middleware&quot;</code></pre>
+<p>A hit includes the skill id, trigger pattern, confidence, sample count, scope, and gate score. A miss returns null; that is a normal cold-start result.</p>
+<h3>What <code>/plan</code> does with a hit</h3>
+<p><code>/plan</code> still runs the planner. When an Engram hit clears the confidence and gate-score checks, the response gains an <code>engram_cache_hit</code> field. Treat that field as evidence about routing, not as a substitute for the plan.</p>
+<h3>Limits</h3>
+<ul><li>A hash hit alone is weak evidence; the gate score must also clear its floor.</li><li>Unapproved instincts never route.</li><li>New prompts usually miss. Falling back to the planner is expected.</li><li>Lookup is an indexed database query, not a guarantee of constant-time</li></ul>
+<p>behavior under every load.</p>
+<ul><li>The table learns from completed executions; a fresh install has no history.</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Hard-routing on hash equality without the gate score.</li><li>Approving instincts from a handful of runs.</li><li>Treating <code>/engram</code> as a complete planner.</li><li>Letting unapproved or stale patterns accumulate without review.</li><li>Claiming a hit rate the repository has not measured.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] <code>learn</code> runs against a populated execution log.</li><li>[ ] <code>instincts --approved</code> lists the pattern used for the test.</li><li>[ ] <code>/engram</code> returns a hit for the known prompt and null for an unrelated one.</li><li>[ ] <code>/plan</code> still returns a full plan when an Engram hit exists.</li><li>[ ] The response names the matched instinct and its confidence.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/engram-routing/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

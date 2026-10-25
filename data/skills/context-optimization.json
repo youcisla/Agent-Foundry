@@ -1,0 +1,63 @@
+{
+  "body_sha256": "ad8447cc1badfa50fc21724bec43c5c9e3171eb80217bbc61a2fdbeafca28fc7",
+  "category": "core",
+  "caveats": [
+    "Routing evidence proves skill selection only; it is not task efficacy.",
+    "L4 field evidence is never auto-assigned; it requires a human reviewer."
+  ],
+  "evidence": {
+    "behavioural": {
+      "artifact": null,
+      "passed": 0,
+      "provider_stub": false,
+      "revision": null,
+      "run_id": null,
+      "status": "insufficient",
+      "tasks": 0
+    },
+    "field": {
+      "sample": 0,
+      "status": "none"
+    },
+    "metadata": {
+      "errors": [],
+      "valid": true
+    },
+    "routing": {
+      "cases": 4,
+      "corpus_path": "evals/routing/prompts.jsonl",
+      "corpus_sha256": "0b673b1df36979b7564757f55b24db3b8a3076809525e05c8cf9bb570247a449",
+      "flagged_for_review": false,
+      "hard_negatives": [
+        "token-compression"
+      ],
+      "neighbours": [
+        "token-compression"
+      ],
+      "note": "top-1 evidence present",
+      "top1": 4,
+      "top1_rate": 1.0,
+      "top3": 4,
+      "top3_rate": 1.0
+    },
+    "static": {
+      "errors": [],
+      "failed_checks": [],
+      "lint_pass": true
+    }
+  },
+  "exceptions": [],
+  "last_verified": {
+    "date": "",
+    "reviewer": "",
+    "revision": ""
+  },
+  "max_auto_tier": 3,
+  "needs_review": false,
+  "path": "skills/core/context-optimization/SKILL.md",
+  "reviewer": "",
+  "schema_version": 1,
+  "skill": "context-optimization",
+  "tier": 2,
+  "tier_name": "Routing evidence"
+}

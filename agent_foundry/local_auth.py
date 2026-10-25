@@ -5,6 +5,7 @@ verification never mutates the filesystem. It protects private reads and paid
 or mutating operations from arbitrary local browser clients. This is local
 process isolation, not a multi-user identity system.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -125,5 +126,4 @@ def config_fingerprint(cfg) -> str:
         "attest_strict": bool(cfg.core.attest_strict),
         "daemon_port": cfg.core.daemon_port,
     }
-    return hashlib.sha256(
-        json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]

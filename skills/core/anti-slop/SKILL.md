@@ -8,13 +8,16 @@ license: MIT
 author: Agent Foundry Contributors
 source: local
 status: active
+evidence: mapped
 ---
 
 # Anti-Slop
 
 Generic AI output has tells. Catch them before the user does.
 
-## The five categories
+## Procedure
+
+### The five categories
 
 1. **Filler prose.** "It's worth noting that...", "In this implementation, we...", "Let me explain how this works..." — delete on sight. If a sentence doesn't add information, cut it.
 2. **Over-commenting.** Code that explains what it does (`// loop through array` above `for (const x of arr)`). The code *is* the comment. Comments should explain *why*, not *what*.
@@ -38,6 +41,20 @@ Show your output to a fresh pair of eyes (a subagent with no context). If they s
 - The output is throwaway (a debug print, a test).
 
 
+## Worked example
+
+One review note, before and after the five categories.
+
+```text
+Before
+  // Loop over each row and push it into the result array
+  // It's worth noting that this implementation is straightforward.
+  for (const row of rows) result.push(row);
+
+After
+  for (const row of rows) result.push(row);
+```
+
 ## Anti-patterns
 
 - A sentence that restates the heading without adding information.
@@ -47,8 +64,9 @@ Show your output to a fresh pair of eyes (a subagent with no context). If they s
 
 ## Verification Checklist
 
-- [ ] Every sentence adds information or a decision.
-- [ ] Comments explain why, not what.
-- [ ] No abstraction exists without a second caller.
-- [ ] No emoji headers or marketing filler remain.
-- [ ] Error handling covers failures that can actually happen.
+
+- [ ] Every sentence adds information or a decision. (step 1)
+- [ ] Comments explain why, not what. (step 2)
+- [ ] No abstraction exists without a second caller. (step 4)
+- [ ] No emoji headers or marketing filler remain. (step 5)
+- [ ] Error handling covers failures that can actually happen. (step 3)

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>constraint-then-solve - Agent Foundry</title>
+<meta name="description" content="Before solving, restate the problem, list unknowns, and catalog every constraint. Verify the solution against every constraint at the end. Use on any non-trivial reasoning task before jumping to a solution.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/constraint-then-solve">
+<meta property="og:type" content="website">
+<meta property="og:title" content="constraint-then-solve - Agent Foundry">
+<meta property="og:description" content="Before solving, restate the problem, list unknowns, and catalog every constraint. Verify the solution against every constraint at the end. Use on any non-trivial reasoning task before jumping to a solution.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/constraint-then-solve">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>constraint-then-solve</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>constraint-then-solve</h1><p class="lead">Before solving, restate the problem, list unknowns, and catalog every constraint. Verify the solution against every constraint at the end. Use on any non-trivial reasoning task before jumping to a solution.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.2.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>82 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/constraint-then-solve/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>constraint-then-solve</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Constraint Then Solve</h2>
+<p>Reasoning fails when the solver answers a different problem than the one asked. Restate the problem, separate hard from soft constraints, then solve.</p>
+<h3>Procedure</h3>
+<h4>1 - Restate the problem</h4>
+<p>One short paragraph: goal, known context, unknowns, assumptions. If the request is unambiguous, the restatement can be a sentence.</p>
+<h4>2 - State the unknowns</h4>
+<p>Name what you do not have and what you will infer. Example: "I do not have the production schema; I infer the column from the migration." Do not silently fill a gap with a confident guess.</p>
+<h4>3 - Catalog constraints</h4>
+<p>Number them and mark each hard or soft:</p>
+<pre><code>Hard:
+1. Must run on Python 3.10.
+2. Must not change the public response shape.
+Soft:
+3. Prefer fewer dependencies.</code></pre>
+<p>Hard constraints can fail the solution. Soft constraints trade off against each other and must be named as tradeoffs.</p>
+<h4>4 - Derive requirements</h4>
+<p>State what the solution must satisfy, derived from the catalog. This catches a constraint that the obvious solution violates.</p>
+<h4>5 - Solve</h4>
+<p>Generate the smallest solution that satisfies the hard constraints. If a soft constraint is violated, say which one and why.</p>
+<h4>6 - Verify each constraint</h4>
+<p>Mark every item pass, fail, or unverified, with the evidence. A solution that passes the tests but violates a hard constraint is not done.</p>
+<h3>When to Use</h3>
+<ul><li>Ambiguous requests with costly wrong assumptions</li><li>Compatibility or migration work</li><li>Debugging before choosing a fix</li><li>Any decision where constraints conflict</li></ul>
+<h3>Anti-patterns</h3>
+<ul><li>Solving before listing the constraints.</li><li>Treating a preference as a hard requirement.</li><li>Hiding an unverified assumption inside confident prose.</li><li>Declaring success after checking only the easy constraints.</li><li>Adding style rules about how the reasoning must be phrased.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] The problem is restated in one short paragraph.</li><li>[ ] Unknowns and inferred assumptions are explicit.</li><li>[ ] Constraints are numbered and marked hard or soft.</li><li>[ ] Every hard constraint is marked pass, fail, or unverified.</li><li>[ ] Any violated soft constraint is named as a tradeoff.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/constraint-then-solve/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

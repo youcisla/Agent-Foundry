@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>design-language - Agent Foundry</title>
+<meta name="description" content="Apply Apple-grade UI polish principles — restraint, coherence, intention, hierarchy through scale, negative space, motion that means. Use when generating UI, design systems, components, or marketing surfaces.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/design-language">
+<meta property="og:type" content="website">
+<meta property="og:title" content="design-language - Agent Foundry">
+<meta property="og:description" content="Apply Apple-grade UI polish principles — restraint, coherence, intention, hierarchy through scale, negative space, motion that means. Use when generating UI, design systems, components, or marketing surfaces.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/design-language">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>design-language</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>design-language</h1><p class="lead">Apply Apple-grade UI polish principles — restraint, coherence, intention, hierarchy through scale, negative space, motion that means. Use when generating UI, design systems, components, or marketing surfaces.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>optional</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>92 lines</dd></div><div><dt>Source</dt><dd><code>skills/optional/design-language/SKILL.md</code></dd></div></dl><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>design-language</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Design Language</h2>
+<p>A skill for when you generate UI. Six principles. Apply on every visual output.</p>
+<h3>Procedure</h3>
+<h4>The 6 principles</h4>
+<h4>1. Restraint over decoration</h4>
+<p>If a visual element has no function, remove it. A border with no purpose is a wall. A shadow on every card is noise.</p>
+<h4>2. Coherence over variety</h4>
+<p>One type scale. One spacing scale. One motion language. A page with 4 fonts is chaos. A page with 1 font and 4 weights is a system.</p>
+<h4>3. Intention over default</h4>
+<p>Every default (system font, #3b82f6 blue, 16px base) is a missed opportunity. Pick a reason. "Why this color?" should have a one-sentence answer.</p>
+<h4>4. Hierarchy through scale</h4>
+<p>The primary action is bigger and higher-contrast than the secondary. Not "primary has a gradient, secondary doesn't." Size and weight carry the hierarchy.</p>
+<h4>5. Negative space is content</h4>
+<p>24px padding isn't empty — it's a visual breath that makes the adjacent content readable. Plan the empty.</p>
+<h4>6. Motion means something</h4>
+<p>Transitions answer "why did this change?" — not "look at me." A modal slides because it appeared in the user's mental model as elevated content. Linear motion is the AI tell. Use cubic-bezier.</p>
+<h3>The test</h3>
+<p>Show the design to someone for 3 seconds. Ask "what does this do?"</p>
+<ul><li>Specific answer (e.g., "manage my repos") → good</li><li>"It's a dashboard" / "It's a platform" → generic AI</li><li>"I don't know" → restart with intent</li></ul>
+<h3>Concrete defaults</h3>
+<ul><li><strong>Type:</strong> 1 display + 1 body. Scale 1.125 or 1.25, 4-5 steps.</li><li><strong>Spacing:</strong> 4px base, 4-7 steps. Never arbitrary 13px.</li><li><strong>Color:</strong> 1-2 accent hues max. Backgrounds and grays fill the rest.</li><li><strong>Motion:</strong> &lt;300ms. Cubic-bezier curves. Respect <code>prefers-reduced-motion</code>.</li><li><strong>Accessibility:</strong> WCAG AA contrast minimum (4.5:1 text, 3:1 UI). Visible focus rings. Keyboard navigation.</li></ul>
+<h3>When to skip</h3>
+<ul><li>Internal tools where polish doesn't matter</li><li>Backend / CLI work (not visual)</li><li>The user wants a 1:1 clone of an existing design (replicate, don't redesign)</li></ul>
+<h3>Worked example</h3>
+<p>Three near-identical spacing values replaced by one scale.</p>
+<pre><code class="language-text">Before: 13px, 17px, 22px gaps on the same panel.
+After: 8px (1), 24px (3) from a 4-step spacing scale; the odd values deleted.</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>A second type scale, spacing scale, or accent hue without a reason.</li><li>Decoration with no interaction or state meaning.</li><li>A default system color or font chosen by accident.</li><li>Motion that delays the task or ignores reduced-motion.</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] One type scale, spacing scale, and motion language. (step 2)</li><li>[ ] Primary action is distinguished by size and contrast. (step 4)</li><li>[ ] Contrast meets WCAG AA for text and UI. (step 4)</li><li>[ ] Focus rings and keyboard paths are visible. (step 1)</li><li>[ ] prefers-reduced-motion is honored. (step 6)</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/optional/design-language/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

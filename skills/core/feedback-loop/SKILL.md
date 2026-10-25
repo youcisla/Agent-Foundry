@@ -14,7 +14,9 @@ status: active
 
 Shipped is not done. The value comes from the loop after launch.
 
-## The Loop
+## Procedure
+
+### The Loop
 
 ```
 Instrument → Measure → Review → Adjust → Repeat (weekly)
@@ -76,6 +78,10 @@ Don't skip weeks. Skipping = loop is dead.
 - Averaging per-row ratios instead of summing.
 - Pooling results across model or runtime versions.
 - Reviewing only when someone remembers.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 

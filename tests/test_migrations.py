@@ -28,9 +28,9 @@ class MigrationTests(unittest.TestCase):
             self.assertIn("history_json", self._columns(db, "loop_sessions"))
             conn = sqlite3.connect(str(db))
             try:
-                tables = {r[0] for r in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                )}
+                tables = {
+                    r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                }
             finally:
                 conn.close()
             self.assertIn("perf_stats", tables)

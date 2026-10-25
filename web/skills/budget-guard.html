@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>budget-guard - Agent Foundry</title>
+<meta name="description" content="Set a hard spend ceiling before a paid loop starts, measure each call, and stop at the limit with a report. Covers tokens, dollars, retries, and wall clock. Use for any agent loop, batch, or retry policy that spends money.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/budget-guard">
+<meta property="og:type" content="website">
+<meta property="og:title" content="budget-guard - Agent Foundry">
+<meta property="og:description" content="Set a hard spend ceiling before a paid loop starts, measure each call, and stop at the limit with a report. Covers tokens, dollars, retries, and wall clock. Use for any agent loop, batch, or retry policy that spends money.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/budget-guard">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>budget-guard</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>budget-guard</h1><p class="lead">Set a hard spend ceiling before a paid loop starts, measure each call, and stop at the limit with a report. Covers tokens, dollars, retries, and wall clock. Use for any agent loop, batch, or retry policy that spends money.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>112 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/budget-guard/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/execution-observability">execution-observability</a> <a href="/skills/fallback-model-routing">fallback-model-routing</a> <a href="/skills/measure-first">measure-first</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>budget-guard</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>Budget Guard</h2>
+<p>Every paid call consumes a finite budget. Decide the ceiling first, then make the loop prove it stayed under.</p>
+<h3>When to Use</h3>
+<ul><li>A task runs more than one paid model call.</li><li>A retry or repair loop is introduced.</li><li>A batch processes an unknown number of items.</li><li>The user names a cost, token, or time limit.</li><li>A fallback chain can multiply attempts.</li></ul>
+<ul><li>Agent loops and multi-step workflows.</li><li>Batch extraction, evaluation, or judging runs.</li><li>Retry policies around flaky providers.</li><li>Anything that could run unattended.</li></ul>
+<h3>Procedure</h3>
+<h4>1 — Set the ceiling before the first call</h4>
+<p>Name the limit in the unit you can measure:</p>
+<table><thead><tr><th>Unit</th><th>Use when</th></tr></thead><tbody><tr><td>USD</td><td>Prices are known per model</td></tr><tr><td>Tokens</td><td>The provider reports usage but not cost</td></tr><tr><td>Calls</td><td>Every item costs roughly the same</td></tr><tr><td>Seconds</td><td>Latency is the constraint</td></tr></tbody></table>
+<p>Record the limit in the run configuration, not in a comment.</p>
+<h4>2 — Estimate before, measure after</h4>
+<p>Before the loop, estimate the worst case: items x calls per item x tokens per call. After each call, add the reported usage. Do not estimate from input length alone; output and repairs also cost.</p>
+<h4>3 — Stop at the boundary</h4>
+<p>Check the running total before the next call. If the next call could cross the ceiling, stop. Return partial results with the amount spent and what was skipped. A hard stop is not a failure of the task; it is the guard working.</p>
+<h4>4 — Make retries count against the budget</h4>
+<p>A retry is a new paid call. A fallback is a new paid call. Include both in the same running total so the chain cannot multiply spend invisibly.</p>
+<h4>5 — Report the spend</h4>
+<p>Return: limit, spent, remaining, calls made, and items skipped. A run that says "done" without spend numbers is unaudited.</p>
+<h3>Worked example</h3>
+<p>A stop report that shows the ceiling, the spend, and what was skipped.</p>
+<pre><code class="language-text">limit: 50,000 tokens | spent: 31,204 | remaining: 18,796
+calls: 12 (2 retries, 1 fallback) | skipped items: 7
+stop reason: next call could exceed the ceiling</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Setting a budget after the run.</li><li>Counting input tokens only.</li><li>Treating retries as free.</li><li>Continuing because "one more call is small".</li><li>Stopping silently without naming what was skipped.</li></ul>
+<h3>References</h3>
+<ul><li>fields</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] A numeric ceiling exists before the first call. (step 1)</li><li>[ ] Usage is measured from provider responses, not guessed. (step 2)</li><li>[ ] Retries and fallbacks count toward the total. (step 4)</li><li>[ ] Exceeding the ceiling stops the loop. (step 3)</li><li>[ ] The final report includes spent and skipped. (step 5)</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>fallback-model-routing</code> — bounded chains, counted against the same budget</li><li><code>measure-first</code> — replaces estimates with observed usage</li><li><code>execution-observability</code> — persists cost per execution</li></ul>
+<h3>Two Caps and Measured Input</h3>
+<ul><li>Enforce a per-call cap and a per-session aggregate cap. A single global ceiling lets one call consume the whole budget.</li><li>Prefer provider-reported prompt tokens for the same model when available; fall back to a character estimate only on a miss.</li><li>Count every model attempt, including repair rounds and judge escalations. A retry that is not counted is a budget leak.</li><li>Report <code>max_attempts</code>, <code>max_concurrency</code>, and <code>checkpoint_every</code> beside the token budget; tokens alone cannot bound wall-clock or fan-out.</li><li>Compaction and spill change the effective prompt size. Re-estimate after either runs, not before.</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/budget-guard/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

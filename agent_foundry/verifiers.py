@@ -3,9 +3,11 @@
 A deterministic verifier runs before a paid judge. A definitive result can
 skip the judge; an unknown result falls through to it.
 """
+
 from __future__ import annotations
 
-from typing import Any, Callable, Literal
+from collections.abc import Callable
+from typing import Any, Literal
 
 from .executor import schema_errors
 

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>judge-integrity - Agent Foundry</title>
+<meta name="description" content="Use when a model judges model output: separate judge failure from a low score, run deterministic checks first, gate escalation, and keep scoring separate from generation.">
+<link rel="canonical" href="https://youcisla-agents.vercel.app/skills/judge-integrity">
+<meta property="og:type" content="website">
+<meta property="og:title" content="judge-integrity - Agent Foundry">
+<meta property="og:description" content="Use when a model judges model output: separate judge failure from a low score, run deterministic checks first, gate escalation, and keep scoring separate from generation.">
+<meta property="og:url" content="https://youcisla-agents.vercel.app/skills/judge-integrity">
+<meta property="og:image" content="https://youcisla-agents.vercel.app/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="af-revision" content="03615c79">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/metrics.js" defer></script><script src="/site.js" defer></script>
+</head>
+<body class="detail">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/">Agent Foundry</a><button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button><nav id="site-nav" class="site-nav" aria-label="Main"><a href="/catalog">Skills</a><a href="/docs">Docs</a><a href="/architecture">Architecture</a><a href="/why">Why</a><a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<div class="wrap narrow"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/catalog">All skills and agents</a> <span aria-hidden="true">/</span> <span>judge-integrity</span></nav><header class="page-head"><p class="kicker">Skill</p><h1>judge-integrity</h1><p class="lead">Use when a model judges model output: separate judge failure from a low score, run deterministic checks first, gate escalation, and keep scoring separate from generation.</p></header><dl class="meta-grid"><div><dt>Category</dt><dd>core</dd></div><div><dt>Version</dt><dd>0.1.0</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Length</dt><dd>68 lines</dd></div><div><dt>Source</dt><dd><code>skills/core/judge-integrity/SKILL.md</code></dd></div></dl><p class="deps">Composes with <a href="/skills/execution-observability">execution-observability</a> <a href="/skills/feedback-loop">feedback-loop</a> <a href="/skills/structured-output-contract">structured-output-contract</a> </p><section class="section-inline"><h2>Install and discovery</h2><div class="code-block"><pre id="detail-install"><code>npx --yes --package @youcisla/agent-foundry agent-foundry-install</code></pre></div><button class="copy-btn" type="button" data-copy="detail-install">Copy command</button><span class="copy-status" role="status" aria-live="polite"></span><p>After the installer runs, this record is available as <code>judge-integrity</code>. See the <a href="/docs">docs</a> for harness roots and verification steps.</p></section><section class="section-inline"><h2>Contents</h2><article class="prose"><h2>judge-integrity</h2>
+<p>A judge is a measurement instrument. An instrument that returns zero when it is broken is worse than no instrument.</p>
+<h3>Contract</h3>
+<ul><li>Every judge attempt returns a status: <code>ok</code>, <code>unparseable</code>, <code>call_failed</code>, or <code>timeout</code>.</li><li><code>scores</code> is present only when status is <code>ok</code>. A parse failure is never a zero.</li><li>Transport errors retry with backoff. Refusals and parse failures do not retry into another score.</li><li>A deterministic verifier runs before the paid judge. A definitive pass may skip the judge; <code>unknown</code> falls through.</li><li>Judge and evaluation calls pin temperature 0 and preserve structural markers.</li><li>Escalate to a stronger judge only below an explicit score threshold.</li><li>Store the judge prompt hash and status beside the score.</li></ul>
+<h3>Procedure</h3>
+<ol><li>Parse the response with balanced-brace extraction; fences and nested objects are normal.</li><li>Run the task verifier. Stop on <code>pass</code> or <code>fail</code> only if the task declares the verifier authoritative.</li><li>Call the judge with a timeout. Record status and duration even on failure.</li><li>Store scores, status, model, and prompt hash. Never overwrite the generation record.</li><li>Re-score stored output with a separate command; do not re-run generation to re-judge.</li></ol>
+<h3>Worked example</h3>
+<p>Three stored judge records: scored, unparseable, and call_failed.</p>
+<pre><code class="language-text">{&quot;status&quot;: &quot;scored&quot;, &quot;score&quot;: 7.5, &quot;model&quot;: &quot;judge-v2&quot;, &quot;prompt_hash&quot;: &quot;sha256:...&quot;}
+{&quot;status&quot;: &quot;unparseable&quot;, &quot;score&quot;: null, &quot;model&quot;: &quot;judge-v2&quot;}
+{&quot;status&quot;: &quot;call_failed&quot;, &quot;score&quot;: null, &quot;error&quot;: &quot;timeout&quot;}</code></pre>
+<h3>Anti-patterns</h3>
+<ul><li>Mapping unparseable output to <code>0.0</code> and calling it a score.</li><li>Treating a provider outage as a low-quality answer.</li><li>Re-running the full generation to apply a new judge.</li><li>Pooling judge scores across model revisions or rubric versions.</li></ul>
+<h3>References</h3>
+<ul><li>status</li></ul>
+<h3>Verification Checklist</h3>
+<ul><li>[ ] A raising provider yields call_failed, not a score. (step 3)</li><li>[ ] Prose output yields unparseable, not a score. (step 1)</li><li>[ ] Nested JSON parses correctly. (step 1)</li><li>[ ] Re-scoring a stored execution performs no completion call. (step 5)</li><li>[ ] Every score has a status and a model fingerprint. (step 4)</li></ul>
+<h3>Composes With</h3>
+<ul><li><code>structured-output-contract</code> — parsing and constraint precedence</li><li><code>execution-observability</code> — judge status and request metadata</li><li><code>feedback-loop</code> — calibration against human feedback</li></ul></article></section><p class="source-link"><a href="https://github.com/youcisla/Agent-Foundry/blob/main/skills/core/judge-integrity/SKILL.md" rel="noopener">View the source on GitHub</a></p><p class="back-link"><a href="/catalog">&larr; Back to all skills and agents</a></p></div>
+</main>
+<footer class="site-footer"><div class="wrap"><p>Agent Foundry is MIT-licensed, independent open-source work. Build revision <code>03615c79</code>.</p><p class="footer-links"><a href="/catalog">Skills</a> <a href="/docs">Docs</a> <a href="/architecture">Architecture</a> <a href="https://github.com/youcisla/Agent-Foundry" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/@youcisla/agent-foundry" rel="noopener">npm</a> <a href="https://pypi.org/project/agent-foundry-runtime/" rel="noopener">PyPI</a></p></div></footer>
+</body>
+</html>

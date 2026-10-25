@@ -1,0 +1,15 @@
+# Local-only artifacts that must never be uploaded to the static host.
+# The deploy root is web/; these paths can exist in a working tree but are not
+# part of the published site.
+**/*.delivery.json
+.archify/
+.tmp/
+graphify-out/
+plans/
+docs/research/
+transcripts/
+receipts/
+web/demo/**/renders/
+web/demo/**/snapshots/
+web/assets/preview-*.png
+**/__pycache__/

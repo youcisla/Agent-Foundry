@@ -2,6 +2,7 @@
 
 A stubbed provider must never let an accidental real call pass silently.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -12,7 +13,9 @@ from dataclasses import dataclass
 def _canonical(messages: list[dict]) -> str:
     return json.dumps(
         [{"role": m.get("role"), "content": m.get("content")} for m in messages],
-        sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
     )
 
 
@@ -27,12 +30,19 @@ class CompletionStub:
         if self.text is not None:
             body = self.text
         else:
-            body = self.prefix + hashlib.sha256(
-                _canonical(messages).encode("utf-8")
-            ).hexdigest()[:12]
-        return body, self.tokens, self.cost, {
-            "prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7,
-        }
+            body = (
+                self.prefix + hashlib.sha256(_canonical(messages).encode("utf-8")).hexdigest()[:12]
+            )
+        return (
+            body,
+            self.tokens,
+            self.cost,
+            {
+                "prompt_tokens": 3,
+                "completion_tokens": 4,
+                "total_tokens": 7,
+            },
+        )
 
 
 class RaisingCompletion:

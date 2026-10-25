@@ -1,3 +1,5 @@
 # Release build tools. Keep exact pins; update only after review.
 build==1.6.1
 twine==7.0.0
+setuptools==84.2.1
+wheel==0.48.0

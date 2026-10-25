@@ -14,7 +14,9 @@ status: active
 
 Design APIs that are predictable, versionable, and self-documenting.
 
-## REST Conventions
+## Procedure
+
+### REST Conventions
 
 - Resources are nouns, plural: `/users`, `/cases`, `/reflections`
 - Actions are sub-resources: `/users/{id}/sessions`
@@ -72,6 +74,10 @@ Every error uses the same shape:
 - A new error shape for one endpoint.
 - A breaking response change without a version.
 - Pagination or idempotency left implicit.
+
+## References
+
+- [details](references/details.md)
 
 ## Verification Checklist
 
