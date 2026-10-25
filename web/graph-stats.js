@@ -1,9 +1,9 @@
 const GRAPH_STATS = {
-  "node_count": 1163,
-  "edge_count": 2761,
+  "node_count": 1259,
+  "edge_count": 3006,
   "skill_count": 41,
   "agent_count": 3,
-  "community_count": 94,
+  "community_count": 95,
   "god_nodes": [
     {
       "label": "create_app()",
@@ -11,19 +11,19 @@ const GRAPH_STATS = {
     },
     {
       "label": "execute()",
-      "degree": 50
+      "degree": 52
+    },
+    {
+      "label": "init_db()",
+      "degree": 49
     },
     {
       "label": "Config",
       "degree": 48
     },
     {
-      "label": "init_db()",
-      "degree": 43
-    },
-    {
       "label": "run_loop()",
-      "degree": 40
+      "degree": 42
     },
     {
       "label": "resume_loop()",
@@ -31,14 +31,23 @@ const GRAPH_STATS = {
     },
     {
       "label": "ExecuteRequest",
-      "degree": 30
+      "degree": 32
     },
     {
       "label": "build_index()",
-      "degree": 27
+      "degree": 29
+    },
+    {
+      "label": "PolicyAction",
+      "degree": 28
     }
   ],
   "surprising": [
+    {
+      "source": "ConfigContractTests",
+      "target": "PlannerConfig",
+      "relation": "uses"
+    },
     {
       "source": "DaemonTests",
       "target": "Config",
@@ -50,7 +59,7 @@ const GRAPH_STATS = {
       "relation": "uses"
     },
     {
-      "source": "McpTests",
+      "source": "ModelCatalogTests",
       "target": "Config",
       "relation": "uses"
     },
@@ -58,11 +67,6 @@ const GRAPH_STATS = {
       "source": "run_once()",
       "target": "execute()",
       "relation": "calls"
-    },
-    {
-      "source": "InstinctV2Tests",
-      "target": "PlanRequest",
-      "relation": "uses"
     }
   ]
 };

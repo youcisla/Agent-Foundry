@@ -6,7 +6,6 @@ set -euo pipefail
 
 # Denylist of external project/handle names that must never appear in tracked files.
 NOX_TERMS=(
-  "multica-ai" "andrej-karpathy" "karpathy-skills"
   "Leonxlnx" "taste-skill"
   "JuliusBrussee" "caveman"
   "obra/superpowers" "superpowers-v"

@@ -168,7 +168,7 @@
           <div class="stat-cards">
             <div class="stat-card"><span class="icon-svg">layers</span><div class="num" id="hs1">41</div><div class="label">Skills</div></div>
             <div class="stat-card"><span class="icon-svg">agents</span><div class="num" id="hs2">3</div><div class="label">Agents</div></div>
-            <div class="stat-card"><span class="icon-svg">eye</span><div class="num" id="hs3">1163</div><div class="label">Graph nodes</div></div>
+            <div class="stat-card"><span class="icon-svg">eye</span><div class="num" id="hs3">1259</div><div class="label">Graph nodes</div></div>
             <div class="stat-card"><span class="icon-svg">terminal</span><div class="num" id="hs4">22</div><div class="label">CLI commands</div></div>
             <div class="stat-card" style="grid-column:span 2"><span class="icon-svg">box</span><div class="num" id="hs5">14</div><div class="label">Tested adapters</div></div>
           </div>
@@ -192,9 +192,7 @@
     <div class="container">
       <h2 class="section-title fade-in">Watch it render</h2>
       <p class="section-sub fade-in" style="max-width:780px;margin:0 auto 32px">
-        A 9-second tour of Agent Foundry, produced by HyperFrames
-        (Apache-2.0, 36k★) from HTML to MP4 with FFmpeg + Puppeteer.
-        <span class="mono">hyperframes render . --quality draft</span>
+        A 9-second tour of Agent Foundry, rendered from HTML to MP4.
       </p>
       <div class="fade-in">
         <video controls preload="metadata" width="100%" playsinline
@@ -246,7 +244,7 @@
           </div>
           <div class="feature-card" style="padding:18px 20px">
             <h3><span class="icon-svg">graph</span> Graph-aware planning</h3>
-            <p>1,163 nodes, 2,761 edges, 94 communities. The knowledge graph feeds back into the planner, boosting related skills 15% higher in the ranking.</p>
+            <p>1,259 nodes, 3,006 edges, 95 communities. The knowledge graph feeds back into the planner, boosting related skills 15% higher in the ranking.</p>
           </div>
           <div class="feature-card" style="padding:18px 20px">
             <h3><span class="icon-svg">refresh</span> Self-improvement loop</h3>
@@ -298,9 +296,9 @@
         <div class="feature-card fade-in"><span class="icon-svg">brain</span><h3>Skills</h3><p>Disciplines the model applies to its own work, how to think, not what to know. Each ≤150 lines with trigger phrase, anti-patterns, and verification. 31 core + 10 optional.</p></div>
         <div class="feature-card fade-in" style="animation-delay:50ms"><span class="icon-svg">agents</span><h3>Agents</h3><p>Roles the orchestrator dispatches. af-planner, af-critic, and the new af-orchestrator which decomposes → dispatches → merges subtasks across skills and agents.</p></div>
         <div class="feature-card fade-in" style="animation-delay:100ms"><span class="icon-svg">gears</span><h3>Orchestrator</h3><p>Local daemon: ranks, dispatches, executes, logs, judges. FastAPI, SQLite, lazy-started. HTTP endpoints for everything: /plan, /execute, /loop, /health.</p></div>
-        <div class="feature-card fade-in" style="animation-delay:180ms"><span class="icon-svg">bolt</span><h3>Engram routing</h3><p>Adopted from DeepSeek's Engram paper. O(1) N-gram hash → SQLite lookup for hot prompts. Plan + execute the same task in microseconds when the pattern is recognized.</p></div>
+        <div class="feature-card fade-in" style="animation-delay:180ms"><span class="icon-svg">bolt</span><h3>Engram routing</h3><p>O(1) N-gram hash → SQLite lookup for hot prompts. Plan + execute the same task in microseconds when the pattern is recognized.</p></div>
         <div class="feature-card fade-in" style="animation-delay:240ms"><span class="icon-svg">refresh</span><h3>Self-improvement</h3><p>Rate executions, run <code>agent-foundry learn</code>, and the system suggests new trigger patterns from successful runs. Instincts stored in SQLite, user-approvable, MIT.</p></div>
-        <div class="feature-card fade-in" style="animation-delay:200ms"><span class="icon-svg">eye</span><h3>Knowledge graph</h3><p>1,163 nodes, 2,761 edges, 94 communities. Tree-sitter AST extraction, community detection, god nodes, surprising connections. Graph-aware planning boosts related skills 15%.</p></div>
+        <div class="feature-card fade-in" style="animation-delay:200ms"><span class="icon-svg">eye</span><h3>Knowledge graph</h3><p>1,259 nodes, 3,006 edges, 95 communities. Tree-sitter AST extraction, community detection, god nodes, surprising connections. Graph-aware planning boosts related skills 15%.</p></div>
         <div class="feature-card fade-in" style="animation-delay:250ms"><span class="icon-svg">shield</span><h3>Quality gates</h3><p>Four gates on every commit: 41/41 validate, catalog parity, dependency-free MCP server, version drift check. Every skill is original, verified, and MIT-licensed.</p></div>
         <div class="feature-card fade-in" style="animation-delay:300ms"><span class="icon-svg">box</span><h3>14 harness adapters</h3><p>Claude Code, Codex, Cursor, Hermes, Gemini, OpenCode, Antigravity, CodeBuddy, JoyCode, Qwen, Kimi, OpenClaw, Claude project, and Zed. Every target passes the installer + indexer smoke test.</p></div>
       </div>
@@ -363,8 +361,8 @@
         <div class="stat-item"><span class="stat-ic icon-svg">agents</span><div class="num" id="s2" data-target="3">3</div><div class="label">Agents</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">terminal</span><div class="num" data-target="22">22</div><div class="label">CLI commands</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">route</span><div class="num" data-target="15">15</div><div class="label">HTTP endpoints</div></div>
-        <div class="stat-item"><span class="stat-ic icon-svg">graph</span><div class="num" id="s3" data-target="1163">1163</div><div class="label">Graph nodes</div></div>
-        <div class="stat-item"><span class="stat-ic icon-svg">link</span><div class="num" id="s4" data-target="2761">2761</div><div class="label">Graph edges</div></div>
+        <div class="stat-item"><span class="stat-ic icon-svg">graph</span><div class="num" id="s3" data-target="1259">1259</div><div class="label">Graph nodes</div></div>
+        <div class="stat-item"><span class="stat-ic icon-svg">link</span><div class="num" id="s4" data-target="3006">3006</div><div class="label">Graph edges</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">layers</span><div class="num" id="s5" data-target="75">75</div><div class="label">Communities</div></div>
         <div class="stat-item"><span class="stat-ic icon-svg">shield</span><div class="num plain" data-target="0">0</div><div class="label">External refs</div></div>
       </div>
@@ -396,7 +394,7 @@
       <p class="section-sub" style="text-align:center">Quick answers to common questions.</p>
       <div class="faq-grid">
         <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>How is Agent Foundry different from other agent harnesses?</h3><div class="faq-a"><p>Agent Foundry ships 41 original skills with a hard zero-external-references gate, every skill is original MIT-licensed work. We also ship a live knowledge graph of the codebase and a 4-gate audit pipeline on every commit, including an external-reference scanner that fails the build if any third-party name leaks in.</p></div></div>
-        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>What does "graph-native" mean?</h3><div class="faq-a"><p>Every commit runs a tree-sitter AST extraction of the entire codebase. The resulting graph (1,163 nodes, 2,761 edges, 94 communities) feeds back into the orchestrator, related skills get a 15% boost in planning. The graph is a first-class feature, not a visualization afterthought.</p></div></div>
+        <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>What does "graph-native" mean?</h3><div class="faq-a"><p>Every commit runs a tree-sitter AST extraction of the entire codebase. The resulting graph (1,259 nodes, 3,006 edges, 95 communities) feeds back into the orchestrator, related skills get a 15% boost in planning. The graph is a first-class feature, not a visualization afterthought.</p></div></div>
         <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Is it free?</h3><div class="faq-a"><p>Yes. MIT-licensed, all local, no cloud. You supply the API key for your LLM provider. No SaaS, no telemetry, no subscription.</p></div></div>
         <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Which harnesses work?</h3><div class="faq-a"><p>All 14 adapters are tested: Claude Code, Codex, Cursor, Hermes, Gemini, OpenCode, Antigravity, CodeBuddy, JoyCode, Qwen, Kimi, OpenClaw, Claude project, and Zed. Install one with <code>node scripts/install.js --harness=NAME</code> or use the npm, PyPI, or MCP package.</p></div></div>
         <div class="faq-item"><h3 class="faq-q"><span class="indicator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>Can I contribute a skill?</h3><div class="faq-a"><p>Absolutely. Fork the repo, add a skill under <code>skills/core/</code> following the template in <code>community/README.md</code>, and open a PR. Every skill must pass <code>foundry-eval.py</code> and the <code>nox.sh</code> external-reference gate.</p></div></div>

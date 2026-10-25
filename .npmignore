@@ -19,7 +19,7 @@ Thumbs.db
 graphify-out/
 .graphify-cache/
 
-# HyperFrames demo (regenerate)
+# Demo render output (regenerable)
 web/demo/*/renders/
 web/demo/*/snapshots/
 

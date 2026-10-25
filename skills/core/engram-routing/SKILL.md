@@ -7,8 +7,7 @@ author: Agent Foundry Contributors
 
 # engram-routing
 
-Engram-style routing for skill selection. Inverted from
-[DeepSeek's Engram paper](https://github.com/deepseek-ai/Engram):
+Engram-style routing for skill selection. The matcher is inverted:
 
 > **Conditional memory via scalable lookup.** We don't recompute the skill
 > match for every prompt — we hash the prompt's N-gram signature and look it

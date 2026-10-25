@@ -7,7 +7,7 @@ import { communityColor, KIND_COLORS, ROLE_COLORS } from "./palette.js";
 const truncate = (s, n = 44) => (s && s.length > n ? s.slice(0, n) + "…" : s || "");
 const clampWeight = (w) => Math.max(1, Math.min(4, Math.round(w || 1)));
 
-/** Build the AST knowledge graph (1,163 nodes / 2,761 edges, 94 communities). */
+/** Build the AST knowledge graph (1,259 nodes / 3,006 edges, 95 communities). */
 export function toAstGraph(rf) {
   const layout = rf.layout || {};
   const communities = rf.communities || [];

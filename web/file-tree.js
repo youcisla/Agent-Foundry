@@ -608,12 +608,20 @@ const FILE_TREE = {
         "path": "scripts/cost-report.py",
         "ext": ".py"
       },
+      "fix-text-encoding.py": {
+        "path": "scripts/fix-text-encoding.py",
+        "ext": ".py"
+      },
       "foundry-bench.py": {
         "path": "scripts/foundry-bench.py",
         "ext": ".py"
       },
       "foundry-eval.py": {
         "path": "scripts/foundry-eval.py",
+        "ext": ".py"
+      },
+      "frontmatter_lite.py": {
+        "path": "scripts/frontmatter_lite.py",
         "ext": ".py"
       },
       "gen-catalog-static.py": {
@@ -679,14 +687,6 @@ const FILE_TREE = {
       "validate.sh": {
         "path": "scripts/validate.sh",
         "ext": ".sh"
-      },
-      "fix-text-encoding.py": {
-        "path": "scripts/fix-text-encoding.py",
-        "ext": ".py"
-      },
-      "frontmatter_lite.py": {
-        "path": "scripts/frontmatter_lite.py",
-        "ext": ".py"
       }
     }
   },
@@ -1256,6 +1256,10 @@ const FILE_TREE = {
         "path": "tests/test_foundry_eval.py",
         "ext": ".py"
       },
+      "test_frontmatter.py": {
+        "path": "tests/test_frontmatter.py",
+        "ext": ".py"
+      },
       "test_mcp_contract.py": {
         "path": "tests/test_mcp_contract.py",
         "ext": ".py"
@@ -1280,16 +1284,12 @@ const FILE_TREE = {
         "path": "tests/test_retry_policy.py",
         "ext": ".py"
       },
-      "test_timing_spill.py": {
-        "path": "tests/test_timing_spill.py",
-        "ext": ".py"
-      },
-      "test_frontmatter.py": {
-        "path": "tests/test_frontmatter.py",
-        "ext": ".py"
-      },
       "test_skill_index.py": {
         "path": "tests/test_skill_index.py",
+        "ext": ".py"
+      },
+      "test_timing_spill.py": {
+        "path": "tests/test_timing_spill.py",
         "ext": ".py"
       }
     }
@@ -1320,18 +1320,6 @@ const FILE_TREE = {
         "__files": {
           "af-demo": {
             "__files": {
-              "AGENTS.md": {
-                "path": "web/demo/af-demo/AGENTS.md",
-                "ext": ".md"
-              },
-              "CLAUDE.md": {
-                "path": "web/demo/af-demo/CLAUDE.md",
-                "ext": ".md"
-              },
-              "hyperframes.json": {
-                "path": "web/demo/af-demo/hyperframes.json",
-                "ext": ".json"
-              },
               "index.html": {
                 "path": "web/demo/af-demo/index.html",
                 "ext": ".html"
@@ -1340,9 +1328,9 @@ const FILE_TREE = {
                 "path": "web/demo/af-demo/meta.json",
                 "ext": ".json"
               },
-              "package.json": {
-                "path": "web/demo/af-demo/package.json",
-                "ext": ".json"
+              "README.md": {
+                "path": "web/demo/af-demo/README.md",
+                "ext": ".md"
               }
             }
           }

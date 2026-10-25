@@ -42,7 +42,7 @@ build/
 .venv/
 .venv
 
-# HyperFrames demo (regenerate via web/demo/af-demo + hyperframes render)
+# Demo render output (regenerate from web/demo/af-demo)
 web/demo/*/renders/
 
 # ffmpeg inspection frames

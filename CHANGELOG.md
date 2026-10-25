@@ -210,7 +210,7 @@ The routing and packaging release. Adds O(1) prompt routing, a third agent, a pu
 
 **Added**
 
-- **`engram-routing`** skill: Engram-style conditional memory. N-gram keyed lookup table gives O(1) prompt matching instead of a linear scan over the skill index. Backed by SQLite, so hot prompts plan and execute in microseconds once the pattern is recognized. Adopted from the DeepSeek Engram pattern.
+- **`engram-routing`** skill: Engram-style conditional memory. N-gram keyed lookup table gives O(1) prompt matching instead of a linear scan over the skill index. Backed by SQLite, so hot prompts plan and execute in microseconds once the pattern is recognized.
 - **`af-orchestrator`** agent: dispatches subtasks to specialized agents and skills, then merges the results. Joins `af-planner` and `af-critic` as the third agent role.
 - **npm package** `@youcisla/agent-foundry`. Published with a cross-platform `scripts/install.js` Node entry point (Node 18+, zero runtime dependencies). Thin `.sh` / `.bat` / `.ps1` wrappers delegate to it.
 - **Cross-platform install**: Windows support via `install.ps1` and `install.bat`, both routing through `install.js`. Symlink, then hard-link, then recursive copy fallback chain (the ECC pattern).

@@ -59,7 +59,7 @@ npm notice package size: 850 kB
 - `__pycache__/*.pyc` — should be excluded
 - `node_modules/` — should be excluded
 - `plans/`, `catalog/` — internal, not for users
-- `web/demo/*/renders/` — HyperFrames output, regenerable
+- `web/demo/*/renders/` — generated demo output, regenerable
 - `graphify-out/` — graph data, regenerable
 
 Run `npm pack --dry-run` to inspect what would ship.

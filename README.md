@@ -394,7 +394,7 @@ Browse the catalog, the knowledge graph, and the audit at
 | Page | What |
 |---|---|
 | [Catalog](https://youcisla-agents.vercel.app/catalog) | All 41 skills + 3 agents with live search |
-| [Graph](https://youcisla-agents.vercel.app/graph) | Interactive React Flow knowledge graph (1,163 nodes, 2,761 edges, 94 communities) |
+| [Graph](https://youcisla-agents.vercel.app/graph) | Interactive React Flow knowledge graph (1,259 nodes, 3,006 edges, 95 communities) |
 | [Audit](https://youcisla-agents.vercel.app/audit) | God nodes, surprising connections, interactive React Flow diagrams |
 
 The site regenerates from live repo state on every commit via
